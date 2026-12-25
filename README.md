@@ -23,7 +23,7 @@ After that:
 - **Weather alerts**: the forecast is checked every 6 hours for each farm while the app is open. If rain or heat affects a job, the farmer is told and can change the dates with one tap. Phone reminders are set for work, rain and heat.
 - **Season**: five stages, what to buy, all jobs, and a no-login link for family or workers.
 - **Leaf**: organic treatment first, chemicals as the last choice.
-- **Sell**: income range and nearby markets after transport cost, in kg, quintal or ton. **Prices are samples until a price source is connected.**
+- **Sell**: income range and nearby markets after transport cost, in kg, quintal or ton. Prices come from data.gov.in when its key is set; otherwise they are labelled samples. Market positions come from [GeoNames](https://www.geonames.org) (CC BY 4.0) and are approximate.
 - **Many farms** for one person. English, ગુજરાતી and हिन्दी. Indian numbers (lakh, crore).
 
 Amounts of seed, fertilizer and water come from `backend/app/rules/*.json`, never from AI. **An agronomist should check these files, and native speakers the translations, before real farmers rely on them.**
@@ -94,7 +94,7 @@ npm run dev
 | `DATABASE_URL` | SQLite (`./data/farmai.db`), for local use only. **Required on Render** (Supabase Session Pooler URL), because Render's free disk is wiped on every restart. |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Photos are kept in the database online, and on the local disk in development. Set these to use a public Supabase bucket named `farm-photos` instead. |
 | `GEMINI_API_KEY` | Photos are not read. The farmer types soil values, and leaf problems are matched only from the farmer's description. The assistant answers from saved farm data. |
-| `DATA_GOV_IN_API_KEY` | Not connected yet. Mandi prices are labelled samples with or without this key. |
+| `DATA_GOV_IN_API_KEY` | Free key from data.gov.in. Without it, market prices are samples and are labelled so. With it, the app shows the government's daily prices for markets within about 200 km, updated every 3 hours. |
 
 ---
 

@@ -143,6 +143,7 @@ def evaluate_crop_fit(
     farming_method: str = "drip",
     sowing_date: Optional[date] = None,
     rent_inr: float = 0,
+    price_per_qtl: Optional[float] = None,
 ) -> dict[str, Any]:
     """Deterministically score crop suitability, profit range, water demand, and risk."""
     score = 50.0
@@ -198,7 +199,7 @@ def evaluate_crop_fit(
 
     # Profit estimation (ALWAYS marked as estimate!)
     y = crop_rule["yield_qtl_per_ha"]
-    price = crop_rule["reference_msp_or_modal_inr_per_qtl"]
+    price = price_per_qtl or crop_rule["reference_msp_or_modal_inr_per_qtl"]
     cost_total = crop_rule["cost_estimate_inr_per_ha"]["total"] * area_ha + rent_inr
     rev_low = y["low"] * area_ha * price
     rev_exp = y["expected"] * area_ha * price

@@ -11,7 +11,7 @@ const FAR_KM = 200;
 const UNITS: WeightUnit[] = ['kg', 'qtl', 'ton'];
 
 export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonPlan[] }) {
-  const { lang, t, formatArea, money, price, weight, weightUnit, setWeightUnit } = useI18n();
+  const { lang, t, formatArea, money, price, weight, day, weightUnit, setWeightUnit } = useI18n();
   const [cropId, setCropId] = useState(plans[0]?.crop_id ?? 'wheat');
   const [est, setEst] = useState<HarvestEstimate | null>(null);
   const [failed, setFailed] = useState(false);
@@ -40,6 +40,7 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
   const own = plans.map((p) => p.crop_id);
   const cropIds = Object.keys(CROP_NAMES).sort((a, b) => Number(own.includes(b)) - Number(own.includes(a))); // the farmer's crops first
   const income = est?.income_range_inr;
+  const live = est?.mandis[0]?.is_sample === false;
 
   return (
     <div className="space-y-4">
@@ -66,8 +67,8 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
               <div className="mb-1 text-sm font-semibold text-farm-muted">{t('priceIn')}</div>
               <Choices value={weightUnit} onChange={setWeightUnit} options={UNITS.map((u) => ({ value: u, label: t(u) }))} />
             </div>
-            <div className="rounded-xl bg-amber-100 px-4 py-3 text-base text-amber-900">
-              <b>{t(est.mandis[0]?.is_sample ? 'samplePrice' : 'livePrice')}.</b> {t('sampleBody')}
+            <div className={`rounded-xl px-4 py-3 text-base ${live ? 'bg-green-100 text-farm-primary-dark' : 'bg-amber-100 text-amber-900'}`}>
+              <b>{t(live ? 'livePrice' : 'samplePrice')}.</b> {t(live ? 'liveBody' : 'sampleBody')}
               {est.mandis.every((m) => m.distance_km > FAR_KM) && <> {t('farAway')}</>}
             </div>
             {est.mandis.map((m, i) => (
@@ -76,7 +77,7 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="text-lg font-bold">{m.mandi_name}</div>
-                    <div className="flex items-center gap-1 text-base text-farm-muted"><MapPin className="h-4 w-4" /> ~{m.distance_km} {t('km')}</div>
+                    <div className="flex items-center gap-1 text-base text-farm-muted"><MapPin className="h-4 w-4" /> ~{m.distance_km} {t('km')}{live && <>, {day(m.price_date)}</>}</div>
                   </div>
                   <div className="text-right">
                     <div className="text-lg font-extrabold">{price(m.net_price_inr_per_qtl)}</div>

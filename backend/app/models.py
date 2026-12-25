@@ -234,3 +234,6 @@ class MandiPrice(Base):
     price_date = Column(Date, default=date.today, nullable=False)
     source = Column(String(120), default="Sample reference mandi data", nullable=False)
     is_sample = Column(Boolean, default=True, nullable=False)
+    state = Column(String(80), nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)

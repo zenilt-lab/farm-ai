@@ -10,7 +10,7 @@ from app.models import Farm, SoilTest, User
 from app.security import get_current_user
 from app.services.ai_service import explain_crop_simple
 from app.services.formatting import today_in_india
-from app.services.market_service import rent_for
+from app.services.market_service import income_price, markets_for, rent_for
 from app.services.rules_engine import evaluate_crop_fit, load_all_crops, possible_sowing_date
 
 router = APIRouter(prefix="/crops", tags=["Crops"])
@@ -80,6 +80,7 @@ def recommend_crops(
             farming_method=farming_method,
             sowing_date=sow_on,
             rent_inr=rent_for(farm, eff_area),
+            price_per_qtl=income_price(rule, markets_for(db, rule["crop_id"], farm)),
         )
         ev["simple_explanation"] = explain_crop_simple(ev, language=language)
         ev["sowing_date"] = sow_on
