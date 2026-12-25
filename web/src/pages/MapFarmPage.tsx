@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPin, MapPinPlus, PencilRuler, Search, Trash2, Undo2 } from 'lucide-react';
+import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPin, MapPinPlus, PencilRuler, Trash2, Undo2 } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
 import { FarmMap } from '../components/FarmMap';
 import { CornerPanel } from '../components/CornerPanel';
+import { PlaceSearch } from '../components/PlaceSearch';
 import { WalkPanel } from '../components/WalkPanel';
 import { areaHa, crossesItself, distanceM, keepInside, leavesFarm, type GpsFix, type LatLng } from '../geo';
 import { watchGps, type GpsProblem } from '../gps';
@@ -69,8 +70,6 @@ export function MapFarmPage({
   const [gpsProblem, setGpsProblem] = useState<GpsProblem | null>(null);
   const [follow, setFollow] = useState(!hasBorder);
 
-  const [query, setQuery] = useState('');
-  const [found, setFound] = useState<{ name: string; at: LatLng }[]>([]);
   const [placeKind, setPlaceKind] = useState<Landmark['kind']>('well');
   const [name, setName] = useState(farm?.name ?? '');
   const [form, setForm] = useState(() => farmForm(farm));
@@ -143,21 +142,6 @@ export function MapFarmPage({
       setMsg(e?.status ? e.message : t('tryAgain'));
     } finally {
       setBusy(false);
-    }
-  };
-
-  const search = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
-    setMsg('');
-    try {
-      const params = new URLSearchParams({ format: 'json', limit: '5', countrycodes: 'in', q: query.trim() });
-      const rows = await (await fetch(`https://nominatim.openstreetmap.org/search?${params}`)).json();
-      const places = rows.map((r: any) => ({ name: r.display_name.replace(/, India$/, ''), at: [Number(r.lat), Number(r.lon)] }));
-      setFound(places);
-      if (!places.length) setMsg(t('notFound'));
-    } catch {
-      setMsg(t('searchFailed'));
     }
   };
 
@@ -249,34 +233,14 @@ export function MapFarmPage({
 
   return (
     <div className="space-y-3">
-      {!hasBorder && step === 'choose' && (
-        <form onSubmit={search} className="relative">
-          <div className="flex gap-2">
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('findVillage')} className="farm-input" />
-            <button type="submit" aria-label={t('find')} className="farm-btn-primary px-4">
-              <Search className="h-5 w-5" />
-            </button>
-          </div>
-          {found.length > 0 && (
-            <ul className="farm-card absolute inset-x-0 top-full z-[500] mt-1 divide-y divide-farm-border">
-              {found.map((f, i) => (
-                <li key={i}>
-                  <button
-                    type="button"
-                    className="w-full p-3 text-left text-base"
-                    onClick={() => {
-                      setFollow(false);
-                      setFit([f.at]);
-                      setFound([]);
-                    }}
-                  >
-                    {f.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </form>
+      {target === 'farm' && (step === 'choose' || step === 'tap') && (
+        <PlaceSearch
+          near={fix ? [fix.lat, fix.lng] : farm ? [farm.latitude, farm.longitude] : null}
+          onPick={([lat, lng]) => {
+            setFollow(false);
+            setFit([[lat - 0.006, lng - 0.006], [lat + 0.006, lng - 0.006], [lat + 0.006, lng + 0.006]]); // the village and its fields
+          }}
+        />
       )}
 
       <FarmMap

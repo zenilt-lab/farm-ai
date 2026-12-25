@@ -99,6 +99,11 @@ npm run dev
 
 ---
 
+## Open Data
+
+- `web/public/places-gujarat.json`: names and centre points of Gujarat's villages and towns, made from [Indian Village Boundaries by DataMeet](https://github.com/datameet/indian_village_boundaries), under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). The file is shared under the same licence.
+- Place search outside Gujarat uses [Photon](https://photon.komoot.io) with OpenStreetMap data.
+
 ## Important Planning Improvements Applied
 
 - **Single Capacitor Web Codebase** instead of maintaining separate React Native + Next.js apps (faster delivery & seamless GitHub Actions APK builds).
