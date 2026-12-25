@@ -11,7 +11,7 @@ import { findWater, type NearbyWater, type WaterSearch } from '../water';
 import { AMOUNTS, Select, SOILS, WATER, type FarmForm } from './FarmFields';
 import { FarmMap } from './FarmMap';
 
-const SOIL_COLOR: Record<Soil, string> = {
+export const SOIL_COLOR: Record<Soil, string> = {
   black_cotton: '#3B3431', loamy: '#A9794A', clay_loam: '#7A5C45', sandy_loam: '#DDBB82', alluvial: '#B9A68A', red_soil: '#A5472B',
 };
 const CANAL_USED_M = 300; // a canal this close probably waters the farm

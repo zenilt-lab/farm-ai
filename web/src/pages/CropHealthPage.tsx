@@ -80,7 +80,7 @@ export function CropHealthPage({
       <form onSubmit={check} className="farm-card space-y-3 p-4">
         <Choices value={cropId} onChange={setCropId} options={Object.entries(CROP_NAMES).map(([value, name]) => ({ value, label: name[lang] }))} />
         <label className="flex min-h-[9rem] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed border-farm-secondary bg-farm-bg text-lg font-bold">
-          {photo ? <img src={photo.url} alt="" className="h-52 w-full object-cover" /> : <><Camera className="h-12 w-12 text-farm-primary" /> {t('takePhoto')}</>}
+          {photo ? <span className={`relative block w-full ${busy ? 'scanning' : ''}`}><img src={photo.url} alt="" className="h-52 w-full object-cover" /></span> : <><Camera className="h-12 w-12 text-farm-primary" /> {t('takePhoto')}</>}
           <input
             type="file"
             accept="image/*"

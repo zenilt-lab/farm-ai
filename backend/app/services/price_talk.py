@@ -159,7 +159,8 @@ def _answer(crop_id: str, wants: str, place: Optional[str], found: dict[str, Any
     elif not named:
         parts.append(say["price"].format(crop=crop, farm=farm.name, list=listed(local, "modal_price_inr_per_qtl")))
         if local[1:]:
-            parts.append(say["most"].format(market=spoken_name(best)))
+            pays_most = max(local, key=lambda m: m["net_price_inr_per_qtl"])
+            parts.append(say["most"].format(market=spoken_name(pays_most)))
     if far and (wants == "sell" or not named):
         parts.append(say["far"].format(market=spoken_name(far), km=far["distance_km"], gain=_rupees(far["gain_inr_per_qtl"])))
         used.append(far)

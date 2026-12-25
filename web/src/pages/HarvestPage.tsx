@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Store, Truck, Warehouse } from 'lucide-react';
 import { api } from '../api';
 import { NeedFarm } from '../components/NeedFarm';
-import { Choices, PageTitle } from '../components/ui';
+import { Choices, CountUp, PageTitle } from '../components/ui';
 import { CROP_NAMES } from '../crops';
 import { useI18n } from '../i18n';
 import type { Farm, HarvestEstimate, SeasonPlan, WeightUnit } from '../types';
@@ -43,6 +43,7 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
   const best = est?.local_mandis[0];
   const far = est?.far_mandi;
   const live = best?.is_sample === false;
+  const dearer = est?.local_mandis.find((m) => best && m.net_price_inr_per_qtl > best.net_price_inr_per_qtl);
 
   return (
     <div className="space-y-4">
@@ -59,6 +60,15 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
                 <div className="text-base">{t('sellHere')}</div>
                 <div className="text-2xl font-extrabold text-farm-primary">{best.mandi_name}</div>
                 <div className="text-base">{t('youGet')} <b>{price(best.net_price_inr_per_qtl)}</b> {t('afterTransport')}</div>
+                {dearer && <div className="mt-1 text-base font-semibold text-farm-primary">{t('closerIsBetter', { name: dearer.mandi_name })}</div>}
+                <div aria-hidden className="mt-3 flex items-center gap-2">
+                  <Warehouse className="h-7 w-7 shrink-0 text-farm-accent" />
+                  <div className="relative h-8 flex-1 border-b-4 border-dotted border-slate-300">
+                    <Truck key={best.id} className="truck absolute bottom-0 h-7 w-7 text-farm-primary" />
+                  </div>
+                  <Store className="h-7 w-7 shrink-0 text-farm-primary" />
+                  <span className="text-base font-bold">~{best.distance_km} {t('km')}</span>
+                </div>
               </div>
             )}
             {far && (
@@ -103,7 +113,7 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
 
           <section className="rounded-2xl bg-farm-primary-dark p-5 text-white">
             <div className="text-base">{t('youMayGet')}</div>
-            <div className="text-3xl font-extrabold">{money(income.net_expected)}</div>
+            <div className="text-3xl font-extrabold"><CountUp value={income.net_expected} show={money} /></div>
             <div className="mt-1 text-base">{t('badSeason')}: {money(income.net_low)}</div>
             <div className="text-base">{t('goodSeason')}: {money(income.net_high)}</div>
             <div className="mt-3 border-t border-white/25 pt-3 text-base">

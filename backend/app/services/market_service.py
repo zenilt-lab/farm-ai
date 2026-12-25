@@ -40,6 +40,7 @@ DEFAULT_FAR_KM = 600
 WORTH_GOING = 1.05  # the transport cost is rough, so a small gain far away means nothing
 TOO_GOOD = 1.4  # such a price is another quality, or a mistake
 FAR_PRICE_DAYS = 2
+SAME_PRICE = 0.98  # nobody drives 50 km more for ₹5 a quintal
 
 DEFAULT_MANDIS = [
     # Wheat
@@ -265,12 +266,18 @@ def markets_for(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
 
 
 def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
-    """The nearest markets, the best price after transport first, and one farther market if it pays clearly more."""
+    """The nearest markets with the advised one first, then by price after transport, and one farther market if it pays clearly more.
+
+    When prices are almost equal, the closest market is advised.
+    """
     everywhere = sorted(_all_markets(db, crop_id, farm), key=lambda m: m["distance_km"])
     local = sorted(everywhere[:LOCAL_MARKETS], key=lambda m: m["net_price_inr_per_qtl"], reverse=True)
+    best = local[0]["net_price_inr_per_qtl"] if local else 0
+    if local:
+        advised = min((m for m in local if m["net_price_inr_per_qtl"] >= best * SAME_PRICE), key=lambda m: m["distance_km"])
+        local = [advised, *(m for m in local if m is not advised)]
     far = None
     if local and not local[0]["is_sample"]:
-        best = local[0]["net_price_inr_per_qtl"]
         usual = median(m["modal_price_inr_per_qtl"] for m in local)
         newest = max(m["price_date"] for m in everywhere)
         oldest = str(date.fromisoformat(newest) - timedelta(days=FAR_PRICE_DAYS))
@@ -284,7 +291,7 @@ def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
         ]
         if worth:
             far = max(worth, key=lambda m: m["net_price_inr_per_qtl"])
-            far = {**far, "gain_inr_per_qtl": far["net_price_inr_per_qtl"] - best}
+            far = {**far, "gain_inr_per_qtl": far["net_price_inr_per_qtl"] - local[0]["net_price_inr_per_qtl"]}
     return {"local": local, "far": far, "all": everywhere}
 
 

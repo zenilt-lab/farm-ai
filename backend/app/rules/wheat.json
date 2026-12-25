@@ -296,6 +296,38 @@
       },
       "weather_sensitive": ["rain"],
       "source": "AAU Anand Wheat Advisory"
+    },
+    {
+      "day_offset": 120,
+      "category": "harvest",
+      "title": {
+        "en": "Cut the wheat",
+        "gu": "ઘઉંની કાપણી કરો",
+        "hi": "गेहूं की कटाई करें"
+      },
+      "description": {
+        "en": "Cut when the ears are golden and the grain is hard. Press Done when all of it is cut.",
+        "gu": "ઊંબી સોનેરી અને દાણો કઠણ થાય ત્યારે કાપો. બધું કપાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "बाली सुनहरी और दाना सख्त हो तब काटें। सब कट जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
+    },
+    {
+      "day_offset": 125,
+      "category": "selling",
+      "title": {
+        "en": "Sell the wheat",
+        "gu": "ઘઉં વેચો",
+        "hi": "गेहूं बेचें"
+      },
+      "description": {
+        "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+        "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
     }
   ]
 }

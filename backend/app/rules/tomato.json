@@ -212,6 +212,38 @@
       },
       "weather_sensitive": ["rain"],
       "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 110,
+      "category": "harvest",
+      "title": {
+        "en": "Pick the tomatoes: last time",
+        "gu": "ટામેટાં તોડો: છેલ્લી વાર",
+        "hi": "टमाटर तोड़ें: आखिरी बार"
+      },
+      "description": {
+        "en": "Pick every few days when they turn red. Press Done after the last picking.",
+        "gu": "લાલ થાય ત્યારે થોડા થોડા દિવસે તોડો. છેલ્લી વાર તોડ્યા પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "लाल होने पर हर कुछ दिन में तोड़ें। आखिरी तुड़ाई के बाद \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
+    },
+    {
+      "day_offset": 111,
+      "category": "selling",
+      "title": {
+        "en": "Sell the tomatoes",
+        "gu": "ટામેટાં વેચો",
+        "hi": "टमाटर बेचें"
+      },
+      "description": {
+        "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+        "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
     }
   ]
 }

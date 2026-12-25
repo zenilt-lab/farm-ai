@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { animate, useReducedMotion } from 'framer-motion';
 
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
@@ -17,6 +18,18 @@ const TONE = {
 
 export function Badge({ tone, children }: { tone: keyof typeof TONE; children: React.ReactNode }) {
   return <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${TONE[tone]}`}>{children}</span>;
+}
+
+/** A number that runs up to its value */
+export function CountUp({ value, show }: { value: number; show: (n: number) => string }) {
+  const still = useReducedMotion();
+  const [now, setNow] = useState(still ? value : 0);
+  useEffect(() => {
+    if (still) return setNow(value);
+    const run = animate(0, value, { duration: 0.9, ease: 'easeOut', onUpdate: (n) => setNow(Math.round(n)) });
+    return () => run.stop();
+  }, [value, still]);
+  return <>{show(now)}</>;
 }
 
 /** A row of choices where one is picked */

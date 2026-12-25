@@ -9,6 +9,7 @@ from app.database import SessionLocal, engine, get_db, prepare_database
 from app.models import StoredPhoto
 from app.routers import alerts, assistant, auth, crops, farms, harvest, health, plans, soil
 from app.services.market_service import seed_mandi_prices
+from app.services.season_end import add_missing_end_jobs
 from app.services.storage import backend_name
 
 
@@ -18,6 +19,7 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         seed_mandi_prices(db)
+        add_missing_end_jobs(db)
     finally:
         db.close()
     yield

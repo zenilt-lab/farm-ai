@@ -353,7 +353,7 @@ def generate_plan_tasks(
                 "quantity_text": q_text,
                 "quantity_breakdown": q_break,
                 "rule_source": item.get("source", crop_rule["source"]),
-                "is_organic": item["category"] in ("spraying", "land_preparation", "nursery", "watering", "sowing", "seed_quantity"),
+                "is_organic": item["category"] in ("spraying", "land_preparation", "nursery", "watering", "sowing", "seed_quantity", "harvest", "selling"),
                 "weather_sensitive": item.get("weather_sensitive", []),
                 "priority": "normal",
             }

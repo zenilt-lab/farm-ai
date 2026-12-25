@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bug, Camera, Check, Droplets, Package, Scissors, ShieldPlus, Shovel, Sprout, Wheat, type LucideIcon } from 'lucide-react';
+import { Bug, Camera, Check, Droplets, Package, Scissors, ShieldPlus, Shovel, Sprout, Store, Wheat, type LucideIcon } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
 import { indianNumber, localDay, useI18n } from '../i18n';
 import type { PlanTask } from '../types';
@@ -14,6 +14,7 @@ const LOOK: Record<string, { icon: LucideIcon; color: string }> = {
   spraying: { icon: Bug, color: 'bg-purple-100 text-purple-700' },
   treatment: { icon: ShieldPlus, color: 'bg-red-100 text-red-700' },
   harvest: { icon: Scissors, color: 'bg-yellow-100 text-yellow-800' },
+  selling: { icon: Store, color: 'bg-emerald-100 text-emerald-800' },
 };
 const DEFAULT_LOOK = { icon: Sprout, color: 'bg-green-100 text-green-700' };
 
@@ -27,7 +28,7 @@ export function comingJobs(tasks: PlanTask[]) {
 }
 
 /** The amount in simple words. Uses the exact numbers from the farming rules, never new ones. */
-function useAmount() {
+export function useAmount() {
   const { t, litres } = useI18n();
   return (task: PlanTask): string[] => {
     const q = task.quantity_breakdown as Record<string, number | undefined>;
@@ -51,7 +52,7 @@ function useAmount() {
   };
 }
 
-function JobIcon({ category, small }: { category: string; small?: boolean }) {
+export function JobIcon({ category, small }: { category: string; small?: boolean }) {
   const { icon: Icon, color } = LOOK[category] ?? DEFAULT_LOOK;
   return (
     <span className={`flex shrink-0 items-center justify-center rounded-2xl ${color} ${small ? 'h-11 w-11' : 'h-16 w-16'}`}>
@@ -61,7 +62,19 @@ function JobIcon({ category, small }: { category: string; small?: boolean }) {
 }
 
 /** One job: what to do, how much, take a photo, done. */
-export function JobCard({ task, where, onChanged }: { task: PlanTask; /** Plot and crop, when there is more than one */ where?: string; onChanged: () => Promise<void> }) {
+export function JobCard({
+  task,
+  where,
+  onChanged,
+  onDone,
+}: {
+  task: PlanTask;
+  /** Plot and crop, when there is more than one */
+  where?: string;
+  onChanged: () => Promise<void>;
+  /** Runs as soon as the job is saved as finished */
+  onDone?: (task: PlanTask) => void;
+}) {
   const { t, lang, day } = useI18n();
   const amount = useAmount();
   const [photo, setPhoto] = useState<File | null>(null);
@@ -81,6 +94,7 @@ export function JobCard({ task, where, onChanged }: { task: PlanTask; /** Plot a
     setFailed(false);
     try {
       await api.post(`/tasks/${task.id}/${path}`, body);
+      if (path === 'complete') onDone?.(task);
       await onChanged();
     } catch {
       setFailed(true);

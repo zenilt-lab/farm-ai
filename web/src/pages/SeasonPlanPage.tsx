@@ -4,9 +4,11 @@ import { CalendarCheck2, ChevronDown, Share2, Sprout } from 'lucide-react';
 import { getAssetUrl, shareLink } from '../api';
 import { JobRow } from '../components/Jobs';
 import { NeedFarm } from '../components/NeedFarm';
-import { harvestDate, SeasonSteps } from '../components/SeasonSteps';
+import { SeasonSlider } from '../components/SeasonSlider';
+import { SeasonSteps } from '../components/SeasonSteps';
 import { Choices, EmptyState } from '../components/ui';
 import { CROP_NAMES } from '../crops';
+import { harvestDate } from '../growth';
 import { indianNumber, useI18n } from '../i18n';
 import type { Farm, SeasonPlan } from '../types';
 
@@ -74,7 +76,8 @@ export function SeasonPlanPage({
           <h1 className="text-2xl font-extrabold">{cropName(plan)}</h1>
           <span className="text-base text-farm-muted">{land(plan)}, {formatArea(plan.area_ha)}</span>
         </div>
-        <div className="py-2"><SeasonSteps plan={plan} /></div>
+        <SeasonSlider key={plan.id} farm={farm} plan={plan} />
+        <div className="py-2"><SeasonSteps key={plan.id} plan={plan} onChanged={onReload} /></div>
         <div className="flex flex-wrap justify-between gap-x-3 text-base">
           <span>{t('jobsDone', { n: done.length, total: jobs.length })}</span>
           <span>{t('harvestOn', { date: day(harvestDate(plan)) })}</span>

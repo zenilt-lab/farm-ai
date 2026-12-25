@@ -68,12 +68,12 @@ export function stopListening() {
   else stopWebListening?.();
 }
 
-/** Says the text aloud. False when the phone has no voice for this language. */
-export async function speak(text: string, lang: Language): Promise<boolean> {
+/** Says the text aloud. False when the phone has no voice for this language. onEnd runs when it is finished or stopped. */
+export async function speak(text: string, lang: Language, onEnd?: () => void): Promise<boolean> {
   if (Capacitor.isNativePlatform()) {
     if (!(await TextToSpeech.isLanguageSupported({ lang: LOCALE[lang] })).supported) return false;
     // Interrupted speech ends with an error, which is not a problem
-    void TextToSpeech.speak({ text, lang: LOCALE[lang], rate: 0.9 }).catch(() => undefined);
+    void TextToSpeech.speak({ text, lang: LOCALE[lang], rate: 0.9 }).catch(() => undefined).then(onEnd);
     return true;
   }
   if (!window.speechSynthesis) return false;
@@ -81,6 +81,7 @@ export async function speak(text: string, lang: Language): Promise<boolean> {
   const words = new SpeechSynthesisUtterance(text);
   words.lang = LOCALE[lang];
   words.rate = 0.9;
+  words.onend = words.onerror = () => onEnd?.();
   window.speechSynthesis.speak(words);
   return true;
 }

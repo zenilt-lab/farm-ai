@@ -5,6 +5,7 @@ import type { Watch } from './background';
 import { dangerText, findDangers, goodDays, overText, rainLikely, whatChanged, worthANotice, type CropInField, type Danger } from './dangers';
 import { getForecast, toDays } from './forecast';
 import { localDay } from './i18n';
+import { isHarvested } from './stages';
 import type { DayPart, EnvForecastDay, EnvSnapshot, Farm, Language, SeasonPlan } from './types';
 
 /** Each farm's weather is checked four times a day */
@@ -52,7 +53,7 @@ export async function refreshForecast(farm: Farm, plans: SeasonPlan[], lang: Lan
 }
 
 export const cropsInField = (plans: SeasonPlan[]): CropInField[] =>
-  plans.map((p) => ({ crop_id: p.crop_id, sowing_date: p.sowing_date, duration_days: p.quantities_summary.duration_days ?? USUAL_DAYS }));
+  plans.filter((p) => !isHarvested(p)).map((p) => ({ crop_id: p.crop_id, sowing_date: p.sowing_date, duration_days: p.quantities_summary.duration_days ?? USUAL_DAYS }));
 
 /** Empty when there is no danger, null when the forecast is a sample or too old to say so */
 export function dangersOf(farm: Farm, plans: SeasonPlan[]): Danger[] | null {

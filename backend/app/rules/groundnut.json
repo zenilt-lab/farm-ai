@@ -214,6 +214,38 @@
       },
       "weather_sensitive": ["rain"],
       "source": "JAU Junagadh"
+    },
+    {
+      "day_offset": 115,
+      "category": "harvest",
+      "title": {
+        "en": "Dig out the groundnut",
+        "gu": "મગફળી ઉપાડો",
+        "hi": "मूंगफली उखाड़ें"
+      },
+      "description": {
+        "en": "Pull out one plant and look. When most pods are dark inside, dig them out. Press Done when all of it is out.",
+        "gu": "એક છોડ ખેંચીને જુઓ. મોટા ભાગના ડોડવા અંદરથી ઘાટા હોય ત્યારે ઉપાડો. બધું ઉપાડ્યા પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "एक पौधा उखाड़कर देखें। ज़्यादातर फलियां अंदर से गहरी हों तब उखाड़ें। सब निकल जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
+    },
+    {
+      "day_offset": 122,
+      "category": "selling",
+      "title": {
+        "en": "Sell the groundnut",
+        "gu": "મગફળી વેચો",
+        "hi": "मूंगफली बेचें"
+      },
+      "description": {
+        "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+        "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
     }
   ]
 }

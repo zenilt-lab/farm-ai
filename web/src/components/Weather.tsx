@@ -10,7 +10,7 @@ const PART_ICON = { night: Moon, morning: Sunrise, afternoon: Sun, evening: Suns
 function PartIcon({ part }: { part: DayPart }) {
   const rainy = part.rain_mm >= 1;
   const Icon = rainy ? CloudRain : PART_ICON[part.part];
-  return <Icon className={`mx-auto h-8 w-8 ${rainy ? 'text-sky-600' : part.part === 'night' ? 'text-indigo-500' : 'text-amber-500'}`} />;
+  return <Icon className={`mx-auto h-8 w-8 ${rainy ? 'bob' : part.part === 'afternoon' ? 'slow-turn' : ''} ${rainy ? 'text-sky-600' : part.part === 'night' ? 'text-indigo-500' : 'text-amber-500'}`} />;
 }
 
 export function WeatherCard({ env }: { env: Partial<EnvSnapshot> }) {

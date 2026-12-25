@@ -1,6 +1,18 @@
 import type { Language } from './types';
 
 const en = {
+  // the living farm
+  yourField: 'Your field', hearToday: "Hear today's work", stopReading: 'Stop', wellDone: 'Well done! {n} of {total} jobs finished.',
+  sceneNote: 'A drawing, not a photo. Tap a crop, it talks.',
+  talkName: 'I am {crop}.', talkAge: 'I am {crop}. I am {n} days old.', talkThirsty: 'I am thirsty!', talkJob: 'Today: {job}.', talkNoJob: 'I need no work today.',
+  phaseBare: 'Not sown yet. Get the land ready.', phaseSeed: 'The seed is waking up in the soil.', phaseSmall: 'Small plant. The first leaves are coming.', phaseLeaves: 'Leaves and roots are growing.',
+  flowerWheat: 'Around now the ears come out.', flowerOther: 'Around now the flowers open.',
+  fruitWheat: 'Around now the grains fill up.', fruitGroundnut: 'Around now the pods grow under the soil.', fruitCotton: 'Around now the bolls grow.', fruitTomato: 'Around now the tomatoes grow.',
+  phaseCut: 'The harvest is done. Now sell at a good price.', seasonDone: 'Season finished. Well done!', tapStep: 'Tap a step to see its jobs.', noJobsHere: 'No jobs in this step.',
+  phaseRipe: 'Almost ready to harvest.', phaseOver: 'The harvest time is over. Is everything cut?',
+  slideSeason: 'Slide to see the crop grow', playSeason: 'Play the season', dayNumber: 'Day {n}', beforeSowing: 'Before sowing',
+  notNow: 'Not the right time to sow: {n}', closerIsBetter: 'Almost the same price as {name}, but much closer.',
+
   // guided steps
   noSignal: 'No internet. Check your signal and try again.',
   starting: 'Starting. Please wait up to 1 minute.',
@@ -97,6 +109,18 @@ const en = {
 export type StringKey = keyof typeof en;
 
 const gu: Record<StringKey, string> = {
+  // the living farm
+  yourField: 'તમારું ખેતર', hearToday: 'આજનું કામ સાંભળો', stopReading: 'બંધ કરો', wellDone: 'શાબાશ! {total} માંથી {n} કામ પૂરાં.',
+  sceneNote: 'આ ચિત્ર છે, ફોટો નથી. પાક પર અડો, તે બોલશે.',
+  talkName: 'હું {crop} છું.', talkAge: 'હું {crop} છું. મારી ઉંમર {n} દિવસ છે.', talkThirsty: 'મને તરસ લાગી છે!', talkJob: 'આજે: {job}.', talkNoJob: 'આજે મારું કોઈ કામ નથી.',
+  phaseBare: 'હજી વાવણી બાકી છે. ખેતર તૈયાર કરો.', phaseSeed: 'જમીનમાં બી ઊગી રહ્યું છે.', phaseSmall: 'છોડ નાનો છે. પહેલાં પાન આવે છે.', phaseLeaves: 'પાન અને મૂળ વધી રહ્યાં છે.',
+  flowerWheat: 'હવે ઊંબી નીકળવાનો સમય છે.', flowerOther: 'હવે ફૂલ આવવાનો સમય છે.',
+  fruitWheat: 'હવે દાણા ભરાવાનો સમય છે.', fruitGroundnut: 'હવે જમીનમાં ડોડવા વધવાનો સમય છે.', fruitCotton: 'હવે જીંડવાં મોટાં થવાનો સમય છે.', fruitTomato: 'હવે ટામેટાં મોટાં થવાનો સમય છે.',
+  phaseCut: 'કાપણી થઈ ગઈ. હવે સારા ભાવે વેચો.', seasonDone: 'સીઝન પૂરી થઈ. શાબાશ!', tapStep: 'કામ જોવા પગલા પર અડો.', noJobsHere: 'આ પગલામાં કોઈ કામ નથી.',
+  phaseRipe: 'કાપણીનો સમય નજીક છે.', phaseOver: 'કાપણીનો સમય પૂરો થયો. બધું કપાઈ ગયું?',
+  slideSeason: 'પાક કેમ વધે છે તે જોવા ખસેડો', playSeason: 'આખી સીઝન ચલાવો', dayNumber: 'દિવસ {n}', beforeSowing: 'વાવણી પહેલાં',
+  notNow: 'હમણાં વાવવાનો સમય નથી: {n}', closerIsBetter: '{name} જેટલો જ ભાવ, પણ ઘણું નજીક.',
+
   // guided steps
   noSignal: 'ઇન્ટરનેટ નથી. સિગ્નલ તપાસો અને ફરી પ્રયત્ન કરો.',
   starting: 'શરૂ થાય છે. 1 મિનિટ સુધી રાહ જુઓ.',
@@ -179,6 +203,18 @@ const gu: Record<StringKey, string> = {
 };
 
 const hi: Record<StringKey, string> = {
+  // the living farm
+  yourField: 'आपका खेत', hearToday: 'आज का काम सुनें', stopReading: 'बंद करें', wellDone: 'शाबाश! {total} में से {n} काम पूरे।',
+  sceneNote: 'यह चित्र है, फोटो नहीं। फसल को छुएं, वह बोलेगी।',
+  talkName: 'मैं {crop} हूं।', talkAge: 'मैं {crop} हूं। मेरी उम्र {n} दिन है।', talkThirsty: 'मुझे प्यास लगी है!', talkJob: 'आज: {job}।', talkNoJob: 'आज मेरा कोई काम नहीं है।',
+  phaseBare: 'अभी बुवाई बाकी है। खेत तैयार करें।', phaseSeed: 'मिट्टी में बीज उग रहा है।', phaseSmall: 'पौधा छोटा है। पहली पत्तियां आ रही हैं।', phaseLeaves: 'पत्तियां और जड़ें बढ़ रही हैं।',
+  flowerWheat: 'अब बालियां निकलने का समय है।', flowerOther: 'अब फूल आने का समय है।',
+  fruitWheat: 'अब दाने भरने का समय है।', fruitGroundnut: 'अब मिट्टी में फलियां बढ़ने का समय है।', fruitCotton: 'अब टिंडे बड़े होने का समय है।', fruitTomato: 'अब टमाटर बड़े होने का समय है।',
+  phaseCut: 'कटाई हो गई। अब अच्छे भाव पर बेचें।', seasonDone: 'सीजन पूरा हुआ। शाबाश!', tapStep: 'काम देखने के लिए चरण पर दबाएं।', noJobsHere: 'इस चरण में कोई काम नहीं।',
+  phaseRipe: 'कटाई का समय पास है।', phaseOver: 'कटाई का समय निकल गया। क्या सब कट गया?',
+  slideSeason: 'फसल कैसे बढ़ती है, देखने के लिए खिसकाएं', playSeason: 'पूरा सीजन चलाएं', dayNumber: 'दिन {n}', beforeSowing: 'बुवाई से पहले',
+  notNow: 'अभी बोने का समय नहीं: {n}', closerIsBetter: '{name} जितना ही भाव, पर बहुत पास।',
+
   // guided steps
   noSignal: 'इंटरनेट नहीं है। सिग्नल देखें और फिर कोशिश करें।',
   starting: 'शुरू हो रहा है। 1 मिनट तक रुकें।',

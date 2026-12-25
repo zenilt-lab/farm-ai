@@ -144,6 +144,15 @@ def test_far_market_only_if_it_pays_clearly_more(client, government, price, days
     assert reply.startswith("Sell Cotton at Rajkot") and ("Palanpur" in reply) == shown
 
 
+def test_almost_equal_prices_send_the_farmer_to_the_closer_market(client, government):
+    _, headers, farm_id = demo(client)
+    today = today_in_india()
+    government.records = [record("Gondal APMC", 7000, today, "Cotton"), record("Rajkot APMC", 7110, today, "Cotton")]
+    local = sell(client, headers, farm_id, "cotton")["local_mandis"]
+    assert local[0]["mandi_name"] == "Gondal APMC" and local[1]["net_price_inr_per_qtl"] > local[0]["net_price_inr_per_qtl"]
+    assert ask(client, headers, farm_id, "Where should I sell cotton?")["reply"].startswith("Sell Cotton at Gondal")
+
+
 def test_helper_asks_which_crop_then_answers_from_the_farm(client, government):
     _, headers, farm_id = demo(client)
     government.records = market_day(7000)

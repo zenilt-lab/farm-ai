@@ -80,6 +80,102 @@ export function CropChoicePage({
     }
   };
 
+  // A crop at the wrong time shows a nice profit it will not make, so it waits behind a tap
+  const wrongTime = (c: CropRec) => c.fit_notes.some((n) => n.code === 'season_bad');
+  const inTime = recs?.filter((c) => !wrongTime(c)) ?? [];
+  const late = recs?.filter(wrongTime) ?? [];
+
+  const card = (c: CropRec, i: number) => {
+    const risk = RISK[c.risk_level];
+    const profit = c.profit_range_inr;
+    const seasons = [
+      ['badSeason', profit.low],
+      ['normalSeason', profit.expected],
+      ['goodSeason', profit.high],
+    ] as const;
+    return (
+      <article key={c.crop_id} className="farm-card space-y-3 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            {i === 0 && c.risk_level !== 'High' && <div className="text-sm font-bold text-farm-primary">★ {t('bestForYou')}</div>}
+            <h2 className="text-xl font-extrabold">{c.name[lang]}</h2>
+            <div className="text-base text-farm-muted">{t('sowOnDate', { date: day(c.sowing_date) })}, {t('days', { n: c.duration_days })}</div>
+          </div>
+          <Badge tone={risk.tone}>{t(risk.text)}</Badge>
+        </div>
+
+        <dl className="space-y-1.5 text-base">
+          <div className="flex items-center gap-2">
+            <IndianRupee className="h-5 w-5 text-amber-700" />
+            <dt className="flex-1">{t('youSpend')}</dt>
+            <dd className="text-lg font-extrabold">{money(c.cost_estimate_inr)}</dd>
+          </div>
+          <div className="flex items-center gap-2">
+            <PiggyBank className="h-5 w-5 text-farm-primary" />
+            <dt className="flex-1">{t('youEarn')}</dt>
+            <dd className="text-lg font-extrabold text-farm-primary">{money(profit.expected)}</dd>
+          </div>
+          <div className="flex items-center gap-2">
+            <Droplets className="h-5 w-5 text-sky-600" />
+            <dt className="flex-1">{t('waterNeeded')}</dt>
+            <dd className="text-right text-base font-bold">{litres(c.water_liters_total_estimate)}</dd>
+          </div>
+        </dl>
+
+        <ul className="space-y-1 text-base">
+          {c.fit_notes.filter((n) => n.code !== 'heat').map((n) => (
+            <li key={n.code} className="flex items-center gap-2">
+              {n.good ? <Check className="h-5 w-5 shrink-0 text-farm-primary" /> : <TriangleAlert className="h-5 w-5 shrink-0 text-red-600" />}
+              {t(n.code)}
+            </li>
+          ))}
+        </ul>
+
+        <details className="group rounded-2xl bg-farm-bg p-3">
+          <summary className="flex items-center justify-between text-base font-bold">
+            {t('seeMore')} <ChevronDown className="h-5 w-5 transition group-open:rotate-180" />
+          </summary>
+          <div className="mt-2 space-y-3 text-base">
+            <div>
+              <h3 className="font-bold">{t('profitBySeason')}</h3>
+              {seasons.map(([name, amount]) => (
+                <div key={name} className="flex justify-between py-0.5">
+                  <span>{t(name)}</span>
+                  <b className={amount < 0 ? 'text-red-700' : ''}>{money(amount)}{amount < 0 && ` (${t('loss')})`}</b>
+                </div>
+              ))}
+            </div>
+            <div>
+              <h3 className="font-bold">{t('costParts')}</h3>
+              {Object.entries(c.cost_breakdown_inr).map(([name, amount]) => (
+                <div key={name} className="flex justify-between py-0.5">
+                  <span>{t(COST_NAMES[name] ?? 'other')}</span> {money(amount)}
+                </div>
+              ))}
+            </div>
+            <div>
+              <h3 className="font-bold">{t('risk')}</h3>
+              {c.fit_notes.filter((n) => !n.good).map((n) => <p key={n.code}>• {t(n.code, { n: n.temp_c ?? '' })}</p>)}
+            </div>
+            <p>
+              <b>{t('waterNeeded')}:</b> {t('perWatering', { amount: litres(c.water_liters_per_watering), n: c.irrigation_count })}
+            </p>
+            <p className="text-sm text-farm-muted">{t('estimateOnly')}. {t('source')}: {c.rule_source}</p>
+          </div>
+        </details>
+
+        <button
+          type="button"
+          onClick={() => void pick(c.crop_id)}
+          disabled={!!busyId}
+          className={`${i === 0 ? 'farm-btn-primary' : 'farm-btn-secondary'} w-full`}
+        >
+          {t(busyId === c.crop_id ? 'making' : 'growThis')}
+        </button>
+      </article>
+    );
+  };
+
   return (
     <div className="space-y-4">
       {!guided && <PageTitle title={t('pickCrop')} subtitle={formatArea(area)} />}
@@ -116,96 +212,15 @@ export function CropChoicePage({
       {failed && <p className="rounded-xl bg-amber-100 p-4 text-base">{t('tryAgain')}</p>}
       {!recs && !failed && <div className="farm-card h-60 animate-pulse" />}
 
-      {recs?.map((c, i) => {
-        const risk = RISK[c.risk_level];
-        const profit = c.profit_range_inr;
-        const seasons = [
-          ['badSeason', profit.low],
-          ['normalSeason', profit.expected],
-          ['goodSeason', profit.high],
-        ] as const;
-        return (
-          <article key={c.crop_id} className="farm-card space-y-3 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                {i === 0 && c.risk_level !== 'High' && <div className="text-sm font-bold text-farm-primary">★ {t('bestForYou')}</div>}
-                <h2 className="text-xl font-extrabold">{c.name[lang]}</h2>
-                <div className="text-base text-farm-muted">{t('sowOnDate', { date: day(c.sowing_date) })}, {t('days', { n: c.duration_days })}</div>
-              </div>
-              <Badge tone={risk.tone}>{t(risk.text)}</Badge>
-            </div>
-
-            <dl className="space-y-1.5 text-base">
-              <div className="flex items-center gap-2">
-                <IndianRupee className="h-5 w-5 text-amber-700" />
-                <dt className="flex-1">{t('youSpend')}</dt>
-                <dd className="text-lg font-extrabold">{money(c.cost_estimate_inr)}</dd>
-              </div>
-              <div className="flex items-center gap-2">
-                <PiggyBank className="h-5 w-5 text-farm-primary" />
-                <dt className="flex-1">{t('youEarn')}</dt>
-                <dd className="text-lg font-extrabold text-farm-primary">{money(profit.expected)}</dd>
-              </div>
-              <div className="flex items-center gap-2">
-                <Droplets className="h-5 w-5 text-sky-600" />
-                <dt className="flex-1">{t('waterNeeded')}</dt>
-                <dd className="text-right text-base font-bold">{litres(c.water_liters_total_estimate)}</dd>
-              </div>
-            </dl>
-
-            <ul className="space-y-1 text-base">
-              {c.fit_notes.filter((n) => n.code !== 'heat').map((n) => (
-                <li key={n.code} className="flex items-center gap-2">
-                  {n.good ? <Check className="h-5 w-5 shrink-0 text-farm-primary" /> : <TriangleAlert className="h-5 w-5 shrink-0 text-red-600" />}
-                  {t(n.code)}
-                </li>
-              ))}
-            </ul>
-
-            <details className="group rounded-2xl bg-farm-bg p-3">
-              <summary className="flex items-center justify-between text-base font-bold">
-                {t('seeMore')} <ChevronDown className="h-5 w-5 transition group-open:rotate-180" />
-              </summary>
-              <div className="mt-2 space-y-3 text-base">
-                <div>
-                  <h3 className="font-bold">{t('profitBySeason')}</h3>
-                  {seasons.map(([name, amount]) => (
-                    <div key={name} className="flex justify-between py-0.5">
-                      <span>{t(name)}</span>
-                      <b className={amount < 0 ? 'text-red-700' : ''}>{money(amount)}{amount < 0 && ` (${t('loss')})`}</b>
-                    </div>
-                  ))}
-                </div>
-                <div>
-                  <h3 className="font-bold">{t('costParts')}</h3>
-                  {Object.entries(c.cost_breakdown_inr).map(([name, amount]) => (
-                    <div key={name} className="flex justify-between py-0.5">
-                      <span>{t(COST_NAMES[name] ?? 'other')}</span> {money(amount)}
-                    </div>
-                  ))}
-                </div>
-                <div>
-                  <h3 className="font-bold">{t('risk')}</h3>
-                  {c.fit_notes.filter((n) => !n.good).map((n) => <p key={n.code}>• {t(n.code, { n: n.temp_c ?? '' })}</p>)}
-                </div>
-                <p>
-                  <b>{t('waterNeeded')}:</b> {t('perWatering', { amount: litres(c.water_liters_per_watering), n: c.irrigation_count })}
-                </p>
-                <p className="text-sm text-farm-muted">{t('estimateOnly')}. {t('source')}: {c.rule_source}</p>
-              </div>
-            </details>
-
-            <button
-              type="button"
-              onClick={() => void pick(c.crop_id)}
-              disabled={!!busyId}
-              className={`${i === 0 ? 'farm-btn-primary' : 'farm-btn-secondary'} w-full`}
-            >
-              {t(busyId === c.crop_id ? 'making' : 'growThis')}
-            </button>
-          </article>
-        );
-      })}
+      {inTime.map(card)}
+      {late.length > 0 && (
+        <details className="group space-y-4" open={!inTime.length}>
+          <summary className="farm-card flex min-h-[56px] items-center justify-between p-4 text-base font-bold">
+            {t('notNow', { n: late.length })} <ChevronDown className="h-5 w-5 transition group-open:rotate-180" />
+          </summary>
+          {late.map((c, i) => card(c, inTime.length + i))}
+        </details>
+      )}
     </div>
   );
 }

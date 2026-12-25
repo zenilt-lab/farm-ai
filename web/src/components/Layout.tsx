@@ -76,7 +76,7 @@ export function Layout({
             </button>
           )}
           <NavLink to="/alerts" aria-label={`${t('alerts')} ${unreadAlerts || ''}`} className="relative flex h-11 w-11 items-center justify-center">
-            <Bell className="h-6 w-6" />
+            <Bell className={`h-6 w-6 ${unreadAlerts > 0 ? 'ring-bell' : ''}`} />
             {unreadAlerts > 0 && (
               <span className="absolute right-0.5 top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white">
                 {unreadAlerts}
@@ -86,7 +86,7 @@ export function Layout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-4">{children}</main>
+      <main key={pathname} className="page-in mx-auto max-w-2xl px-4 py-4">{children}</main>
 
       {menu && <nav className="fixed inset-x-0 bottom-0 z-[1000] border-t border-farm-border bg-white pb-safe">
         <div className="mx-auto grid max-w-2xl grid-cols-5 px-2 py-1.5">
@@ -101,7 +101,7 @@ export function Layout({
                 }`
               }
             >
-              <Icon className="h-6 w-6" />
+              <Icon className={`h-6 w-6 ${(to === '/' ? pathname === '/' : pathname.startsWith(to)) ? 'pop' : ''}`} />
               {label}
             </NavLink>
           ))}

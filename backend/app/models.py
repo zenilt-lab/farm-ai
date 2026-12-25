@@ -152,7 +152,7 @@ class PlanTask(Base):
     plan_id = Column(Integer, ForeignKey("season_plans.id", ondelete="CASCADE"), nullable=False, index=True)
     due_date = Column(Date, nullable=False, index=True)
     original_date = Column(Date, nullable=False)
-    category = Column(String(48), nullable=False)  # land_preparation | seed_quantity | nursery | fertilizer | sowing | watering | spraying | treatment
+    category = Column(String(48), nullable=False)  # land_preparation | seed_quantity | nursery | fertilizer | sowing | watering | spraying | harvest | selling | treatment
     title = Column(String(200), nullable=False)
     title_i18n = Column(JSON, default=dict, nullable=False)
     description = Column(Text, default="", nullable=False)
