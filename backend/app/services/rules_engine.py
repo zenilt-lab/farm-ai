@@ -35,7 +35,7 @@ def load_all_crops() -> dict[str, dict[str, Any]]:
         return _CACHE["crops"]
     crops: dict[str, dict[str, Any]] = {}
     for f in sorted(RULES_DIR.glob("*.json")):
-        if f.name == "treatments.json":
+        if f.name in ("treatments.json", "leaf_advice.json"):
             continue
         data = json.loads(f.read_text(encoding="utf-8"))
         crops[data["crop_id"]] = data

@@ -14,35 +14,7 @@
         "en": "Dark brown concentric rings on older lower leaves with yellow halo.",
         "gu": "નીચેના જૂના પાન પર પીળી કિનારીવાળા ઘેરા બદામી ગોળ ટપકાં.",
         "hi": "पुरानी निचली पत्तियों पर पीले घेरे वाले गहरे भूरे गोल धब्बे।"
-      },
-      "organic_first": [
-        {
-          "name": "Remove infected lower leaves + improve airflow",
-          "dose": "Prune affected leaves & destroy away from field",
-          "timing": "Immediately (Day 1)",
-          "source": "ICAR-IIHR Integrated Disease Management"
-        },
-        {
-          "name": "Trichoderma viride / Pseudomonas fluorescens spray",
-          "dose": "5 g per litre of water (1 kg/ha in 200-500 L water)",
-          "timing": "Spray in cool evening; repeat after 7 days",
-          "source": "NCONF Organic Disease Protocol"
-        },
-        {
-          "name": "Buttermilk / Sour Whey foliar spray (Panchagavya option)",
-          "dose": "1 L fermented buttermilk in 15 L water",
-          "timing": "Every 7 days for mild spots",
-          "source": "Gujarat Natural Farming Guidelines"
-        }
-      ],
-      "inorganic_fallback": [
-        {
-          "name": "Copper Oxychloride 50% WP or Mancozeb 75% WP (Last Resort)",
-          "dose": "2.5 g per litre of water — confirm with local KVK/agronomist first",
-          "safety_note": "Wear gloves & mask. Wait 7-10 days (PHI) before harvest. Do NOT spray during flowering noon heat.",
-          "source": "CIB&RC Approved Advisory"
-        }
-      ]
+      }
     },
     {
       "id": "aphids_whitefly",
@@ -58,35 +30,7 @@
         "en": "Leaves curl upward/yellow with sticky honeydew or tiny insects underneath.",
         "gu": "પાન પીળા પડી વળી જાય છે અને પાછળ નાના જીવાત/ચીકાશ દેખાય છે.",
         "hi": "पत्तियां पीली होकर मुड़ती हैं और नीचे छोटे कीट/चिपचिपापन दिखता है।"
-      },
-      "organic_first": [
-        {
-          "name": "Neem Oil (1500 ppm) + mild soap emulsifier",
-          "dose": "3 ml Neem Oil + 1 ml liquid soap per litre of water",
-          "timing": "Spray underside of leaves at dusk; repeat in 5-7 days",
-          "source": "NCONF & ICAR-CICR IPM"
-        },
-        {
-          "name": "Yellow / Blue sticky traps",
-          "dose": "15-20 traps per hectare at canopy height",
-          "timing": "Install today & replace when coated",
-          "source": "ICAR-IIHR Organic Pest Guide"
-        },
-        {
-          "name": "Dashparni Ark / NSKE 5%",
-          "dose": "50 ml NSKE 5% per litre of water",
-          "timing": "Evening spray after irrigation",
-          "source": "Gujarat Natural Farming Protocol"
-        }
-      ],
-      "inorganic_fallback": [
-        {
-          "name": "Imidacloprid 17.8% SL (Last Resort Only)",
-          "dose": "0.3 ml per litre of water — only if economic threshold crossed & organic failed",
-          "safety_note": "Harmful to honeybees! Never spray when flowers are open during daytime. Confirm locally with KVK.",
-          "source": "CIB&RC Safety Label"
-        }
-      ]
+      }
     },
     {
       "id": "yellow_rust",
@@ -102,29 +46,7 @@
         "en": "Yellow-orange powdery stripes along leaf veins that rub off on fingers.",
         "gu": "પાન પર પીળા-નારંગી પાવડર જેવી પટ્ટીઓ જે આંગળીએ ચોંટે છે.",
         "hi": "पत्ती की नसों पर पीली-नारंगी पाउडर जैसी धारियां।"
-      },
-      "organic_first": [
-        {
-          "name": "Sour buttermilk + cow urine preventive foliar mix (mild stage)",
-          "dose": "100 ml buttermilk + 50 ml filtered cow urine per litre water",
-          "timing": "Early morning at first spotting; isolate hotspot",
-          "source": "Natural Farming Regional Advisory"
-        },
-        {
-          "name": "Neem Oil + Baking soda buffer",
-          "dose": "3 ml Neem Oil + 2 g baking soda per litre water",
-          "timing": "Immediate evening spray; re-check after 48 hours",
-          "source": "ICAR Organic Buffer Study"
-        }
-      ],
-      "inorganic_fallback": [
-        {
-          "name": "Propiconazole 25% EC (Recommended if spreading fast)",
-          "dose": "1 ml per litre of water (500 ml/ha) — verify with Krishi Vigyan Kendra",
-          "safety_note": "Stripe rust spreads quickly in cool humid winds. Wear PPE & respect 30-day pre-harvest interval.",
-          "source": "ICAR-IIWBR Wheat Rust Alert Protocol"
-        }
-      ]
+      }
     },
     {
       "id": "healthy_leaf",
@@ -140,16 +62,7 @@
         "en": "Uniform green colour with no visible fungal rings, rust streaks, or heavy pest damage.",
         "gu": "પાનનો રંગ એકસરખો લીલો છે અને કોઈ સ્પષ્ટ રોગ/જીવાતના ચિહ્નો નથી.",
         "hi": "पत्तियां समान रूप से हरी हैं और कोई स्पष्ट रोग लक्षण नहीं हैं।"
-      },
-      "organic_first": [
-        {
-          "name": "Continue preventive Jeevamrut / compost tea drench",
-          "dose": "As per schedule in your Season Plan",
-          "timing": "Monthly preventive boost",
-          "source": "NCONF Soil Health Guide"
-        }
-      ],
-      "inorganic_fallback": []
+      }
     }
   ]
 }

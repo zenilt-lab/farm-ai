@@ -216,7 +216,7 @@ export interface LeafCheck {
   confidence: number;
   symptoms: string;
   organic_options: { name: string; dose: string; timing: string; source: string }[];
-  inorganic_options: { name: string; dose: string; safety_note: string; source: string }[];
+  inorganic_options: { name: string; dose: string; when?: string; safety_note: string; source: string }[];
   /** SIMULATED only appears on old records made before real photo checks */
   data_label: 'LIVE_AI' | 'NOTE_MATCH' | 'NOT_IDENTIFIED' | 'SIMULATED';
   created_at: string;

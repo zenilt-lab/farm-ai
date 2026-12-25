@@ -127,12 +127,16 @@ export function CropHealthPage({
               <summary className="text-base font-bold text-amber-900">{t('inorganicFallback')} ▾</summary>
               {c.inorganic_options.map((o) => (
                 <div key={o.name} className="mt-2 text-base">
+                  {o.when && <p className="mb-2 font-semibold">{o.when}</p>}
                   <b>{o.name}</b>
                   <div>{o.dose}</div>
                   <div className="font-semibold text-red-700">{o.safety_note}</div>
                 </div>
               ))}
             </details>
+          )}
+          {c.data_label !== 'SIMULATED' && c.organic_options.length > 0 && c.inorganic_options.length === 0 && (
+            <p className="rounded-2xl bg-amber-50 p-3 text-base">{t('noMedicine')}</p>
           )}
         </article>
       ))}

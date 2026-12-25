@@ -21,6 +21,7 @@ import httpx
 
 from app.config import settings
 from app.services.formatting import indian_number, litres_text
+from app.services.leaf_advice import last_choice, natural_steps, shared_first_steps
 from app.services.leaf_model import second_opinion
 from app.services.rules_engine import load_treatments
 
@@ -165,8 +166,7 @@ _LEAF_NOT_IDENTIFIED = {
 }
 
 
-# Common problems without a checked treatment in treatments.json. The app says the name and sends the farmer
-# to an expert, instead of forcing the photo onto the nearest disease it can treat.
+# More problems the photo check may name. What to do about each one is in rules/leaf_advice.json.
 _OTHER_PROBLEMS: dict[str, dict[str, Any]] = {
     "late_blight": {"crops": ["tomato"], "look": "large water-soaked grey-brown patches", "en": "Late blight", "gu": "પાછોતરો સુકારો (લેટ બ્લાઈટ)", "hi": "पछेती झुलसा (लेट ब्लाइट)"},
     "leaf_curl_virus": {"crops": ["tomato", "cotton"], "look": "leaves curled up, small, thick or yellow veins", "en": "Leaf curl virus", "gu": "પાન કોકડાવાનો વાયરસ", "hi": "पत्ती मरोड़ वायरस"},
@@ -186,18 +186,17 @@ _OTHER_PROBLEMS: dict[str, dict[str, Any]] = {
     "herbicide_damage": {"crops": ["cotton"], "look": "new leaves narrow and stretched like fingers", "en": "Weed-killer damage", "gu": "નીંદણનાશક દવાથી નુકસાન", "hi": "खरपतवारनाशक से नुकसान"},
     "rosette_virus": {"crops": ["groundnut"], "look": "short bushy plant with pale, patchy leaves", "en": "Rosette virus", "gu": "રોઝેટ વાયરસ", "hi": "रोज़ेट वायरस"},
 }
-_LEAF_MAYBE = {
-    "name": {"en": "Maybe: {problem}", "gu": "કદાચ: {problem}", "hi": "शायद: {problem}"},
-    "advice": {
-        "en": "This looks like {problem}, but we are not sure. Do not spray yet. Show the leaf to your agriculture officer today.",
-        "gu": "આ {problem} જેવું લાગે છે, પણ ખાતરી નથી. હમણાં છંટકાવ ન કરો. આજે જ પાન તમારા ખેતીવાડી અધિકારીને બતાવો.",
-        "hi": "यह {problem} जैसा लगता है, पर पक्का नहीं है। अभी छिड़काव न करें। आज ही पत्ती अपने कृषि अधिकारी को दिखाएं।",
-    },
+_MAYBE = {"en": "Maybe: {problem}", "gu": "કદાચ: {problem}", "hi": "शायद: {problem}"}
+_LOOKS_LIKE = {
+    "en": "This looks like {problem}, but the photo check is often wrong. Start with the natural steps below.",
+    "gu": "આ {problem} જેવું લાગે છે, પણ ફોટો તપાસ ઘણી વાર ખોટી પડે છે. નીચેના કુદરતી ઉપાયથી શરૂ કરો.",
+    "hi": "यह {problem} जैसा लगता है, पर फोटो जांच कई बार गलत होती है। नीचे के प्राकृतिक उपाय से शुरू करें।",
 }
 
 # Measured on 66 tomato field photos (Dec 2026): when both checks gave the same name it was right 24 of 28 times.
 # When they differed, one of the two names was right 27 of 38 times. One check alone is right a little over half the time,
-# on every crop. So a photo result is always a "maybe", and never leads to a chemical.
+# on every crop. So a photo result is always a "maybe": natural steps first, and a chemical only as a last choice,
+# after some days and with the agriculture officer. With two different names, no chemical at all.
 _CHECKS_AGREE = {
     "en": "Two checks gave the same answer.",
     "gu": "બે તપાસમાં એક જ જવાબ આવ્યો.",
@@ -255,12 +254,11 @@ async def diagnose_leaf(
 ) -> dict[str, Any]:
     """Names a disease only from a real AI reading or the farmer's own description; otherwise says so."""
     options = {t["id"]: t for t in load_treatments() if crop_id in t["crops"]}
-    match: Optional[dict[str, Any]] = None
-    confidence = 0.0
-    data_label = "NOT_IDENTIFIED"
-    not_found = _LEAF_NOT_IDENTIFIED
+    found: Optional[str] = None
+    either: Optional[tuple[str, str]] = None  # the two photo checks gave different names
     agreed = False  # both photo checks gave the same name
-    problem: Optional[str] = None  # named by the photo check, but without a checked treatment
+    confidence = 0.0
+    not_found = _LEAF_NOT_IDENTIFIED
 
     if image_bytes:
         others = {k: [v["en"], v["look"]] for k, v in _OTHER_PROBLEMS.items() if crop_id in v["crops"]}
@@ -283,60 +281,53 @@ async def diagnose_leaf(
             not_found = _LEAF_CHECK_BUSY  # do not blame the farmer's photo
         if isinstance(res, dict):
             score = _number_in_range(res.get("confidence"), 0, 1) or 0.0
-            candidate = options.get(str(res.get("disease_id")))
-            first = candidate["id"] if candidate else res.get("disease_id") if res.get("disease_id") in others else None
-            agreed = first is not None and first == second
-            if candidate and candidate["id"] == "healthy_leaf":
+            first = str(res.get("disease_id"))
+            if first == "healthy_leaf":
                 not_found = _NO_PROBLEM_SEEN  # what the farmer wrote still counts more
-            elif first and score >= _MIN_LEAF_CONFIDENCE and second not in (None, first, "healthy_leaf"):
-                # two different names: say both, and offer no treatment
-                names = [options[i]["name"][language] if i in options else _OTHER_PROBLEMS[i][language] for i in (first, second)]
-                problem = _EITHER[language].format(*names)
-                not_found = {
-                    "name": {language: _LEAF_MAYBE["name"][language].format(problem=problem)},
-                    "advice": {language: _CHECKS_DIFFER[language].format(problem=problem)},
-                }
-            elif candidate and score >= _MIN_LEAF_CONFIDENCE:
-                match, confidence, data_label = candidate, round(score, 2), "LIVE_AI"
-            elif res.get("disease_id") in others and score >= _MIN_LEAF_CONFIDENCE:
-                problem = _OTHER_PROBLEMS[res["disease_id"]][language]
-                not_found = {part: {language: text[language].format(problem=problem)} for part, text in _LEAF_MAYBE.items()}
-                if agreed:
-                    not_found["advice"][language] = f"{_CHECKS_AGREE[language]} {not_found['advice'][language]}"
+            elif first in {**options, **others} and score >= _MIN_LEAF_CONFIDENCE:
+                found, confidence, agreed = first, round(score, 2), first == second
+                if second not in (None, first, "healthy_leaf"):
+                    either = (first, second)
 
-    if match is None and problem is None:
+    data_label = "LIVE_AI"
+    if found is None:
         match = _match_farmer_note(crop_id, farmer_note)
-        if match:
-            data_label = "NOTE_MATCH"
+        if match is None:
+            return {
+                "disease_id": "unknown",
+                "disease_name": not_found["name"][language],
+                "severity": "Unknown",
+                "confidence": 0.0,
+                "symptoms": not_found["advice"][language],
+                "organic_options": [],
+                "inorganic_options": [],
+                "data_label": "NOT_IDENTIFIED",
+            }
+        found, data_label = match["id"], "NOTE_MATCH"
 
-    if match is None:
-        return {
-            "disease_id": "unknown",
-            "disease_name": not_found["name"][language],
-            "severity": "Unknown",
-            "confidence": 0.0,
-            "symptoms": not_found["advice"][language],
-            "organic_options": [],
-            "inorganic_options": [],
-            "data_label": data_label,
-        }
-    name = match["name"].get(language, match["name"]["en"])
-    symptoms = match["symptoms"].get(language, match["symptoms"]["en"])
-    chemicals = match["inorganic_fallback"]
-    if data_label == "LIVE_AI":
-        chemicals = []
-        name = _LEAF_MAYBE["name"][language].format(problem=name)
-        symptoms = _COMPARE_FIRST[language].format(symptoms=symptoms)
-        if agreed:
-            symptoms = f"{_CHECKS_AGREE[language]} {symptoms}"
+    def name_of(problem_id: str) -> str:
+        return options[problem_id]["name"][language] if problem_id in options else _OTHER_PROBLEMS[problem_id][language]
+
+    name = _EITHER[language].format(*map(name_of, either)) if either else name_of(found)
+    known = options.get(found)
+    if either:
+        symptoms = _CHECKS_DIFFER[language].format(problem=name)
+    elif known:
+        symptoms = known["symptoms"][language]
+        if data_label == "LIVE_AI":
+            symptoms = _COMPARE_FIRST[language].format(symptoms=symptoms)
+    else:
+        symptoms = _LOOKS_LIKE[language].format(problem=name)
+    if agreed:
+        symptoms = f"{_CHECKS_AGREE[language]} {symptoms}"
     return {
-        "disease_id": match["id"],
-        "disease_name": name,
-        "severity": match["severity"],
+        "disease_id": found,
+        "disease_name": _MAYBE[language].format(problem=name) if data_label == "LIVE_AI" else name,
+        "severity": known["severity"] if known else "Medium",
         "confidence": confidence,
         "symptoms": symptoms,
-        "organic_options": match["organic_first"],
-        "inorganic_options": chemicals,
+        "organic_options": shared_first_steps(either, crop_id, language) if either else natural_steps(found, crop_id, language),
+        "inorganic_options": [] if either else last_choice(found, crop_id, language),
         "data_label": data_label,
     }
 

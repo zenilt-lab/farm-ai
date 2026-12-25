@@ -12,8 +12,9 @@ from app.config import settings
 from app.database import SessionLocal
 from app.main import app
 from app.models import Farm
-from app.services import ai_service, leaf_model, storage
+from app.services import ai_service, leaf_advice, leaf_model, storage
 from app.services.formatting import today_in_india
+from app.services.rules_engine import load_treatments
 
 API = "/api/v1"
 PHOTO = {"photo": ("leaf.jpg", b"photo-bytes", "image/jpeg")}
@@ -99,14 +100,15 @@ def test_leaf_photo_result_is_only_a_maybe(client, monkeypatch):
     fake_ai(monkeypatch, {"disease_id": "early_blight", "confidence": 0.99})
     check = leaf_check(client, headers, farm_id)
     assert check["disease_name"].startswith("Maybe: ") and "often wrong" in check["symptoms"]
-    assert check["organic_options"] and check["inorganic_options"] == []
+    assert check["organic_options"][0]["name"] == "Remove the sick leaves"
+    assert "after 7 days" in check["inorganic_options"][0]["when"]
     assert leaf_check(client, headers, farm_id, language="gu")["disease_name"].startswith("કદાચ: ")
 
-    # a known disease without a checked treatment: its name, but no treatment
-    fake_ai(monkeypatch, {"disease_id": "late_blight", "confidence": 0.9})
+    # nothing is registered against mosaic virus: natural steps, and no chemical
+    fake_ai(monkeypatch, {"disease_id": "mosaic_virus", "confidence": 0.9})
     check = leaf_check(client, headers, farm_id, note="brown ring")
-    assert check["disease_name"] == "Maybe: Late blight" and check["organic_options"] == []
-    assert client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers).status_code == 400
+    assert check["disease_name"] == "Maybe: Mosaic virus" and check["organic_options"] and check["inorganic_options"] == []
+    assert client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers).status_code == 200
 
     fake_ai(monkeypatch, {"disease_id": "jassids", "confidence": 0.9})
     assert leaf_check(client, headers, farm_id, crop="cotton")["disease_name"] == "Maybe: Jassids (leaf hoppers)"
@@ -127,9 +129,27 @@ def test_second_leaf_check_agrees_or_shows_both_names(client, monkeypatch):
     monkeypatch.setattr(ai_service, "second_opinion", lambda crop, photo: "late_blight")
     check = leaf_check(client, headers, farm_id)
     assert check["disease_name"] == "Maybe: Early Blight / Leaf Spot or Late blight"
-    assert check["organic_options"] == check["inorganic_options"] == []
+    assert [o["name"] for o in check["organic_options"]] == ["Remove the sick leaves"] and check["inorganic_options"] == []
     assert "અથવા" in leaf_check(client, headers, farm_id, language="gu")["disease_name"]
-    assert client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers).status_code == 400
+
+
+def test_every_leaf_problem_has_natural_steps_in_every_language():
+    problems = {t["id"]: t["crops"] for t in load_treatments() if t["id"] != "healthy_leaf"}
+    problems |= {k: v["crops"] for k, v in ai_service._OTHER_PROBLEMS.items()}
+    for problem, crops in problems.items():
+        for crop in crops:
+            for language in ("en", "gu", "hi"):
+                assert leaf_advice.natural_steps(problem, crop, language), (problem, crop)
+                for item in leaf_advice.last_choice(problem, crop, language):
+                    assert item["name"] and item["dose"] and item["when"]
+
+
+def test_chemical_dose_is_the_registered_one_for_the_crop():
+    cotton = leaf_advice.last_choice("aphids_whitefly", "cotton", "en")[0]
+    assert cotton["name"].startswith("Flonicamid") and cotton["dose"].startswith("0.3 g in 1 litre of water (4.5 g ")
+    assert "25 days" in cotton["safety_note"] and "bees" in cotton["safety_note"]
+    assert "after 2 days" in leaf_advice.last_choice("yellow_rust", "wheat", "en")[0]["when"]  # rust spreads fast
+    assert leaf_advice.last_choice("bacterial_spot", "cotton", "en") == []
 
 
 def test_second_leaf_check_never_breaks_the_first(tmp_path, monkeypatch):
