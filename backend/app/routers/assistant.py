@@ -1,11 +1,9 @@
-from datetime import datetime, timedelta
-
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Alert, Farm, PlanTask, SoilTest, User
+from app.models import Farm, PlanTask, SoilTest, User
 from app.schemas import AssistantRequest
 from app.security import get_current_user
 from app.services.ai_service import answer_farm_question
@@ -74,13 +72,13 @@ async def ask_assistant(
         .order_by(SoilTest.tested_on.desc())
         .first()
     )
-    warnings = (
-        db.query(Alert)
-        .filter(Alert.farm_id == farm.id, Alert.kind == "weather", Alert.created_at >= datetime.utcnow() - timedelta(days=3))
-        .order_by(Alert.created_at.desc())
-        .limit(4)
-        .all()
-    )
+    env = farm.env_snapshot or {}
+    if env.get("data_label") != "LIVE":
+        env = {}  # sample weather must not be told as real
+
+    def from_today(days: list[dict]) -> list[dict]:
+        return [d for d in days if d["date"] >= str(today)]
+
     context = {
         "farm_name": farm.name,
         "village": farm.village,
@@ -95,8 +93,10 @@ async def ask_assistant(
         }
         if latest_soil
         else None,
-        "weather_current": (farm.env_snapshot or {}).get("current", {}),
-        "weather_next_days": (farm.env_snapshot or {}).get("forecast_5d", []),
+        "weather_current": env.get("current", {}),
+        "weather_next_days": from_today(env.get("forecast_5d", [])),
+        "weather_dangers_now": env.get("dangers", []),
+        "good_days_for_work": from_today(env.get("good_days", [])),
         "active_plan_summary": {
             "crop_name": names[plans[0].id],
             "sowing_date": str(plans[0].sowing_date),
@@ -104,8 +104,7 @@ async def ask_assistant(
         }
         if plans
         else {},
-        "weather_warnings": [f"{a.title}. {a.message}" for a in warnings],
-        "today": str(today),
+        "today": f"{today:%A} {today}",
         "today_tasks": today_tasks,
         "market_prices_best_first": prices,
     }

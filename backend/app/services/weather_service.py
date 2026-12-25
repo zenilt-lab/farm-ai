@@ -80,6 +80,8 @@ def build_live_snapshot(data: dict[str, Any]) -> dict[str, Any]:
         },
         "forecast_5d": forecast,
         "day_parts": _day_parts(data.get("hourly") or {}),
+        "dangers": data.get("dangers") or [],
+        "good_days": data.get("good_days") or [],
         "soil_surface_hint": "Estimated regional alluvial / black-cotton / loamy profile — confirm with Soil Health Card.",
         "water_table_hint": "Check nearest borewell/open-well seasonal depth; satellite cannot directly measure deep aquifer level.",
     }

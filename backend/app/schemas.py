@@ -199,12 +199,21 @@ class WeatherAlertIn(BaseModel):
     message: str = Field(..., min_length=1, max_length=500)
 
 
+class GoodDayIn(BaseModel):
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    spray: bool
+    water: bool
+    cut: bool
+
+
 class ForecastIn(BaseModel):
     elevation: Optional[float] = None
     current: ForecastCurrentIn
     daily: ForecastDailyIn
     hourly: Optional[ForecastHourlyIn] = None
     alerts: Optional[list[WeatherAlertIn]] = Field(default=None, max_length=12)  # new dangers; older apps send none
+    dangers: list[WeatherAlertIn] = Field(default_factory=list, max_length=12)  # every danger that is expected now
+    good_days: list[GoodDayIn] = Field(default_factory=list, max_length=16)
 
 
 # --- Soil Test ---

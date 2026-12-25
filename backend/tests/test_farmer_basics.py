@@ -257,3 +257,25 @@ def test_dangers_found_by_the_phone_are_kept_once(client):
         assert client.post(f"{API}/farms/{farm_id}/environment", json=data, headers=headers).status_code == 200
     alerts = client.get(f"{API}/farms/{farm_id}/alerts", headers=headers).json()
     assert len(alerts) == before + 1 and alerts[0]["title"] == "Very cold: Fri 1/1", "the phone's list replaces the server's own"
+
+
+def test_voice_helper_gets_only_current_real_weather(client, monkeypatch):
+    _, headers, farm_id = demo(client)
+    seen = {}
+
+    async def answer(message, context, language):
+        seen.update(context)
+        return {"reply": "ok", "data_label": "LIVE_AI", "language": language}
+
+    monkeypatch.setattr("app.routers.assistant.answer_farm_question", answer)
+    question = {"farm_id": farm_id, "message": "Will the weather damage my crop?", "language": "en"}
+    ask = lambda: client.post(f"{API}/assistant/ask", json=question, headers=headers).status_code
+    assert ask() == 200 and seen["weather_next_days"] == [], "sample weather is not told as real"
+
+    data = forecast(0)
+    old = str(date.fromisoformat(data["daily"]["time"][0]) - timedelta(days=3))
+    good = [{"date": d, "spray": True, "water": True, "cut": False} for d in (old, data["daily"]["time"][1])]
+    data |= {"alerts": [], "dangers": [{"title": "Very cold", "message": "Cover small plants."}], "good_days": good}
+    assert client.post(f"{API}/farms/{farm_id}/environment", json=data, headers=headers).status_code == 200
+    assert ask() == 200 and seen["weather_next_days"]
+    assert seen["weather_dangers_now"] == data["dangers"] and seen["good_days_for_work"] == good[1:]

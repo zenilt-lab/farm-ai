@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { BackgroundRunner } from '@capacitor/background-runner';
 import { api } from './api';
 import type { Watch } from './background';
-import { dangerText, findDangers, overText, rainLikely, whatChanged, worthANotice, type CropInField, type Danger } from './dangers';
+import { dangerText, findDangers, goodDays, overText, rainLikely, whatChanged, worthANotice, type CropInField, type Danger } from './dangers';
 import { getForecast, toDays } from './forecast';
 import { localDay } from './i18n';
 import type { DayPart, EnvForecastDay, EnvSnapshot, Farm, Language, SeasonPlan } from './types';
@@ -43,11 +43,12 @@ export async function refreshForecast(farm: Farm, plans: SeasonPlan[], lang: Lan
   const today = localDay();
   const days = toDays(raw);
   const before = (dangersOf(farm, plans) ?? []).filter(worthANotice);
-  const { news, over } = whatChanged(before, findDangers(days, cropsInField(plans), today), days[days.length - 1].date, today);
-  const alerts = [...news.map((d) => dangerText(d, lang, LONG_AGO)), ...over.map((d) => overText(d, lang, LONG_AGO))].map(
-    ({ title, body }) => ({ title, message: body })
-  );
-  return api.post<EnvSnapshot>(`/farms/${farm.id}/environment?lang=${lang}`, { ...raw, alerts });
+  const now = findDangers(days, cropsInField(plans), today);
+  const { news, over } = whatChanged(before, now, days[days.length - 1].date, today);
+  const words = (list: { title: string; body: string }[]) => list.slice(0, 12).map(({ title, body }) => ({ title, message: body }));
+  const alerts = words([...news.map((d) => dangerText(d, lang, LONG_AGO)), ...over.map((d) => overText(d, lang, LONG_AGO))]);
+  const dangers = words(now.map((d) => dangerText(d, lang, LONG_AGO))); // the voice helper answers from these
+  return api.post<EnvSnapshot>(`/farms/${farm.id}/environment?lang=${lang}`, { ...raw, alerts, dangers, good_days: goodDays(days, today) });
 }
 
 export const cropsInField = (plans: SeasonPlan[]): CropInField[] =>
