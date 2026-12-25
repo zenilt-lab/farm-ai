@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Bell, LogOut, MessageCircle, Settings } from 'lucide-react';
-import { api, getApiBase, setToken } from '../api';
+import { api, clearSession, getApiBase } from '../api';
 import { DataBadge, SectionHeader } from '../components/ui';
 import { PageReveal } from '../components/MotionPrimitives';
 import { useI18n } from '../i18n';
@@ -100,7 +100,7 @@ export function AlertsPage({
         </div>
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-farm-muted">
-            Backend API URL (helpful when testing APK on a real phone)
+            Backend API URL (the phone app needs an https:// address)
           </label>
           <div className="flex gap-2">
             <input value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} className="farm-input flex-1 text-xs" />
@@ -113,7 +113,7 @@ export function AlertsPage({
         <button
           type="button"
           onClick={() => {
-            setToken(null);
+            clearSession();
             onLogout();
           }}
           className="farm-btn-secondary w-full text-xs text-red-700 border-red-200 hover:bg-red-50"

@@ -1,3 +1,5 @@
+import type { User } from './types';
+
 const DEFAULT_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
 
 export function getApiBase(): string {
@@ -20,6 +22,43 @@ export function setToken(token: string | null) {
   else localStorage.removeItem('farmai_token');
 }
 
+const USER_KEY = 'farmai_user';
+const CACHE_PREFIX = 'farmai_cache_';
+
+/** Remembers who is signed in, so the app can open without signal. */
+export function saveSession(token: string, user: User) {
+  clearSession(); // never show the previous person's farm on a shared phone
+  setToken(token);
+  saveUser(user);
+}
+
+export function saveUser(user: User) {
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+export function loadUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSession() {
+  setToken(null);
+  localStorage.removeItem(USER_KEY);
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith(CACHE_PREFIX))
+    .forEach((key) => localStorage.removeItem(key));
+}
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
@@ -39,11 +78,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     let msg = `Request failed (${res.status})`;
     try {
       const err = await res.json();
-      msg = err.detail || err.message || msg;
+      // Validation errors arrive as a list of { msg }
+      msg = Array.isArray(err.detail)
+        ? err.detail.map((d: { msg: string }) => d.msg).join('. ')
+        : err.detail || err.message || msg;
     } catch {
       // ignore json parse failure
     }
-    throw new Error(msg);
+    throw new ApiError(msg, res.status);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
@@ -67,7 +109,7 @@ export const api = {
 /** Offline-friendly JSON cache helpers for low-signal rural fields */
 export function cacheSave<T>(key: string, data: T) {
   try {
-    localStorage.setItem(`farmai_cache_${key}`, JSON.stringify(data));
+    localStorage.setItem(`${CACHE_PREFIX}${key}`, JSON.stringify(data));
   } catch {
     // ignore quota errors
   }
@@ -75,7 +117,7 @@ export function cacheSave<T>(key: string, data: T) {
 
 export function cacheLoad<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(`farmai_cache_${key}`);
+    const raw = localStorage.getItem(`${CACHE_PREFIX}${key}`);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;

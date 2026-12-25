@@ -16,14 +16,15 @@ export function SoilWaterPage({
   const [env, setEnv] = useState<EnvSnapshot | null>(
     farm?.env_snapshot && (farm.env_snapshot as any).forecast_5d ? (farm.env_snapshot as EnvSnapshot) : null
   );
-  const [ph, setPh] = useState('7.1');
-  const [n, setN] = useState('240');
-  const [p, setP] = useState('19');
-  const [k, setK] = useState('220');
-  const [oc, setOc] = useState('0.58');
+  const [ph, setPh] = useState('');
+  const [n, setN] = useState('');
+  const [p, setP] = useState('');
+  const [k, setK] = useState('');
+  const [oc, setOc] = useState('');
   const [texture, setTexture] = useState(farm?.soil_type || 'black_cotton');
   const [note, setNote] = useState('');
   const [scanMsg, setScanMsg] = useState('');
+  const [cardWasRead, setCardWasRead] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const loadAll = async (refreshWeather = false) => {
@@ -61,13 +62,18 @@ export function SoilWaterPage({
       fd.append('file', file);
       const res = await api.post<any>(`/farms/${farm.id}/soil-tests/scan-card`, fd);
       const v = res.values;
-      if (v.ph != null) setPh(String(v.ph));
-      if (v.nitrogen_kg_ha != null) setN(String(v.nitrogen_kg_ha));
-      if (v.phosphorus_kg_ha != null) setP(String(v.phosphorus_kg_ha));
-      if (v.potassium_kg_ha != null) setK(String(v.potassium_kg_ha));
-      if (v.organic_carbon != null) setOc(String(v.organic_carbon));
-      if (v.soil_texture) setTexture(v.soil_texture);
-      setScanMsg(`[${res.data_label}] ${res.note}`);
+      const wasRead = res.data_label === 'LIVE_AI';
+      setCardWasRead(wasRead);
+      if (wasRead) {
+        // Clear what the card did not show, so numbers from an earlier card are never mixed in
+        setPh(String(v.ph ?? ''));
+        setN(String(v.nitrogen_kg_ha ?? ''));
+        setP(String(v.phosphorus_kg_ha ?? ''));
+        setK(String(v.potassium_kg_ha ?? ''));
+        setOc(String(v.organic_carbon ?? ''));
+        if (v.soil_texture) setTexture(v.soil_texture);
+      }
+      setScanMsg(res.note);
     } catch (e: any) {
       setScanMsg(e?.message || 'Could not scan card — enter values manually below.');
     } finally {
@@ -80,16 +86,17 @@ export function SoilWaterPage({
     setBusy(true);
     try {
       await api.post(`/farms/${farm.id}/soil-tests`, {
-        source: scanMsg.includes('LIVE_AI') ? 'soil_health_card' : 'manual',
+        source: cardWasRead ? 'soil_health_card' : 'manual',
         ph: Number(ph),
         nitrogen_kg_ha: Number(n),
         phosphorus_kg_ha: Number(p),
         potassium_kg_ha: Number(k),
-        organic_carbon: Number(oc) || null,
+        organic_carbon: oc === '' ? null : Number(oc),
         soil_texture: texture,
         notes: note,
       });
       setNote('');
+      setCardWasRead(false);
       setScanMsg('Soil Health Card saved! Crop recommendations & fertilizer bags now use these values.');
       await loadAll(false);
     } catch (err: any) {
@@ -204,6 +211,7 @@ export function SoilWaterPage({
               <option value="clay_loam">Clay Loam</option>
               <option value="sandy_loam">Sandy Loam</option>
               <option value="alluvial">Alluvial</option>
+              <option value="red_soil">Red Soil</option>
             </select>
           </div>
         </div>

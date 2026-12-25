@@ -1,9 +1,16 @@
+import os
 from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import settings
 
-db_url = settings.DATABASE_URL
+db_url = settings.DATABASE_URL.strip()
+if db_url.startswith("postgres://"):  # SQLAlchemy only accepts the long form
+    db_url = db_url.replace("postgres://", "postgresql://", 1)
+
+# Render sets RENDER=true. Its disk is wiped on every restart, so SQLite there would lose farmer accounts.
+if os.getenv("RENDER") and not db_url.startswith("postgresql"):
+    raise RuntimeError("Set DATABASE_URL to your Supabase/Postgres URL. SQLite data is erased when Render restarts.")
 
 if db_url.startswith("sqlite"):
     # Ensure local sqlite directory exists

@@ -1,0 +1,131 @@
+"""Results must be real or say they are not, and one visitor must never see another's data."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import settings
+from app.main import app
+from app.services import ai_service, storage
+
+API = "/api/v1"
+PHOTO = {"photo": ("leaf.jpg", b"photo-bytes", "image/jpeg")}
+CARD = {"file": ("card.jpg", b"photo-bytes", "image/jpeg")}
+
+
+@pytest.fixture(autouse=True)
+def offline_services(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(settings, "SUPABASE_URL", "")
+    monkeypatch.setattr(settings, "SUPABASE_SECRET_KEY", "")
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def demo(client):
+    res = client.post(f"{API}/auth/demo").json()
+    headers = {"Authorization": f"Bearer {res['access_token']}"}
+    farm = client.get(f"{API}/farms", headers=headers).json()[0]
+    return res["user"], headers, farm["id"]
+
+
+def fake_ai(monkeypatch, answer):
+    async def call(*_args, **_kwargs):
+        return answer
+
+    monkeypatch.setattr(ai_service, "call_structured_ai", call)
+
+
+def leaf_check(client, headers, farm_id, note="", crop="tomato", language="en"):
+    data = {"crop_id": crop, "farmer_note": note, "language": language}
+    return client.post(f"{API}/farms/{farm_id}/leaf-check", data=data, files=PHOTO, headers=headers).json()
+
+
+def test_demo_visitors_get_separate_farms(client):
+    user_a, headers_a, farm_a = demo(client)
+    user_b, _, farm_b = demo(client)
+    assert user_a["id"] != user_b["id"]
+    assert client.get(f"{API}/farms/{farm_b}", headers=headers_a).status_code == 404
+
+
+def test_unread_leaf_photo_gives_no_disease_or_treatment(client):
+    _, headers, farm_id = demo(client)
+    for crop in ("tomato", "wheat", "cotton", "groundnut"):
+        check = leaf_check(client, headers, farm_id, crop=crop)
+        assert (check["disease_id"], check["data_label"]) == ("unknown", "NOT_IDENTIFIED")
+        assert check["organic_options"] == check["inorganic_options"] == []
+        added = client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers)
+        assert added.status_code == 400
+
+
+def test_leaf_note_match_is_labelled_and_never_says_healthy(client):
+    _, headers, farm_id = demo(client)
+    check = leaf_check(client, headers, farm_id, note="yellow orange powder stripe", crop="wheat")
+    assert (check["disease_id"], check["data_label"], check["confidence"]) == ("yellow_rust", "NOTE_MATCH", 0)
+    assert client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers).status_code == 200
+    assert leaf_check(client, headers, farm_id, note="not healthy")["disease_id"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    "answer, expected",
+    [
+        ({"disease_id": "early_blight", "confidence": 0.9}, "early_blight"),
+        ({"disease_id": "early_blight", "confidence": 0.2}, "unknown"),
+        ({"disease_id": "unknown", "confidence": 0.9}, "unknown"),
+        ({"disease_id": "early_blight", "confidence": "high"}, "unknown"),
+        (["unexpected"], "unknown"),
+    ],
+)
+def test_leaf_ai_answer_must_be_confident(client, monkeypatch, answer, expected):
+    _, headers, farm_id = demo(client)
+    fake_ai(monkeypatch, answer)
+    assert leaf_check(client, headers, farm_id)["disease_id"] == expected
+
+
+def test_unread_soil_card_returns_no_numbers(client):
+    _, headers, farm_id = demo(client)
+    res = client.post(f"{API}/farms/{farm_id}/soil-tests/scan-card", files=CARD, headers=headers).json()
+    assert res["data_label"] == "NOT_READ"
+    assert all(v is None for v in res["values"].values())
+
+
+def test_soil_card_keeps_only_plausible_numbers(client, monkeypatch):
+    _, headers, farm_id = demo(client)
+    fake_ai(monkeypatch, {"ph": "7.4", "nitrogen_kg_ha": 99999, "potassium_kg_ha": None})
+    res = client.post(f"{API}/farms/{farm_id}/soil-tests/scan-card", files=CARD, headers=headers).json()
+    assert res["data_label"] == "LIVE_AI"
+    assert res["values"]["ph"] == 7.4
+    assert res["values"]["nitrogen_kg_ha"] is None and res["values"]["potassium_kg_ha"] is None
+
+
+def test_share_link_opens_without_login_and_escapes_text(client):
+    _, headers, farm_id = demo(client)
+    client.patch(f"{API}/farms/{farm_id}", json={"name": "<script>x</script>"}, headers=headers)
+    plan = client.get(f"{API}/farms/{farm_id}/plans", headers=headers).json()[0]
+    page = client.get(f"/share/{plan['share_token']}?lang=gu")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert plan["tasks"][0]["title_i18n"]["gu"] in page.text
+    assert "<script>" not in page.text
+    assert client.get("/share/wrong-token").status_code == 404
+
+
+@pytest.mark.parametrize("key, sends_bearer", [("sb_secret_abc", False), ("eyJlegacy", True)])
+def test_photos_go_to_supabase_when_configured(monkeypatch, key, sends_bearer):
+    sent = {}
+
+    def post(url, content, headers, timeout):
+        sent.update(url=url, content=content, headers=headers)
+        return storage.httpx.Response(200, request=storage.httpx.Request("POST", url))
+
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://proj.supabase.co/")
+    monkeypatch.setattr(settings, "SUPABASE_SECRET_KEY", key)
+    monkeypatch.setattr(storage.httpx, "post", post)
+    url = storage.save_photo(b"abc", "x.png", "leaves")
+    assert url.startswith("https://proj.supabase.co/storage/v1/object/public/farm-photos/leaves/")
+    assert sent["url"] == url.replace("/public/", "/")
+    assert sent["headers"]["apikey"] == key and sent["headers"]["Content-Type"] == "image/png"
+    assert ("Authorization" in sent["headers"]) is sends_bearer

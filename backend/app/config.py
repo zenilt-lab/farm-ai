@@ -23,8 +23,13 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "./uploads"
     MAX_UPLOAD_MB: int = 10
 
+    # Supabase Storage for photos (empty = local disk, which free hosts wipe on restart)
+    SUPABASE_URL: str = ""
+    SUPABASE_SECRET_KEY: str = ""
+    SUPABASE_BUCKET: str = "farm-photos"
+
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-flash-latest"
 
     DATA_GOV_IN_API_KEY: str = ""
     PUBLIC_WEB_BASE_URL: str = "http://localhost:5173"

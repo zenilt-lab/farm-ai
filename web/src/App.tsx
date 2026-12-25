@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
-import { api, cacheLoad, cacheSave, getToken, setToken } from './api';
+import { api, ApiError, cacheLoad, cacheSave, clearSession, getToken, loadUser, saveUser } from './api';
 import { Layout } from './components/Layout';
 import { I18nProvider } from './i18n';
 import { AlertsPage } from './pages/AlertsPage';
@@ -115,19 +115,24 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
 }
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [booting, setBooting] = useState(true);
+  const [user, setUser] = useState<User | null>(() => (getToken() ? loadUser() : null));
+  const [booting, setBooting] = useState(() => !!getToken() && !loadUser());
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) {
-      setBooting(false);
-      return;
-    }
+    if (!getToken()) return;
     api
       .get<User>('/auth/me')
-      .then(setUser)
-      .catch(() => setToken(null))
+      .then((u) => {
+        saveUser(u);
+        setUser(u);
+      })
+      .catch((err) => {
+        // Only sign out when the server rejects the login. No signal must not lock the farmer out.
+        if (err instanceof ApiError && err.status === 401) {
+          clearSession();
+          setUser(null);
+        }
+      })
       .finally(() => setBooting(false));
   }, []);
 

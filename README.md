@@ -29,7 +29,7 @@ Built as a production-ready **React + TypeScript + Vite + Tailwind + Framer Moti
    - Converts NPK deficits from Soil Health Card into real **45 kg Urea / 50 kg DAP / 50 kg MOP bags**
    - **Weather Pivot Engine**: Auto weather check, Rain Pivot, Heat Pivot — shifts tasks and logs `"Moved because..."`
    - **Complete with Photo Capture** proof
-   - **Share with Family / Worker**: Public no-login read-only checklist route (`/share/:token`)
+   - **Share with Family / Worker**: Public no-login read-only checklist page, served by the backend (`/share/{token}`) so it opens in any browser
 5. **Crop Health — Leaf Doctor (`CropHealthPage`)**
    - Snap leaf photo -> screens disease/pest
    - **Organic-First Treatment Table** strictly prioritized (Neem Oil, Trichoderma, Sticky Traps, Buttermilk/NSKE) with verified citations
@@ -78,7 +78,7 @@ docker compose up --build
 ```
 - Web App: `http://localhost:5173`
 - FastAPI Swagger Docs: `http://localhost:8000/docs`
-- Tap **Try Demo Farmer (Rameshbhai)** for an instant pre-loaded Gujarat farm!
+- Tap **Try Demo Farmer (Rameshbhai)** for an instant pre-loaded Gujarat farm (each visitor gets a private copy)
 
 ### Option B: Manual Local Run
 ```bash
@@ -99,20 +99,21 @@ npm run dev
 ## Build the Android APK via GitHub Actions
 
 1. Push this repo to GitHub (`main` branch).
-2. *(Optional)* Add a Repository Variable `VITE_API_BASE_URL` pointing to your deployed HTTPS backend (e.g., `https://api.farmai.app/api/v1`).
+2. Add a Repository Variable `VITE_API_BASE_URL` pointing to your deployed **HTTPS** backend (the APK cannot connect to `http://` addresses) (e.g., `https://api.farmai.app/api/v1`).
 3. Open **GitHub → Actions → Build FARM AI Android APK (Capacitor)** (also supports manual **Run workflow** with a custom API URL).
 4. Download the **`farm-ai-debug-apk`** artifact and install `app-debug.apk` on any Android phone!
 5. Even after installing, you can change the Backend API URL inside **Alerts → App Settings → Backend API URL**.
 
 ---
 
-## Optional Production Keys (Everything Works Without Them!)
+## Settings and Keys
 
 | Env Var | Free Fallback When Empty |
 |---|---|
-| `DATABASE_URL` | Zero-setup SQLite (`./data/farmai.db`). Set Supabase Session Pooler URL in prod (`DB_POOL_SIZE=2`, `DB_MAX_OVERFLOW=3`). |
-| `GEMINI_API_KEY` | Smart grounded offline fallbacks for OCR, leaf screening, and voice assistant (clearly labelled). |
-| `DATA_GOV_IN_API_KEY` | Clearly labelled sample Gujarat APMC mandi prices. |
+| `DATABASE_URL` | SQLite (`./data/farmai.db`), for local use only. **Required on Render** (Supabase Session Pooler URL), because Render's free disk is wiped on every restart. |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Photos are saved on the local disk. **Needed on Render**, or photos are lost on restart. Uses a public bucket named `farm-photos`. |
+| `GEMINI_API_KEY` | Photos are not read. The farmer types soil values, and leaf problems are matched only from the farmer's description. The assistant answers from saved farm data. |
+| `DATA_GOV_IN_API_KEY` | Not connected yet. Mandi prices are labelled samples with or without this key. |
 
 ---
 

@@ -6,19 +6,22 @@ Unified AI gateway: one shared structured-output function for:
 - Farm-grounded voice/chat assistant
 
 When GEMINI_API_KEY is configured, calls Gemini REST API.
-Otherwise returns smart deterministic, clearly labelled SIMULATED/FALLBACK answers
-so the entire app runs seamlessly offline or without paid keys.
+Otherwise photo reading reports that nothing was read (it never invents a result),
+and the assistant answers from the farmer's own saved data.
 """
 
 from __future__ import annotations
 
 import base64
 import json
+import logging
 from typing import Any, Optional
 import httpx
 
 from app.config import settings
 from app.services.rules_engine import load_treatments
+
+logger = logging.getLogger("uvicorn.error")
 
 
 async def call_structured_ai(
@@ -31,7 +34,7 @@ async def call_structured_ai(
         return None
     endpoint = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{settings.GEMINI_MODEL}:generateContent?key={settings.GEMINI_API_KEY}"
+        f"{settings.GEMINI_MODEL}:generateContent"
     )
     parts: list[dict[str, Any]] = [{"text": prompt}]
     if image_bytes:
@@ -48,49 +51,66 @@ async def call_structured_ai(
         "generationConfig": {"response_mime_type": "application/json", "temperature": 0.2},
     }
     try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
-            resp = await client.post(endpoint, json=payload)
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(endpoint, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY})
             resp.raise_for_status()
             body = resp.json()
         text = body["candidates"][0]["content"]["parts"][0]["text"]
         return json.loads(text)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Gemini request failed (%s): %s", settings.GEMINI_MODEL, exc)
         return None
 
 
+_SOIL_LIMITS = {
+    "ph": (3.5, 10.5),
+    "ec": (0, 20),
+    "organic_carbon": (0, 5),
+    "nitrogen_kg_ha": (0, 1200),
+    "phosphorus_kg_ha": (0, 500),
+    "potassium_kg_ha": (0, 1500),
+    "zinc_ppm": (0, 50),
+    "iron_ppm": (0, 100),
+    "sulphur_ppm": (0, 100),
+}
+_SOIL_TEXTURES = ("loamy", "clay_loam", "sandy_loam", "black_cotton", "red_soil", "alluvial")
+
+
+def _number_in_range(value: Any, low: float, high: float) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if low <= number <= high else None
+
+
 async def parse_soil_health_card(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict[str, Any]:
+    """Reads the card photo. Values it could not read stay None; they are never filled with sample numbers."""
     prompt = (
         "Extract Indian Soil Health Card values as strict JSON with keys: "
-        "ph (float), ec (float or null), organic_carbon (float or null), "
-        "nitrogen_kg_ha (float), phosphorus_kg_ha (float), potassium_kg_ha (float), "
-        "zinc_ppm (float or null), iron_ppm (float or null), sulphur_ppm (float or null), "
-        "soil_texture (one of loamy, clay_loam, sandy_loam, black_cotton, red_soil, alluvial). "
-        "If unreadable return reasonable null values."
+        "ph, ec, organic_carbon, nitrogen_kg_ha, phosphorus_kg_ha, potassium_kg_ha, "
+        "zinc_ppm, iron_ppm, sulphur_ppm (each a float or null), "
+        f"soil_texture (one of {', '.join(_SOIL_TEXTURES)}, or null). "
+        "Use null for anything not clearly readable on the card. Never guess or estimate a value."
     )
     ai_res = await call_structured_ai(prompt, image_bytes=image_bytes, mime_type=mime_type)
-    if ai_res and ai_res.get("ph") is not None:
+    if not isinstance(ai_res, dict):
+        ai_res = {}
+    values: dict[str, Any] = {k: _number_in_range(ai_res.get(k), lo, hi) for k, (lo, hi) in _SOIL_LIMITS.items()}
+    if any(v is not None for v in values.values()):
+        texture = ai_res.get("soil_texture")
+        values["soil_texture"] = texture if texture in _SOIL_TEXTURES else None
         return {
             "data_label": "LIVE_AI",
             "needs_confirmation": True,
-            "note": "Read from your Soil Health Card photo — please double-check every number before saving.",
-            "values": ai_res,
+            "note": "Read from your card. Check every number, and fill in any that are blank.",
+            "values": values,
         }
     return {
-        "data_label": "SIMULATED",
+        "data_label": "NOT_READ",
         "needs_confirmation": True,
-        "note": "Sample OCR preview (configure GEMINI_API_KEY for live photo reading) — please confirm or edit values.",
-        "values": {
-            "ph": 7.1,
-            "ec": 0.42,
-            "organic_carbon": 0.56,
-            "nitrogen_kg_ha": 235.0,
-            "phosphorus_kg_ha": 18.5,
-            "potassium_kg_ha": 210.0,
-            "zinc_ppm": 0.65,
-            "iron_ppm": 4.8,
-            "sulphur_ppm": 12.0,
-            "soil_texture": "black_cotton",
-        },
+        "note": "We could not read this card. Please type the numbers from your card below.",
+        "values": {**values, "soil_texture": None},
     }
 
 
@@ -121,6 +141,33 @@ def explain_crop_simple(crop_eval: dict[str, Any], language: str = "en") -> str:
     )
 
 
+# Only these results name a disease, so only these may add a treatment to the plan.
+TRUSTED_LEAF_LABELS = ("LIVE_AI", "NOTE_MATCH")
+_MIN_LEAF_CONFIDENCE = 0.5
+
+_LEAF_NOT_IDENTIFIED = {
+    "name": {"en": "Not identified", "gu": "ઓળખી શકાયું નથી", "hi": "पहचान नहीं हो सकी"},
+    "advice": {
+        "en": "We could not identify a problem. Take a clear close-up photo in daylight, describe what you see, or show the leaf to your local agriculture officer.",
+        "gu": "અમે સમસ્યા ઓળખી શક્યા નથી. દિવસના અજવાળામાં નજીકથી સ્પષ્ટ ફોટો લો, શું દેખાય છે તે લખો, અથવા પાન તમારા ખેતીવાડી અધિકારીને બતાવો.",
+        "hi": "हम समस्या पहचान नहीं सके। दिन की रोशनी में पास से साफ फोटो लें, जो दिखे वह लिखें, या पत्ती अपने कृषि अधिकारी को दिखाएं।",
+    },
+}
+
+
+def _match_farmer_note(crop_id: str, farmer_note: str) -> Optional[dict[str, Any]]:
+    """Best keyword match from the farmer's own words. Never concludes that a leaf is healthy."""
+    note = (farmer_note or "").lower()
+    best, best_hits = None, 0
+    for t in load_treatments():
+        if t["id"] == "healthy_leaf" or crop_id not in t["crops"]:
+            continue
+        hits = sum(kw in note for kw in t["keywords"])
+        if hits > best_hits:
+            best, best_hits = t, hits
+    return best
+
+
 async def diagnose_leaf(
     crop_id: str,
     farmer_note: str,
@@ -128,45 +175,46 @@ async def diagnose_leaf(
     mime_type: str = "image/jpeg",
     language: str = "en",
 ) -> dict[str, Any]:
-    treatments = load_treatments()
-    allowed_ids = [t["id"] for t in treatments]
+    """Names a disease only from a real AI reading or the farmer's own description; otherwise says so."""
+    options = {t["id"]: t for t in load_treatments() if crop_id in t["crops"]}
+    match: Optional[dict[str, Any]] = None
+    confidence = 0.0
+    data_label = "NOT_IDENTIFIED"
 
-    data_label = "SIMULATED"
-    chosen_id = "early_blight"
-    confidence = 0.74
-
-    if image_bytes and settings.GEMINI_API_KEY:
+    if image_bytes:
         prompt = (
             f"You are an Indian agronomist assistant inspecting a {crop_id} leaf photo. "
-            f"Farmer note: '{farmer_note}'. Pick the single closest id from {allowed_ids}. "
-            f"Return JSON: {{\"disease_id\": \"...\", \"confidence\": 0.0-1.0}}."
+            f"Farmer note: {json.dumps(farmer_note, ensure_ascii=False)}. "
+            f"Pick the id that matches the photo from {[*options, 'unknown']}. "
+            "Use 'unknown' if the photo is not a leaf, is unclear, or fits none of them. "
+            'Return JSON: {"disease_id": "...", "confidence": 0.0-1.0}.'
         )
         res = await call_structured_ai(prompt, image_bytes=image_bytes, mime_type=mime_type)
-        if res and res.get("disease_id") in allowed_ids:
-            chosen_id = res["disease_id"]
-            confidence = round(float(res.get("confidence", 0.78)), 2)
-            data_label = "LIVE_AI"
-    else:
-        # Smart keyword match against farmer note for instant realistic behavior without API key
-        note_l = (farmer_note or "").lower()
-        for t in treatments:
-            if crop_id in t["crops"] and any(kw in note_l for kw in t["keywords"]):
-                chosen_id = t["id"]
-                confidence = 0.81
-                break
-        else:
-            if crop_id == "wheat":
-                chosen_id = "yellow_rust" if "rust" in note_l or "orange" in note_l else "aphids_whitefly"
-            elif crop_id == "cotton":
-                chosen_id = "aphids_whitefly"
-            else:
-                chosen_id = "early_blight"
+        if isinstance(res, dict):
+            score = _number_in_range(res.get("confidence"), 0, 1) or 0.0
+            candidate = options.get(str(res.get("disease_id")))
+            if candidate and score >= _MIN_LEAF_CONFIDENCE:
+                match, confidence, data_label = candidate, round(score, 2), "LIVE_AI"
 
-    match = next((t for t in treatments if t["id"] == chosen_id), treatments[0])
+    if match is None:
+        match = _match_farmer_note(crop_id, farmer_note)
+        if match:
+            data_label = "NOTE_MATCH"
+
+    if match is None:
+        return {
+            "disease_id": "unknown",
+            "disease_name": _LEAF_NOT_IDENTIFIED["name"][language],
+            "severity": "Unknown",
+            "confidence": 0.0,
+            "symptoms": _LEAF_NOT_IDENTIFIED["advice"][language],
+            "organic_options": [],
+            "inorganic_options": [],
+            "data_label": data_label,
+        }
     return {
         "disease_id": match["id"],
         "disease_name": match["name"].get(language, match["name"]["en"]),
-        "disease_name_i18n": match["name"],
         "severity": match["severity"],
         "confidence": confidence,
         "symptoms": match["symptoms"].get(language, match["symptoms"]["en"]),

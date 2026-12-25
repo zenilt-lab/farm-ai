@@ -2,21 +2,24 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime
-from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.models import Farm, PlanTask, SeasonPlan, SoilTest, User
 from app.schemas import PivotRequest, PlanTaskOut, SeasonPlanCreate, SeasonPlanOut
 from app.security import get_current_user
 from app.services.pivot_engine import apply_pivot
 from app.services.rules_engine import generate_plan_tasks, load_crop
+from app.services.share_page import render_checklist, render_missing
+from app.services.storage import save_photo
 
 router = APIRouter(tags=["Season Plans & Tasks"])
+share_router = APIRouter(tags=["Shared Checklist Page"])
 
 
 def _owned_farm(db: Session, farm_id: int, user_id: int) -> Farm:
@@ -160,15 +163,7 @@ async def complete_task(
 
     if photo and photo.filename:
         data = await photo.read()
-        if len(data) <= settings.MAX_UPLOAD_MB * 1024 * 1024:
-            ext = Path(photo.filename).suffix.lower()
-            if ext not in (".jpg", ".jpeg", ".png", ".webp"):
-                ext = ".jpg"
-            folder = settings.upload_path / "task_proofs"
-            folder.mkdir(parents=True, exist_ok=True)
-            name = f"{secrets.token_hex(12)}{ext}"
-            (folder / name).write_bytes(data)
-            task.proof_photo_url = f"/uploads/task_proofs/{name}"
+        task.proof_photo_url = await run_in_threadpool(save_photo, data, photo.filename, "task_proofs")
 
     task.status = "done"
     task.completed_at = datetime.utcnow()
@@ -196,12 +191,10 @@ def reopen_task(
     return task
 
 
-@router.get("/shared/{share_token}")
-def get_shared_tasks(share_token: str, db: Session = Depends(get_db)):
-    """Public read-only no-login endpoint for family/workers."""
+def _shared_checklist(db: Session, share_token: str) -> Optional[dict[str, Any]]:
     plan = db.query(SeasonPlan).filter(SeasonPlan.share_token == share_token).first()
     if not plan:
-        raise HTTPException(status_code=404, detail="Share link not found or expired.")
+        return None
     farm = db.query(Farm).filter(Farm.id == plan.farm_id).first()
     tasks = db.query(PlanTask).filter(PlanTask.plan_id == plan.id).order_by(PlanTask.due_date.asc(), PlanTask.id.asc()).all()
     return {
@@ -221,6 +214,7 @@ def get_shared_tasks(share_token: str, db: Session = Depends(get_db)):
                 "title": t.title,
                 "title_i18n": t.title_i18n,
                 "description": t.description,
+                "description_i18n": t.description_i18n,
                 "quantity_text": t.quantity_text,
                 "status": t.status,
                 "moved_reason": t.moved_reason,
@@ -230,3 +224,25 @@ def get_shared_tasks(share_token: str, db: Session = Depends(get_db)):
             for t in tasks
         ],
     }
+
+
+@router.get("/shared/{share_token}")
+def get_shared_tasks(share_token: str, db: Session = Depends(get_db)):
+    """Public read-only no-login endpoint for family/workers."""
+    data = _shared_checklist(db, share_token)
+    if not data:
+        raise HTTPException(status_code=404, detail="Share link not found or expired.")
+    return data
+
+
+@share_router.get("/share/{share_token}", response_class=HTMLResponse)
+def shared_tasks_page(
+    share_token: str,
+    lang: str = Query(default="en", pattern="^(en|gu|hi)$"),
+    db: Session = Depends(get_db),
+):
+    """The page a shared link opens in any browser. Served here because the APK has no public web address."""
+    data = _shared_checklist(db, share_token)
+    if not data:
+        return HTMLResponse(render_missing(lang), status_code=404)
+    return HTMLResponse(render_checklist(data, lang))

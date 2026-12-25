@@ -1,37 +1,20 @@
 from __future__ import annotations
 
-import secrets
 from datetime import datetime
-from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.models import Farm, Landmark, Plot, User
 from app.schemas import FarmCreate, FarmOut, FarmUpdate, LandmarkCreate, LandmarkOut, PlotCreate, PlotOut
 from app.security import get_current_user
 from app.services.geometry import calculate_polygon_metrics, centroid
+from app.services.storage import save_photo
 from app.services.weather_service import fetch_farm_environment
 
 router = APIRouter(prefix="/farms", tags=["Farms"])
-
-
-def _save_upload(file: UploadFile, subdir: str) -> str:
-    ext = Path(file.filename or "photo.jpg").suffix.lower()
-    if ext not in (".jpg", ".jpeg", ".png", ".webp"):
-        ext = ".jpg"
-    folder = settings.upload_path / subdir
-    folder.mkdir(parents=True, exist_ok=True)
-    name = f"{secrets.token_hex(12)}{ext}"
-    dest = folder / name
-    data = file.file.read()
-    if len(data) > settings.MAX_UPLOAD_MB * 1024 * 1024:
-        raise HTTPException(status_code=413, detail=f"File exceeds {settings.MAX_UPLOAD_MB} MB limit.")
-    dest.write_bytes(data)
-    return f"/uploads/{subdir}/{name}"
 
 
 def _owned_farm(db: Session, farm_id: int, user_id: int) -> Farm:
@@ -124,7 +107,7 @@ def upload_land_plan(
     current_user: User = Depends(get_current_user),
 ):
     farm = _owned_farm(db, farm_id, current_user.id)
-    farm.land_plan_photo_url = _save_upload(file, "land_plans")
+    farm.land_plan_photo_url = save_photo(file.file.read(), file.filename, "land_plans")
     db.commit()
     db.refresh(farm)
     return farm
@@ -223,7 +206,7 @@ def upload_landmark_photo(
     lm = db.query(Landmark).filter(Landmark.id == landmark_id, Landmark.farm_id == farm.id).first()
     if not lm:
         raise HTTPException(status_code=404, detail="Landmark not found.")
-    lm.photo_url = _save_upload(file, "landmarks")
+    lm.photo_url = save_photo(file.file.read(), file.filename, "landmarks")
     db.commit()
     db.refresh(lm)
     return lm

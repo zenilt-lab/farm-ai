@@ -87,7 +87,7 @@ export function SeasonPlanPage({
   };
 
   const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/share/${plan.share_token}`;
+    const shareUrl = getAssetUrl(`/share/${plan.share_token}?lang=${lang}`);
     const shared = await shareLink(
       `FARM AI — ${plan.crop_name} Tasks`,
       `View today's farm tasks for ${plan.crop_name} (read-only link):`,

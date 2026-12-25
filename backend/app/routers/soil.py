@@ -1,17 +1,15 @@
 from __future__ import annotations
 
-import secrets
-from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.models import Farm, SoilTest, User
 from app.schemas import SoilTestCreate, SoilTestOut
 from app.security import get_current_user
 from app.services.ai_service import parse_soil_health_card
-from app.services.rules_engine import soil_rating
+from app.services.storage import save_photo
 
 router = APIRouter(prefix="/farms/{farm_id}/soil-tests", tags=["Soil Tests"])
 
@@ -61,22 +59,7 @@ async def scan_soil_health_card(
 ):
     _owned_farm(db, farm_id, current_user.id)
     data = await file.read()
-    if len(data) > settings.MAX_UPLOAD_MB * 1024 * 1024:
-        raise HTTPException(status_code=413, detail=f"Image exceeds {settings.MAX_UPLOAD_MB} MB limit.")
-    ext = Path(file.filename or "card.jpg").suffix.lower()
-    if ext not in (".jpg", ".jpeg", ".png", ".webp"):
-        ext = ".jpg"
-    folder = settings.upload_path / "soil_cards"
-    folder.mkdir(parents=True, exist_ok=True)
-    name = f"{secrets.token_hex(12)}{ext}"
-    (folder / name).write_bytes(data)
-
+    photo_url = await run_in_threadpool(save_photo, data, file.filename, "soil_cards")
     parsed = await parse_soil_health_card(data, mime_type=file.content_type or "image/jpeg")
-    parsed["card_photo_url"] = f"/uploads/soil_cards/{name}"
-    vals = parsed["values"]
-    parsed["ratings"] = {
-        "n": soil_rating("n", float(vals.get("nitrogen_kg_ha") or 300)),
-        "p": soil_rating("p", float(vals.get("phosphorus_kg_ha") or 18)),
-        "k": soil_rating("k", float(vals.get("potassium_kg_ha") or 200)),
-    }
+    parsed["card_photo_url"] = photo_url
     return parsed

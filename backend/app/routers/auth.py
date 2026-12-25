@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.demo_seed import ensure_demo_farmer
+from app.demo_seed import create_demo_farmer
 from app.models import User
 from app.schemas import TokenResponse, UserLogin, UserOut, UserPrefsUpdate, UserRegister
 from app.security import create_access_token, get_current_user, hash_password, verify_password
@@ -40,8 +40,8 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
 
 @router.post("/demo", response_model=TokenResponse)
 def demo_login(db: Session = Depends(get_db)):
-    """One-tap Demo Farmer login pre-loaded with a realistic Gujarat farm, soil card, plan & alerts."""
-    user = ensure_demo_farmer(db)
+    """One-tap private Demo Farmer account pre-loaded with a realistic Gujarat farm, soil card, plan & alerts."""
+    user = create_demo_farmer(db)
     token = create_access_token(user.id, user.phone)
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 

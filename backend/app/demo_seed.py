@@ -6,6 +6,7 @@ import secrets
 from datetime import date, datetime, timedelta
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import Alert, Farm, Landmark, PlanTask, Plot, SeasonPlan, SoilTest, User
 from app.security import hash_password
 from app.services.geometry import calculate_polygon_metrics
@@ -13,16 +14,28 @@ from app.services.market_service import seed_mandi_prices
 from app.services.rules_engine import generate_plan_tasks, load_crop
 
 
-def ensure_demo_farmer(db: Session) -> User:
+DEMO_PHONE_PREFIX = "demo-"
+
+
+def _delete_expired_demos(db: Session) -> None:
+    """Demo logins expire with their token, so older demo accounts can no longer be opened."""
+    cutoff = datetime.utcnow() - timedelta(minutes=settings.JWT_EXPIRE_MINUTES)
+    db.query(User).filter(
+        User.is_demo.is_(True),
+        User.phone.like(f"{DEMO_PHONE_PREFIX}%"),
+        User.created_at < cutoff,
+    ).delete(synchronize_session=False)
+
+
+def create_demo_farmer(db: Session) -> User:
+    """Gives each visitor a private copy of the demo farm, so visitors never see each other's changes."""
     seed_mandi_prices(db)
-    existing = db.query(User).filter(User.phone == "9876543210").first()
-    if existing:
-        return existing
+    _delete_expired_demos(db)
 
     user = User(
         name="Rameshbhai Patel",
-        phone="9876543210",
-        password_hash=hash_password("farm1234"),
+        phone=f"{DEMO_PHONE_PREFIX}{secrets.token_hex(12)}",
+        password_hash=hash_password(secrets.token_urlsafe(24)),
         language="en",
         area_unit="bigha",
         is_demo=True,
@@ -145,7 +158,7 @@ def ensure_demo_farmer(db: Session) -> User:
         farming_method="drip",
         rule_source=wheat_rule["source"],
         quantities_summary=summary,
-        share_token="demo-" + secrets.token_urlsafe(10),
+        share_token="demo-" + secrets.token_urlsafe(18),
         status="active",
     )
     db.add(plan)

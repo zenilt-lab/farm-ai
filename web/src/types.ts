@@ -185,7 +185,8 @@ export interface LeafCheck {
   symptoms: string;
   organic_options: { name: string; dose: string; timing: string; source: string }[];
   inorganic_options: { name: string; dose: string; safety_note: string; source: string }[];
-  data_label: string;
+  /** SIMULATED only appears on old records made before real photo checks */
+  data_label: 'LIVE_AI' | 'NOTE_MATCH' | 'NOT_IDENTIFIED' | 'SIMULATED';
   created_at: string;
 }
 

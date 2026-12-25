@@ -1,19 +1,18 @@
 from __future__ import annotations
 
-import secrets
 from datetime import date
-from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.models import Alert, Farm, LeafCheck, PlanTask, SeasonPlan, User
 from app.schemas import LeafCheckOut
 from app.security import get_current_user
-from app.services.ai_service import diagnose_leaf
+from app.services.ai_service import TRUSTED_LEAF_LABELS, diagnose_leaf
+from app.services.storage import save_photo
 
 router = APIRouter(tags=["Crop Health (Organic First)"])
 
@@ -55,16 +54,7 @@ async def create_leaf_check(
     if photo and photo.filename:
         image_bytes = await photo.read()
         mime_type = photo.content_type or "image/jpeg"
-        if len(image_bytes) > settings.MAX_UPLOAD_MB * 1024 * 1024:
-            raise HTTPException(status_code=413, detail=f"Photo exceeds {settings.MAX_UPLOAD_MB} MB limit.")
-        ext = Path(photo.filename).suffix.lower()
-        if ext not in (".jpg", ".jpeg", ".png", ".webp"):
-            ext = ".jpg"
-        folder = settings.upload_path / "leaves"
-        folder.mkdir(parents=True, exist_ok=True)
-        name = f"{secrets.token_hex(12)}{ext}"
-        (folder / name).write_bytes(image_bytes)
-        photo_url = f"/uploads/leaves/{name}"
+        photo_url = await run_in_threadpool(save_photo, image_bytes, photo.filename, "leaves")
 
     diag = await diagnose_leaf(
         crop_id=crop_id,
@@ -105,6 +95,8 @@ def add_treatment_task(
     if not check:
         raise HTTPException(status_code=404, detail="Leaf check not found.")
     _owned_farm(db, check.farm_id, current_user.id)
+    if check.data_label not in TRUSTED_LEAF_LABELS or not check.organic_options:
+        raise HTTPException(status_code=400, detail="This leaf was not identified, so no treatment can be added.")
 
     plan = (
         db.query(SeasonPlan)
@@ -115,7 +107,7 @@ def add_treatment_task(
     if not plan:
         raise HTTPException(status_code=400, detail="Create an active Season Plan first to add a treatment task.")
 
-    first_org = check.organic_options[0] if check.organic_options else {"name": "Neem Oil 1500 ppm", "dose": "3 ml/L water", "source": "NCONF"}
+    first_org = check.organic_options[0]
     today = date.today()
     task = PlanTask(
         plan_id=plan.id,
