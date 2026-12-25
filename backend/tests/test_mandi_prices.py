@@ -1,3 +1,4 @@
+import time
 from datetime import timedelta
 
 import httpx
@@ -81,6 +82,21 @@ def test_government_server_is_asked_rarely_and_may_be_down(client, government, m
     est = sell(client, headers, farm_id)
     assert est["mandis"][0]["price_date"] == str(yesterday), "the last real price stays, with its date"
     assert "test-key" not in caplog.text
+
+
+def test_saved_prices_show_at_once_and_update_behind(client, government, monkeypatch):
+    _, headers, farm_id = demo(client)
+    today = today_in_india()
+    government.records = [record("Rajkot APMC", 3000, today)]
+    sell(client, headers, farm_id)
+    government.records = [record("Rajkot APMC", 3500, today)]
+    monkeypatch.setattr(market_service, "_next_refresh", 0.0)
+    assert sell(client, headers, farm_id)["mandis"][0]["modal_price_inr_per_qtl"] == 3000
+    for _ in range(50):
+        if sell(client, headers, farm_id)["mandis"][0]["modal_price_inr_per_qtl"] == 3500:
+            return
+        time.sleep(0.05)
+    raise AssertionError("the new price never arrived")
 
 
 def test_market_places():

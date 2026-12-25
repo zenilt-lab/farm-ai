@@ -14,6 +14,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.database import SessionLocal
 
 from app.models import Farm, MandiPrice
 from app.services.formatting import today_in_india
@@ -179,12 +180,22 @@ def refresh_live_prices(db: Session) -> None:
         _refresh_lock.release()
 
 
+def _refresh_in_background() -> None:
+    with SessionLocal() as db:
+        refresh_live_prices(db)
+
+
 def markets_for(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
     """Markets near this farm, the best price after transport first. Samples only if there is no real price."""
     seed_mandi_prices(db)
-    refresh_live_prices(db)
-    rows = db.query(MandiPrice).filter(MandiPrice.crop_id == crop_id)
     oldest = today_in_india() - timedelta(days=KEEP_DAYS)
+    if db.query(MandiPrice.id).filter(MandiPrice.is_sample.is_(False), MandiPrice.price_date >= oldest).first():
+        # The farmer sees the saved prices at once. The next look shows the new ones.
+        if settings.DATA_GOV_IN_API_KEY and time.monotonic() >= _next_refresh:
+            threading.Thread(target=_refresh_in_background, daemon=True).start()
+    else:
+        refresh_live_prices(db)
+    rows = db.query(MandiPrice).filter(MandiPrice.crop_id == crop_id)
     latest: dict[tuple, MandiPrice] = {}
     for r in rows.filter(MandiPrice.is_sample.is_(False), MandiPrice.price_date >= oldest).order_by(MandiPrice.price_date):
         latest[(r.state, r.district, r.mandi_name)] = r
