@@ -93,7 +93,7 @@ def create_demo_farmer(db: Session) -> User:
     plot_a = Plot(
         farm_id=farm.id,
         name="Plot A — East Drip",
-        boundary_geojson=[[21.9645, 70.8003], [21.9646, 70.8012], [21.9631, 70.8013], [21.9630, 70.8003]],
+        boundary_geojson=[[21.9645, 70.8003], [21.9646, 70.8012], [21.9631, 70.8013], [21.96305, 70.8003]],
         area_ha=round(metrics["area_ha"] * 0.52, 4),
         farming_method="drip",
         current_crop_id="wheat",
@@ -102,7 +102,7 @@ def create_demo_farmer(db: Session) -> User:
     plot_b = Plot(
         farm_id=farm.id,
         name="Plot B — West Organic",
-        boundary_geojson=[[21.9645, 70.7995], [21.9645, 70.8003], [21.9630, 70.8003], [21.9630, 70.7994]],
+        boundary_geojson=[[21.9645, 70.7995], [21.9645, 70.8003], [21.96305, 70.8003], [21.9630, 70.7994]],
         area_ha=round(metrics["area_ha"] * 0.48, 4),
         farming_method="organic",
         current_crop_id="tomato",

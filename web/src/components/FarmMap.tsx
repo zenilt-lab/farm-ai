@@ -39,6 +39,7 @@ export function FarmMap({
   center,
   fit,
   boundary = NONE,
+  dimOutside,
   plots = NONE,
   places = NONE,
   draft,
@@ -56,6 +57,8 @@ export function FarmMap({
   /** Moves the view to these points whenever the array changes */
   fit?: LatLng[];
   boundary?: LatLng[];
+  /** Darkens everything outside the farm, while a plot is being marked */
+  dimOutside?: boolean;
   plots?: Plot[];
   places?: Landmark[];
   /** Border being drawn now. Its corners can be dragged when onDraftMove is given. */
@@ -108,12 +111,19 @@ export function FarmMap({
     if (map && me && follow) map.panTo([me.lat, me.lng]);
   }, [map, me, follow]);
 
+  const canDrag = !!onDraftMove;
+
   // The saved farm
   useEffect(() => {
     if (!map) return;
     const group = L.layerGroup().addTo(map);
     if (boundary.length >= 3) {
       const farm = L.polygon(boundary, { color: '#22C55E', weight: 4, fillOpacity: 0.08, interactive: false }).addTo(group);
+      if (dimOutside) {
+        const around = farm.getBounds().pad(20);
+        const box = [around.getSouthWest(), around.getNorthWest(), around.getNorthEast(), around.getSouthEast()];
+        L.polygon([box, boundary.map(([lat, lng]) => L.latLng(lat, lng))], { stroke: false, fillColor: '#000', fillOpacity: 0.55, interactive: false }).addTo(group);
+      }
       if (overlayUrl) L.imageOverlay(overlayUrl, farm.getBounds(), { opacity: 0.48 }).addTo(group);
     }
     plots.forEach((p, i) => {
@@ -125,16 +135,16 @@ export function FarmMap({
     });
     places.forEach((place) => {
       L.marker([place.latitude, place.longitude], {
+        interactive: !canDrag, // while drawing, a tap on a well must still set a corner
         icon: dot(`<div class="place-dot" style="background:${PLACE_COLOR[place.kind]}"></div>`, 18),
       })
         .bindTooltip(label(place.label), { direction: 'top', offset: [0, -8] })
         .addTo(group);
     });
     return () => void group.remove();
-  }, [map, boundary, plots, places, overlayUrl]);
+  }, [map, boundary, dimOutside, plots, places, overlayUrl, canDrag]);
 
   // The border being drawn
-  const canDrag = !!onDraftMove;
   useEffect(() => {
     if (!map || !draft?.length) return;
     const group = L.layerGroup().addTo(map);

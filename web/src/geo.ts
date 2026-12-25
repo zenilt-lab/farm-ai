@@ -53,6 +53,46 @@ export function crossesItself(points: LatLng[]): boolean {
   return false;
 }
 
+/** How far a point is outside an area, in metres (0 when inside), and the nearest place that is not outside. */
+function outsideBy(point: LatLng, area: LatLng[]): { metres: number; nearest: LatLng } {
+  const xy = area.map((p) => toXY(p, point)); // the point itself is at 0,0
+  let inside = false;
+  let metres = Infinity;
+  let nearest = point;
+  xy.forEach(([ax, ay], i) => {
+    const j = (i + 1) % xy.length;
+    const [bx, by] = xy[j];
+    if (ay > 0 !== by > 0 && ax - (ay * (bx - ax)) / (by - ay) > 0) inside = !inside;
+    const len2 = (bx - ax) ** 2 + (by - ay) ** 2;
+    const along = len2 ? Math.min(1, Math.max(0, -(ax * (bx - ax) + ay * (by - ay)) / len2)) : 0;
+    const d = Math.hypot(ax + along * (bx - ax), ay + along * (by - ay));
+    if (d < metres) {
+      metres = d;
+      nearest = [area[i][0] + along * (area[j][0] - area[i][0]), area[i][1] + along * (area[j][1] - area[i][1])];
+    }
+  });
+  return inside ? { metres: 0, nearest: point } : { metres, nearest };
+}
+
+/** The same point, or the nearest place on the farm border when it is outside the farm. */
+export function keepInside(point: LatLng, farm: LatLng[]): LatLng {
+  const { metres, nearest } = outsideBy(point, farm);
+  return metres ? [Number(nearest[0].toFixed(6)), Number(nearest[1].toFixed(6))] : point;
+}
+
+const BORDER_ERROR_M = 1; // from rounding the corners
+
+/** True when any side of the plot leaves the farm. Sides are checked too, for farms that bend inwards. */
+export function leavesFarm(plot: LatLng[], farm: LatLng[]): boolean {
+  return plot.some((a, i) => {
+    const b = plot[(i + 1) % plot.length];
+    const parts = Math.min(200, Math.ceil(distanceM(a, b) / 2) || 1);
+    return Array.from({ length: parts }, (_, k) => k / parts).some(
+      (f) => outsideBy([a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])], farm).metres > BORDER_ERROR_M
+    );
+  });
+}
+
 /** Keeps the real corners and drops the tiny wobbles between them (Douglas-Peucker). */
 export function simplify(points: LatLng[], toleranceM: number): LatLng[] {
   if (points.length < 3) return points;

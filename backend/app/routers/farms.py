@@ -10,7 +10,7 @@ from app.database import get_db
 from app.models import Farm, Landmark, Plot, User
 from app.schemas import LANG_PATTERN, FarmCreate, FarmOut, FarmUpdate, ForecastIn, LandmarkCreate, LandmarkOut, PlotCreate, PlotOut, PlotUpdate
 from app.security import get_current_user
-from app.services.geometry import calculate_polygon_metrics, centroid
+from app.services.geometry import calculate_polygon_metrics, centroid, leaves_area
 from app.services.storage import save_photo
 from app.services.weather_moves import (
     apply_weather_moves,
@@ -199,6 +199,11 @@ def accept_weather_moves(
     return apply_weather_moves(db, farm, current_plans(db, farm.id), lang)
 
 
+def _check_plot_is_in_farm(farm: Farm, border: list[list[float]]) -> None:
+    if len(farm.boundary_geojson or []) >= 3 and leaves_area(border, farm.boundary_geojson):
+        raise HTTPException(status_code=400, detail="This plot goes outside your farm. Move its corners inside.")
+
+
 @router.post("/{farm_id}/plots", response_model=PlotOut, status_code=201)
 def add_plot(
     farm_id: int,
@@ -207,6 +212,7 @@ def add_plot(
     current_user: User = Depends(get_current_user),
 ):
     farm = _owned_farm(db, farm_id, current_user.id)
+    _check_plot_is_in_farm(farm, payload.boundary_geojson)
     plot = Plot(
         farm_id=farm.id,
         name=payload.name.strip(),
@@ -234,6 +240,8 @@ def update_plot(
     plot = db.query(Plot).filter(Plot.id == plot_id, Plot.farm_id == farm.id).first()
     if not plot:
         raise HTTPException(status_code=404, detail="Plot not found.")
+    if payload.boundary_geojson:
+        _check_plot_is_in_farm(farm, payload.boundary_geojson)
     for key, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(plot, key, value)
     if payload.boundary_geojson:

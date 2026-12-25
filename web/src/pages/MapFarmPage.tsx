@@ -4,7 +4,7 @@ import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPinPlus, PencilRuler, Se
 import { api, getAssetUrl } from '../api';
 import { FarmMap } from '../components/FarmMap';
 import { WalkPanel } from '../components/WalkPanel';
-import { areaHa, crossesItself, type GpsFix, type LatLng } from '../geo';
+import { areaHa, crossesItself, distanceM, keepInside, leavesFarm, type GpsFix, type LatLng } from '../geo';
 import { watchGps, type GpsProblem } from '../gps';
 import { FarmFields, farmBody, farmForm, Select } from '../components/FarmFields';
 import { useI18n } from '../i18n';
@@ -12,6 +12,7 @@ import type { Farm, Landmark, Plot } from '../types';
 
 const GUJARAT: LatLng = [22.3, 71.2];
 const METHODS = ['drip', 'flood', 'sprinkler', 'organic', 'natural', 'polyhouse'] as const;
+const SMALLEST_PLOT_HA = 0.002; // 20 square metres
 const PLACES = ['well', 'borewell', 'tank', 'shed', 'pump', 'gate'] as const;
 
 /** What is being marked: the farm itself, a new plot, or an existing plot */
@@ -95,12 +96,27 @@ export function MapFarmPage({
   );
   const crossing = useMemo(() => draft.length > 3 && crossesItself(draft), [draft]);
 
+  // A plot is a part of the farm, so its corners can never be outside the farm border
+  const farmBorder = target !== 'farm' && hasBorder ? farm!.boundary_geojson : null;
+  const outside = useMemo(
+    () => !!farmBorder && draft.length > 2 && (areaHa(draft) < SMALLEST_PLOT_HA || leavesFarm(draft, farmBorder)),
+    [draft, farmBorder]
+  );
+  const place = (pt: LatLng) => {
+    const kept = farmBorder ? keepInside(pt, farmBorder) : pt;
+    setMsg(kept === pt ? '' : t('movedToBorder'));
+    return kept;
+  };
+  const problem = crossing ? 'crossing' : outside ? 'plotOutside' : null;
+
   const start = (next: Target) => {
     setTarget(next);
     setDraft([]);
     setMsg('');
     setStep('choose');
     if (next !== 'farm') {
+      setFollow(false);
+      setFit([...farm!.boundary_geojson]);
       setPlotForm(
         next === 'newPlot'
           ? { name: nextPlotName(t('plot'), farm!.plots), farming_method: 'drip' }
@@ -180,7 +196,10 @@ export function MapFarmPage({
   };
 
   const onTap = (pt: LatLng) => {
-    if (step === 'tap') setDraft((d) => [...d, pt]);
+    if (step === 'tap') {
+      const corner = place(pt);
+      setDraft((d) => [...d, corner]);
+    }
     if (step === 'place' && !busy) {
       void run(async () => {
         await api.post(`${base}/landmarks`, { kind: placeKind, label: t(placeKind), latitude: pt[0], longitude: pt[1] });
@@ -188,6 +207,19 @@ export function MapFarmPage({
         setStep('view');
       });
     }
+  };
+
+  const moveCorner = (i: number, pt: LatLng) => {
+    const corner = place(pt);
+    setDraft((d) => d.map((p, j) => (j === i ? corner : p)));
+  };
+
+  const walked = (corners: LatLng[]) => {
+    const kept = farmBorder ? corners.map((p) => keepInside(p, farmBorder)) : corners;
+    setDraft(kept.filter((p, i) => distanceM(p, kept[(i + 1) % kept.length]) > 0.5));
+    setFit(farmBorder ? [...farmBorder] : corners);
+    setFollow(false);
+    setStep('check');
   };
 
   const nameField = (
@@ -235,6 +267,7 @@ export function MapFarmPage({
         center={farm ? [farm.latitude, farm.longitude] : fix ? [fix.lat, fix.lng] : GUJARAT}
         fit={fit}
         boundary={border}
+        dimOutside={!!farmBorder && step !== 'view' && step !== 'place'}
         plots={plots}
         places={farm?.landmarks}
         draft={step === 'tap' || step === 'check' ? draft : undefined}
@@ -243,7 +276,7 @@ export function MapFarmPage({
         follow={follow}
         overlayUrl={farm?.land_plan_photo_url ? getAssetUrl(farm.land_plan_photo_url) : null}
         onTap={onTap}
-        onDraftMove={step === 'tap' || step === 'check' ? (i, pt) => setDraft((d) => d.map((p, j) => (j === i ? pt : p))) : undefined}
+        onDraftMove={step === 'tap' || step === 'check' ? moveCorner : undefined}
         onLocate={() => setFollow(true)}
         onUserPan={() => setFollow(false)}
         className={step === 'view' || step === 'check' ? 'h-[42vh]' : 'h-[52vh]'}
@@ -281,7 +314,7 @@ export function MapFarmPage({
 
       {step === 'tap' && (
         <div className="farm-card space-y-3 p-4">
-          <p className="text-base">{t(crossing ? 'crossing' : draft.length < 3 ? 'tapCorners' : 'dragHint')}</p>
+          <p className="text-base">{t(problem ?? (draft.length < 3 ? farmBorder ? 'tapPlotCorners' : 'tapCorners' : 'dragHint'))}</p>
           <div className="flex justify-between text-base font-bold">
             <span>{t('corners')}: {draft.length}</span>
             <span>{formatArea(areaHa(draft))}</span>
@@ -290,7 +323,7 @@ export function MapFarmPage({
             <button type="button" onClick={() => (draft.length ? setDraft(draft.slice(0, -1)) : setStep('choose'))} className="farm-btn-secondary flex-1">
               <Undo2 className="h-5 w-5" /> {t(draft.length ? 'undo' : 'back')}
             </button>
-            <button type="button" disabled={draft.length < 3 || crossing} onClick={() => setStep('check')} className="farm-btn-primary flex-1">
+            <button type="button" disabled={draft.length < 3 || !!problem} onClick={() => setStep('check')} className="farm-btn-primary flex-1">
               {t('next')}
             </button>
           </div>
@@ -303,7 +336,7 @@ export function MapFarmPage({
           fix={fix}
           onTrack={setTrack}
           onBack={() => { setTrack([]); setStep('choose'); }}
-          onFinish={(corners) => { setDraft(corners); setFit(corners); setFollow(false); setStep('check'); }}
+          onFinish={walked}
         />
       )}
 
@@ -313,7 +346,7 @@ export function MapFarmPage({
             <h2 className="text-lg font-bold">{t('checkBorder')}</h2>
             <span className="text-lg font-extrabold text-farm-primary">{formatArea(areaHa(draft))}</span>
           </div>
-          <p className="text-base text-farm-muted">{t('dragHint')}</p>
+          <p className={`text-base ${problem ? 'font-semibold text-red-700' : 'text-farm-muted'}`}>{t(problem ?? 'dragHint')}</p>
           {target === 'farm' ? nameField : (
             <div className="space-y-3">
               <label className="block">
@@ -325,7 +358,7 @@ export function MapFarmPage({
           )}
           <div className="flex gap-2">
             <button type="button" onClick={() => { setDraft([]); setTrack([]); setStep('choose'); }} className="farm-btn-secondary flex-1">{t('redo')}</button>
-            <button type="button" disabled={busy} onClick={() => void (target === 'farm' ? saveFarm() : savePlot())} className="farm-btn-primary flex-1">
+            <button type="button" disabled={busy || draft.length < 3 || !!problem} onClick={() => void (target === 'farm' ? saveFarm() : savePlot())} className="farm-btn-primary flex-1">
               {t(busy ? 'saving' : target === 'farm' ? 'saveFarm' : 'savePlot')}
             </button>
           </div>
@@ -364,6 +397,9 @@ export function MapFarmPage({
                 <button type="button" className="min-w-0 flex-1 py-1 text-left" onClick={() => p.boundary_geojson.length && setFit([...p.boundary_geojson])}>
                   <div className="truncate text-base font-bold">{p.name}</div>
                   <div className="text-sm text-farm-muted">{formatArea(p.area_ha)}</div>
+                  {hasBorder && p.boundary_geojson.length > 2 && leavesFarm(p.boundary_geojson, farm.boundary_geojson) && (
+                    <div className="text-sm font-semibold text-red-700">{t('plotOutside')}</div>
+                  )}
                 </button>
                 <button type="button" onClick={() => start(p)} className="p-3 text-base font-semibold text-farm-primary">{t('edit')}</button>
                 <button type="button" onClick={() => remove(`plots/${p.id}`)} aria-label={`${t('remove')} ${p.name}`} className="p-3 text-red-600">

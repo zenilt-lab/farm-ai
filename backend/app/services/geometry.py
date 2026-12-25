@@ -73,3 +73,34 @@ def centroid(points: list[list[float]]) -> tuple[float, float] | None:
     lat = sum(float(p[0]) for p in points) / len(points)
     lon = sum(float(p[1]) for p in points) / len(points)
     return round(lat, 6), round(lon, 6)
+
+
+def leaves_area(inner: list[list[float]], area: list[list[float]], allowed_m: float = 3.0) -> bool:
+    """True when any side of the inner border goes more than allowed_m outside the area (both [[lat, lng], ...])."""
+    lat0, lon0 = area[0][0], area[0][1]
+    east = math.radians(1) * EARTH_RADIUS_M * math.cos(math.radians(lat0))
+    north = math.radians(1) * EARTH_RADIUS_M
+
+    def flat(points: list[list[float]]) -> list[tuple[float, float]]:
+        return [((p[1] - lon0) * east, (p[0] - lat0) * north) for p in points]
+
+    ring = flat(area)
+    sides = list(zip(ring, ring[1:] + ring[:1]))
+
+    def outside(x: float, y: float) -> bool:
+        inside, nearest = False, math.inf
+        for (ax, ay), (bx, by) in sides:
+            dx, dy = bx - ax, by - ay
+            if (ay > y) != (by > y) and x < ax + (y - ay) * dx / dy:
+                inside = not inside
+            length2 = dx * dx + dy * dy
+            along = min(1.0, max(0.0, ((x - ax) * dx + (y - ay) * dy) / length2)) if length2 else 0.0
+            nearest = min(nearest, math.hypot(ax + along * dx - x, ay + along * dy - y))
+        return not inside and nearest > allowed_m
+
+    corners = flat(inner)
+    for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+        parts = min(200, math.ceil(math.hypot(bx - ax, by - ay) / 2) or 1)
+        if any(outside(ax + (bx - ax) * k / parts, ay + (by - ay) * k / parts) for k in range(parts)):
+            return True
+    return False

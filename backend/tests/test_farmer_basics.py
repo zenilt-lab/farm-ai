@@ -214,3 +214,22 @@ def test_helper_answers_the_three_suggested_questions(client):
     ):
         assert word in ask(question, language)
     assert "°C" in ask("વરસાદ આવશે?", "gu")
+
+
+def test_plot_must_be_inside_the_farm(client):
+    _, headers, _ = demo(client)
+    # an L-shaped farm, about 100 m wide, without its north-east quarter
+    shape = [[22.0, 71.0], [22.0, 71.001], [22.0005, 71.001], [22.0005, 71.0005], [22.001, 71.0005], [22.001, 71.0]]
+    farm = client.post(f"{API}/farms", json={"name": "L farm", "latitude": 22, "longitude": 71, "boundary_geojson": shape}, headers=headers).json()
+    url = f"{API}/farms/{farm['id']}/plots"
+
+    def add(border):
+        return client.post(url, json={"name": "A", "boundary_geojson": border}, headers=headers).status_code
+
+    assert add([[22.1, 71.1], [22.1, 71.101], [22.101, 71.101]]) == 400  # far away
+    assert add([[22.0002, 71.0008], [22.0002, 71.0015], [22.0004, 71.0015], [22.0004, 71.0008]]) == 400  # partly outside
+    assert add([[22.0, 71.0], [22.0, 71.001], [22.0005, 71.001], [22.001, 71.0005], [22.001, 71.0]]) == 400  # cuts across the missing quarter
+    assert add([[21.99999, 71.0], [21.99999, 71.0005], [22.001, 71.0005], [22.001, 71.0]]) == 201  # 1 m of rounding is fine
+    plot = client.get(f"{API}/farms/{farm['id']}", headers=headers).json()["plots"][0]
+    assert client.patch(f"{url}/{plot['id']}", json={"boundary_geojson": SQUARE}, headers=headers).status_code == 400
+    assert client.patch(f"{url}/{plot['id']}", json={"name": "East"}, headers=headers).status_code == 200
