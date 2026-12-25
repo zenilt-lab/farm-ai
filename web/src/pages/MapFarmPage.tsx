@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPinPlus, PencilRuler, Search, Trash2, Undo2 } from 'lucide-react';
+import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPin, MapPinPlus, PencilRuler, Search, Trash2, Undo2 } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
 import { FarmMap } from '../components/FarmMap';
+import { CornerPanel } from '../components/CornerPanel';
 import { WalkPanel } from '../components/WalkPanel';
 import { areaHa, crossesItself, distanceM, keepInside, leavesFarm, type GpsFix, type LatLng } from '../geo';
 import { watchGps, type GpsProblem } from '../gps';
@@ -13,11 +14,12 @@ import type { Farm, Landmark, Plot } from '../types';
 const GUJARAT: LatLng = [22.3, 71.2];
 const METHODS = ['drip', 'flood', 'sprinkler', 'organic', 'natural', 'polyhouse'] as const;
 const SMALLEST_PLOT_HA = 0.002; // 20 square metres
+const SMALL_FOR_GPS_HA = 0.04; // 400 square metres: the farmer should compare the corners with the photo
 const PLACES = ['well', 'borewell', 'tank', 'shed', 'pump', 'gate'] as const;
 
 /** What is being marked: the farm itself, a new plot, or an existing plot */
 type Target = 'farm' | 'newPlot' | Plot;
-type Step = 'view' | 'choose' | 'tap' | 'walk' | 'check' | 'place';
+type Step = 'view' | 'choose' | 'tap' | 'walk' | 'corners' | 'check' | 'place';
 
 function nextPlotName(word: string, plots: Plot[]) {
   const used = new Set(plots.map((p) => p.name));
@@ -222,6 +224,20 @@ export function MapFarmPage({
     setStep('check');
   };
 
+  const finishCorners = (corners: LatLng[]) => {
+    setTrack(corners); // marked by GPS, like a walk
+    walked(corners);
+  };
+
+  const change = (next: Step) => {
+    setDraft([]);
+    setTrack([]);
+    setFollow(next !== 'tap');
+    setStep(next);
+  };
+  const workId = `${farm?.id ?? 'new'}_${typeof target === 'string' ? target : target.id}`;
+  const checkText = problem ?? (track.length && areaHa(draft) < SMALL_FOR_GPS_HA ? 'checkSmall' : 'dragHint');
+
   const nameField = (
     <label className="block">
       <span className="mb-1 block text-sm font-semibold text-farm-muted">{t('farmName')}</span>
@@ -270,7 +286,7 @@ export function MapFarmPage({
         dimOutside={!!farmBorder && step !== 'view' && step !== 'place'}
         plots={plots}
         places={farm?.landmarks}
-        draft={step === 'tap' || step === 'check' ? draft : undefined}
+        draft={step === 'tap' || step === 'corners' || step === 'check' ? draft : undefined}
         track={step === 'walk' ? track : undefined}
         me={fix}
         follow={follow}
@@ -282,7 +298,7 @@ export function MapFarmPage({
         className={step === 'view' || step === 'check' ? 'h-[42vh]' : 'h-[52vh]'}
       />
 
-      {gpsProblem && (follow || step === 'walk') && (
+      {gpsProblem && (follow || step === 'walk' || step === 'corners') && (
         <div className="rounded-xl bg-amber-100 px-4 py-3 text-base text-amber-900">
           {t(gpsProblem === 'blocked' ? 'gpsBlocked' : 'gpsSearching')}
         </div>
@@ -297,6 +313,13 @@ export function MapFarmPage({
             <span>
               <span className="block text-lg font-bold">{t('walkIt')}</span>
               <span className="text-base text-farm-muted">{t('walkHint')}</span>
+            </span>
+          </button>
+          <button type="button" className={bigChoice} onClick={() => change('corners')}>
+            <MapPin className="h-10 w-10 shrink-0 text-blue-600" />
+            <span>
+              <span className="block text-lg font-bold">{t('cornersIt')}</span>
+              <span className="text-base text-farm-muted">{t('cornersHint')}</span>
             </span>
           </button>
           <button type="button" className={bigChoice} onClick={() => { setFollow(false); setStep('tap'); }}>
@@ -332,11 +355,24 @@ export function MapFarmPage({
 
       {step === 'walk' && (
         <WalkPanel
-          id={`${farm?.id ?? 'new'}_${typeof target === 'string' ? target : target.id}`}
+          id={workId}
           fix={fix}
           onTrack={setTrack}
           onBack={() => { setTrack([]); setStep('choose'); }}
           onFinish={walked}
+          onCornersInstead={() => change('corners')}
+          onTapInstead={() => change('tap')}
+        />
+      )}
+
+      {step === 'corners' && (
+        <CornerPanel
+          id={workId}
+          fix={fix}
+          onCorners={setDraft}
+          onFinish={finishCorners}
+          onTapInstead={() => change('tap')}
+          onBack={() => { setDraft([]); setStep('choose'); }}
         />
       )}
 
@@ -346,7 +382,7 @@ export function MapFarmPage({
             <h2 className="text-lg font-bold">{t('checkBorder')}</h2>
             <span className="text-lg font-extrabold text-farm-primary">{formatArea(areaHa(draft))}</span>
           </div>
-          <p className={`text-base ${problem ? 'font-semibold text-red-700' : 'text-farm-muted'}`}>{t(problem ?? 'dragHint')}</p>
+          <p className={`text-base ${problem ? 'font-semibold text-red-700' : 'text-farm-muted'}`}>{t(checkText)}</p>
           {target === 'farm' ? nameField : (
             <div className="space-y-3">
               <label className="block">

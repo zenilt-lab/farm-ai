@@ -107,11 +107,14 @@ export function FarmMap({
     else map.setView(fit[0], 18);
   }, [map, fit]);
 
-  useEffect(() => {
-    if (map && me && follow) map.panTo([me.lat, me.lng]);
-  }, [map, me, follow]);
-
   const canDrag = !!onDraftMove;
+
+  useEffect(() => {
+    if (!map || !me || !follow) return;
+    const here: LatLng = [me.lat, me.lng];
+    if (draft && !canDrag) map.fitBounds(L.latLngBounds([...draft, here]), { padding: [50, 50], maxZoom: 20 });
+    else map.panTo(here);
+  }, [map, me, follow, draft, canDrag]);
 
   // The saved farm
   useEffect(() => {
@@ -149,17 +152,15 @@ export function FarmMap({
     if (!map || !draft?.length) return;
     const group = L.layerGroup().addTo(map);
     const line = L.polygon(draft, { color: '#FACC15', weight: 4, fillOpacity: 0.25, interactive: false }).addTo(group);
-    if (canDrag) {
-      draft.forEach((pt, i) => {
-        const pin = L.marker(pt, { draggable: true, icon: dot(`<div class="corner-dot">${i + 1}</div>`, 34, 'corner-pin') });
-        pin.on('drag', () => line.setLatLngs(draft.map((p, j) => (j === i ? pin.getLatLng() : p))));
-        pin.on('dragend', () => {
-          const { lat, lng } = pin.getLatLng();
-          handlers.current.onDraftMove?.(i, [Number(lat.toFixed(6)), Number(lng.toFixed(6))]);
-        });
-        pin.addTo(group);
+    draft.forEach((pt, i) => {
+      const pin = L.marker(pt, { draggable: canDrag, interactive: canDrag, icon: dot(`<div class="corner-dot">${i + 1}</div>`, 34, 'corner-pin') });
+      pin.on('drag', () => line.setLatLngs(draft.map((p, j) => (j === i ? pin.getLatLng() : p))));
+      pin.on('dragend', () => {
+        const { lat, lng } = pin.getLatLng();
+        handlers.current.onDraftMove?.(i, [Number(lat.toFixed(6)), Number(lng.toFixed(6))]);
       });
-    }
+      pin.addTo(group);
+    });
     return () => void group.remove();
   }, [map, draft, canDrag]);
 

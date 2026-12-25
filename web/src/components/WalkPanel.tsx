@@ -1,15 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Flag, Footprints, Pause, Play } from 'lucide-react';
+import { Flag, Footprints, Hand, MapPin, Pause, Play } from 'lucide-react';
 import { cacheLoad, cacheRemove, cacheSave } from '../api';
-import { areaHa, pathLengthM, signalQuality, WalkTracker, type GpsFix, type LatLng } from '../geo';
+import { areaHa, isUsable, pathLengthM, WalkTracker, type GpsFix, type LatLng } from '../geo';
 import { keepScreenOn } from '../gps';
 import { useI18n } from '../i18n';
+import { GpsSignal } from './GpsSignal';
 
-const SIGNAL = {
-  good: { text: 'gpsGood', style: 'bg-green-100 text-green-900', bars: 3 },
-  ok: { text: 'gpsOk', style: 'bg-amber-100 text-amber-900', bars: 2 },
-  weak: { text: 'gpsWeak', style: 'bg-red-100 text-red-900', bars: 1 },
-} as const;
+const SMALLEST_HA = 0.005; // 50 square metres: below this the GPS error of a walk is as big as the plot
+const REAL_WALK_M = 12;
 
 interface SavedWalk {
   points: LatLng[];
@@ -22,6 +20,8 @@ export function WalkPanel({
   fix,
   onTrack,
   onFinish,
+  onCornersInstead,
+  onTapInstead,
   onBack,
 }: {
   /** Names the unfinished walk, so it survives the app closing (a phone call, an empty battery) */
@@ -29,6 +29,8 @@ export function WalkPanel({
   fix: GpsFix | null;
   onTrack: (points: LatLng[]) => void;
   onFinish: (border: LatLng[]) => void;
+  onCornersInstead: () => void;
+  onTapInstead: () => void;
   onBack: () => void;
 }) {
   const { t, formatArea } = useI18n();
@@ -38,6 +40,7 @@ export function WalkPanel({
   const [points, setPoints] = useState(tracker.current.points);
   const [seconds, setSeconds] = useState(saved?.seconds ?? 0);
   const [walking, setWalking] = useState(false);
+  const [problem, setProblem] = useState<'small' | 'weak' | null>(null);
   const [hint, setHint] = useState(saved ? t('walkKept') : '');
 
   useEffect(() => onTrack(points), [points]);
@@ -64,20 +67,27 @@ export function WalkPanel({
   const toggle = () => {
     if (!walking) tracker.current.restart();
     setHint('');
+    setProblem(null);
     setWalking(!walking);
   };
 
   const finish = () => {
     const border = tracker.current.border();
-    if (border.length < 3 || areaHa(border) < 0.005) {
-      setHint(t('walkTooShort'));
+    if (border.length < 3 || areaHa(border) < SMALLEST_HA) {
+      const why = pathLengthM(points) >= REAL_WALK_M ? 'small' : fix && !isUsable(fix) ? 'weak' : null;
+      setProblem(why);
+      setHint(t(why === 'small' ? 'tooSmallToWalk' : why === 'weak' ? 'tooWeakForGps' : 'walkTooShort'));
       return;
     }
     cacheRemove(cacheKey);
     onFinish(border);
   };
 
-  const signal = fix && SIGNAL[signalQuality(fix.accuracy)];
+  const leave = (go: () => void) => () => {
+    cacheRemove(cacheKey);
+    go();
+  };
+
   const started = points.length > 0 || walking;
   const stats = [
     [t('time'), `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`],
@@ -87,16 +97,7 @@ export function WalkPanel({
 
   return (
     <div className="farm-card space-y-3 p-4">
-      {signal && (
-        <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${signal.style}`}>
-          <span className="flex items-end gap-0.5" aria-hidden>
-            {[1, 2, 3].map((n) => (
-              <span key={n} className={`w-1.5 rounded-sm bg-current ${n > signal.bars ? 'opacity-25' : ''}`} style={{ height: n * 5 }} />
-            ))}
-          </span>
-          {t(signal.text)} (±{Math.round(fix.accuracy)} m)
-        </div>
-      )}
+      <GpsSignal fix={fix} />
       {started && (
         <div className="grid grid-cols-3 gap-2 text-center">
           {stats.map(([name, value]) => (
@@ -124,13 +125,22 @@ export function WalkPanel({
           </button>
         )}
       </div>
+      {problem && (
+        <div className="space-y-2">
+          {problem === 'small' && (
+            <button type="button" onClick={leave(onCornersInstead)} className="farm-btn-secondary w-full">
+              <MapPin className="h-5 w-5" /> {t('cornersIt')}
+            </button>
+          )}
+          <button type="button" onClick={leave(onTapInstead)} className="farm-btn-secondary w-full">
+            <Hand className="h-5 w-5" /> {t('tapIt')}
+          </button>
+        </div>
+      )}
       {!walking && (
         <button
           type="button"
-          onClick={() => {
-            cacheRemove(cacheKey);
-            onBack();
-          }}
+          onClick={leave(onBack)}
           className="w-full py-2 text-base font-semibold text-farm-muted"
         >
           {t('cancel')}

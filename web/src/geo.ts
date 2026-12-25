@@ -117,6 +117,44 @@ export function signalQuality(accuracyM: number): SignalQuality {
 }
 
 const MAX_ERROR_M = 20;
+/** False when the phone itself is too unsure of the position */
+export const isUsable = (fix: GpsFix) => fix.accuracy <= MAX_ERROR_M;
+
+/** Where the farmer stood still at a corner, and when (milliseconds) */
+export interface CornerFix {
+  at: LatLng;
+  time: number;
+}
+
+/** One position from several, trusting the exact ones more. */
+export function averageFix(fixes: GpsFix[]): CornerFix {
+  let sum = 0;
+  let lat = 0;
+  let lng = 0;
+  let time = 0;
+  for (const f of fixes) {
+    const trust = 1 / Math.max(f.accuracy, 1) ** 2;
+    sum += trust;
+    lat += trust * f.lat;
+    lng += trust * f.lng;
+    time += f.time / fixes.length;
+  }
+  return { at: [lat / sum, lng / sum], time };
+}
+
+const MAX_DRIFT_M = 15;
+
+/** GPS slowly drifts. Back at corner 1 the drift is known, so each corner is moved back by its share of it. */
+export function closeCorners(corners: CornerFix[], end: CornerFix): LatLng[] {
+  const first = corners[0];
+  const total = end.time - first.time;
+  const share = (time: number) => (total > 0 && distanceM(first.at, end.at) <= MAX_DRIFT_M ? (time - first.time) / total : 0);
+  return corners.map(({ at, time }) => [
+    Number((at[0] - share(time) * (end.at[0] - first.at[0])).toFixed(6)),
+    Number((at[1] - share(time) * (end.at[1] - first.at[1])).toFixed(6)),
+  ]);
+}
+
 const MAX_WALK_SPEED = 3; // metres a second; faster than this is a GPS jump
 const MAX_JUMPS_IN_A_ROW = 3; // then the jump was real, such as after a gap in the signal
 const MIN_STEP_M = 3;
@@ -140,7 +178,7 @@ export class WalkTracker {
   }
 
   add(fix: GpsFix) {
-    if (fix.accuracy > MAX_ERROR_M) return;
+    if (!isUsable(fix)) return;
     const raw: LatLng = [fix.lat, fix.lng];
     const error = Math.max(fix.accuracy, 1);
     if (!this.at) {
