@@ -5,6 +5,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
+    region: frankfurt # closest to the Supabase database (eu-west-1); cannot be changed after creation
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
