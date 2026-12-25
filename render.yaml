@@ -24,7 +24,4 @@ services:
         sync: false
       - key: SUPABASE_BUCKET
         value: farm-photos
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: DATA_GOV_IN_API_KEY
-        sync: false
+      # Optional: add GEMINI_API_KEY in the Render dashboard to turn on photo reading
