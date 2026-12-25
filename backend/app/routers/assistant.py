@@ -85,6 +85,7 @@ async def ask_assistant(
         "area_ha": farm.area_ha,
         "soil_type": farm.soil_type,
         "water_source": farm.water_source,
+        "water_near_farm": [lm.label for lm in farm.landmarks if lm.kind in ("pond", "river", "canal", "water")],
         "latest_soil": {
             "ph": latest_soil.ph,
             "n": latest_soil.nitrogen_kg_ha,

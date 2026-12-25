@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { api } from '../api';
-import { farmBody, farmForm, OwnerFields, SoilWaterFields } from '../components/FarmFields';
+import { farmBody, farmForm, OwnerFields } from '../components/FarmFields';
+import { LandCheck, saveWater } from '../components/LandCheck';
 import { useI18n } from '../i18n';
 import type { Farm } from '../types';
+import type { NearbyWater } from '../water';
 import { CropChoicePage } from './CropChoicePage';
 import { MapFarmPage } from './MapFarmPage';
 import { SoilWaterPage } from './SoilWaterPage';
@@ -29,12 +31,15 @@ export function SetupPage({
   const [form, setForm] = useState(() => farmForm(farm));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [water, setWater] = useState<NearbyWater[]>([]);
+  const [landKnown, setLandKnown] = useState(false);
   const step = STEPS[index];
 
   const next = async (answers: object = {}) => {
     setBusy(true);
     setFailed(false);
     try {
+      if (step === WATER) await saveWater(farm!.id, water, (w) => w.name || t(w.kind));
       onSaved(await api.patch<Farm>(`/farms/${farm!.id}`, { ...answers, setup_step: Math.max(index + 1, farm!.setup_step ?? 1) }));
       setIndex(index + 1);
       window.scrollTo(0, 0);
@@ -77,10 +82,10 @@ export function SetupPage({
           {nextButton(t('next'), farmBody(form), !form.ownership)}
         </>
       )}
-      {step === WATER && (
+      {step === WATER && farm && (
         <>
-          <div className="farm-card p-4"><SoilWaterFields form={form} onChange={setForm} /></div>
-          {nextButton(t('next'), farmBody(form))}
+          <LandCheck farm={farm} form={form} answered={(farm.setup_step ?? 1) > index} onChange={setForm} onWater={setWater} onReady={setLandKnown} />
+          {nextButton(t('next'), farmBody(form), !landKnown)}
         </>
       )}
       {step === SOIL_TEST && (

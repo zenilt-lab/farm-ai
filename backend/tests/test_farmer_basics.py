@@ -279,3 +279,10 @@ def test_voice_helper_gets_only_current_real_weather(client, monkeypatch):
     assert client.post(f"{API}/farms/{farm_id}/environment", json=data, headers=headers).status_code == 200
     assert ask() == 200 and seen["weather_next_days"]
     assert seen["weather_dangers_now"] == data["dangers"] and seen["good_days_for_work"] == good[1:]
+
+
+def test_water_near_the_farm_can_be_saved(client):
+    _, headers, farm_id = demo(client)
+    place = {"label": "Bhadar River", "latitude": 21.96, "longitude": 70.79}
+    for kind, status in (("river", 201), ("canal", 201), ("pond", 201), ("water", 201), ("sea", 422)):
+        assert client.post(f"{API}/farms/{farm_id}/landmarks", json={**place, "kind": kind}, headers=headers).status_code == status

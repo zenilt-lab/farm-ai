@@ -7,6 +7,7 @@ import type { Landmark, Plot } from '../types';
 
 const PLACE_COLOR: Record<Landmark['kind'], string> = {
   well: '#0284C7', borewell: '#0369A1', tank: '#0D9488', shed: '#A16207', pump: '#4338CA', gate: '#334155',
+  pond: '#0EA5E9', river: '#0EA5E9', canal: '#0EA5E9', water: '#0EA5E9',
 };
 const PLOT_COLORS = ['#F59E0B', '#06B6D4', '#EC4899', '#8B5CF6', '#F97316', '#14B8A6'];
 
@@ -42,6 +43,7 @@ export function FarmMap({
   dimOutside,
   plots = NONE,
   places = NONE,
+  numbered,
   draft,
   track = NONE,
   me,
@@ -61,6 +63,8 @@ export function FarmMap({
   dimOutside?: boolean;
   plots?: Plot[];
   places?: Landmark[];
+  /** Writes 1, 2, 3 in the dots of the places */
+  numbered?: boolean;
   /** Border being drawn now. Its corners can be dragged when onDraftMove is given. */
   draft?: LatLng[];
   track?: LatLng[];
@@ -69,8 +73,9 @@ export function FarmMap({
   overlayUrl?: string | null;
   onTap?: (pt: LatLng) => void;
   onDraftMove?: (index: number, pt: LatLng) => void;
-  onLocate: () => void;
-  onUserPan: () => void;
+  /** Without it there is no "where I am" button */
+  onLocate?: () => void;
+  onUserPan?: () => void;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -85,7 +90,7 @@ export function FarmMap({
     m.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomleft' }).addTo(m);
     m.on('click', (e) => handlers.current.onTap?.([Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]));
-    m.on('dragstart', () => handlers.current.onUserPan());
+    m.on('dragstart', () => handlers.current.onUserPan?.());
     const resize = new ResizeObserver(() => m.invalidateSize());
     resize.observe(boxRef.current!);
     setMap(m);
@@ -103,8 +108,8 @@ export function FarmMap({
 
   useEffect(() => {
     if (!map || !fit?.length) return;
-    if (fit.length > 2) map.fitBounds(L.latLngBounds(fit), { padding: [30, 30], maxZoom: 19 });
-    else map.setView(fit[0], 18);
+    if (fit.length > 2) map.fitBounds(L.latLngBounds(fit), { padding: [30, 30], maxZoom: 19, animate: false }); // a moving map breaks when the page is left
+    else map.setView(fit[0], 18, { animate: false });
   }, [map, fit]);
 
   const canDrag = !!onDraftMove;
@@ -136,16 +141,18 @@ export function FarmMap({
         .bindTooltip(label(p.name), { permanent: true, direction: 'center', className: 'plot-label' })
         .addTo(group);
     });
-    places.forEach((place) => {
+    places.forEach((place, i) => {
       L.marker([place.latitude, place.longitude], {
         interactive: !canDrag, // while drawing, a tap on a well must still set a corner
-        icon: dot(`<div class="place-dot" style="background:${PLACE_COLOR[place.kind]}"></div>`, 18),
+        icon: numbered
+          ? dot(`<div class="place-dot numbered" style="background:${PLACE_COLOR[place.kind]}">${i + 1}</div>`, 28)
+          : dot(`<div class="place-dot" style="background:${PLACE_COLOR[place.kind]}"></div>`, 18),
       })
         .bindTooltip(label(place.label), { direction: 'top', offset: [0, -8] })
         .addTo(group);
     });
     return () => void group.remove();
-  }, [map, boundary, dimOutside, plots, places, overlayUrl, canDrag]);
+  }, [map, boundary, dimOutside, plots, places, numbered, overlayUrl, canDrag]);
 
   // The border being drawn
   useEffect(() => {
@@ -190,16 +197,18 @@ export function FarmMap({
       >
         <Layers className="h-4 w-4" /> {t(view === 'photo' ? 'viewMap' : 'viewPhoto')}
       </button>
-      <button
-        type="button"
-        onClick={onLocate}
-        aria-label={t('myLocation')}
-        className={`absolute bottom-7 right-3 z-[400] flex h-14 w-14 items-center justify-center rounded-full shadow-float ${
-          follow ? 'bg-blue-600 text-white' : 'bg-white text-blue-600'
-        }`}
-      >
-        <LocateFixed className="h-7 w-7" />
-      </button>
+      {onLocate && (
+        <button
+          type="button"
+          onClick={onLocate}
+          aria-label={t('myLocation')}
+          className={`absolute bottom-7 right-3 z-[400] flex h-14 w-14 items-center justify-center rounded-full shadow-float ${
+            follow ? 'bg-blue-600 text-white' : 'bg-white text-blue-600'
+          }`}
+        >
+          <LocateFixed className="h-7 w-7" />
+        </button>
+      )}
     </div>
   );
 }

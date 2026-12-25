@@ -54,7 +54,7 @@ export function crossesItself(points: LatLng[]): boolean {
 }
 
 /** How far a point is outside an area, in metres (0 when inside), and the nearest place that is not outside. */
-function outsideBy(point: LatLng, area: LatLng[]): { metres: number; nearest: LatLng } {
+export function outsideBy(point: LatLng, area: LatLng[]): { metres: number; nearest: LatLng } {
   const xy = area.map((p) => toXY(p, point)); // the point itself is at 0,0
   let inside = false;
   let metres = Infinity;

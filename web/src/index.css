@@ -62,6 +62,7 @@ html, body {
 .corner-pin { background: none; border: 0; }
 .corner-dot { width: 30px; height: 30px; margin: 2px; border-radius: 50%; background: #FACC15; border: 3px solid #fff; color: #14532D; font-weight: 700; font-size: 13px; line-height: 24px; text-align: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
 .place-dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.place-dot.numbered { width: 28px; height: 28px; color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; background: #0369A1 !important; }
 .me-dot { width: 20px; height: 20px; border-radius: 50%; background: #2563EB; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(37, 99, 235, .5); animation: me-pulse 2s infinite; }
 @keyframes me-pulse { to { box-shadow: 0 0 0 16px rgba(37, 99, 235, 0); } }
 .leaflet-tooltip.plot-label { background: rgba(20, 83, 45, .88); color: #fff; border: 0; border-radius: 8px; font-weight: 700; font-size: 13px; padding: 2px 8px; box-shadow: none; }

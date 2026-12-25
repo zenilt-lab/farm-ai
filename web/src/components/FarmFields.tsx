@@ -4,9 +4,9 @@ import { useI18n } from '../i18n';
 import type { StringKey } from '../strings';
 import type { Farm } from '../types';
 
-const SOILS = ['black_cotton', 'loamy', 'clay_loam', 'sandy_loam', 'alluvial', 'red_soil'] as const;
-const WATER = ['borewell', 'open_well', 'canal', 'farm_pond', 'rainfed'] as const;
-const AMOUNTS = ['low', 'medium', 'high'] as const;
+export const SOILS = ['black_cotton', 'loamy', 'clay_loam', 'sandy_loam', 'alluvial', 'red_soil'] as const;
+export const WATER = ['borewell', 'open_well', 'canal', 'farm_pond', 'rainfed'] as const;
+export const AMOUNTS = ['low', 'medium', 'high'] as const;
 
 export function farmForm(farm: Farm | null) {
   return {

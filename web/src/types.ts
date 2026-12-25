@@ -27,7 +27,7 @@ export interface Plot {
 export interface Landmark {
   id: number;
   farm_id: number;
-  kind: 'well' | 'borewell' | 'tank' | 'shed' | 'pump' | 'gate';
+  kind: 'well' | 'borewell' | 'tank' | 'shed' | 'pump' | 'gate' | 'pond' | 'river' | 'canal' | 'water';
   label: string;
   latitude: number;
   longitude: number;

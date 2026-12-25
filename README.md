@@ -102,6 +102,9 @@ npm run dev
 ## Open Data
 
 - `web/public/places-gujarat.json`: names and centre points of Gujarat's villages and towns, made from [Indian Village Boundaries by DataMeet](https://github.com/datameet/indian_village_boundaries), under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). The file is shared under the same licence.
+- `web/public/water-gujarat.json`: rivers, streams, canals and ponds of Gujarat (December 2026), made from [OpenStreetMap](https://www.openstreetmap.org/copyright) data (Geofabrik download), under the ODbL. The file is shared under the same licence. Outside Gujarat the app asks the Overpass service instead.
+- Water seen from space: [Global Surface Water](https://global-surface-water.appspot.com), source EC JRC/Google.
+- `web/src/land.ts`: the most common soil and water source of each district, from the [ICAR-CRIDA district agriculture contingency plans](https://www.icar-crida.res.in) (2011 to 2016). The app only uses them as a first guess, which the farmer confirms or changes.
 - Place search outside Gujarat uses [Photon](https://photon.komoot.io) with OpenStreetMap data.
 
 ## Important Planning Improvements Applied

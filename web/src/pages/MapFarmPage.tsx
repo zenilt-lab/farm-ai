@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPin, MapPinPlus, PencilRuler, Trash2, Undo2 } from 'lucide-react';
+import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPin, MapPinPlus, PencilRuler, Trash2, Undo2, Waves } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
 import { FarmMap } from '../components/FarmMap';
 import { CornerPanel } from '../components/CornerPanel';
@@ -8,15 +8,17 @@ import { PlaceSearch } from '../components/PlaceSearch';
 import { WalkPanel } from '../components/WalkPanel';
 import { areaHa, crossesItself, distanceM, keepInside, leavesFarm, type GpsFix, type LatLng } from '../geo';
 import { watchGps, type GpsProblem } from '../gps';
-import { FarmFields, farmBody, farmForm, Select } from '../components/FarmFields';
+import { FarmFields, farmBody, farmForm, OwnerFields, Select } from '../components/FarmFields';
+import { LandCheck, saveWater } from '../components/LandCheck';
 import { useI18n } from '../i18n';
 import type { Farm, Landmark, Plot } from '../types';
+import type { NearbyWater } from '../water';
 
 const GUJARAT: LatLng = [22.3, 71.2];
 const METHODS = ['drip', 'flood', 'sprinkler', 'organic', 'natural', 'polyhouse'] as const;
 const SMALLEST_PLOT_HA = 0.002; // 20 square metres
 const SMALL_FOR_GPS_HA = 0.04; // 400 square metres: the farmer should compare the corners with the photo
-const PLACES = ['well', 'borewell', 'tank', 'shed', 'pump', 'gate'] as const;
+const PLACES = ['well', 'borewell', 'tank', 'pond', 'river', 'canal', 'shed', 'pump', 'gate'] as const;
 
 /** What is being marked: the farm itself, a new plot, or an existing plot */
 type Target = 'farm' | 'newPlot' | Plot;
@@ -74,6 +76,8 @@ export function MapFarmPage({
   const [name, setName] = useState(farm?.name ?? '');
   const [form, setForm] = useState(() => farmForm(farm));
   const [plotForm, setPlotForm] = useState({ name: '', farming_method: 'drip' });
+  const [checkingLand, setCheckingLand] = useState(false);
+  const [water, setWater] = useState<NearbyWater[]>([]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -156,12 +160,14 @@ export function MapFarmPage({
         ...(!farm && { latitude: draft[0][0], longitude: draft[0][1] }),
         ...(!farm?.village && draft.length >= 3 && (await findPlaceName(draft[0]))),
       };
+      if (farm && checkingLand) await saveWater(farm.id, water, (w) => w.name || t(w.kind));
       const saved = farm ? await api.patch<Farm>(base, body) : await api.post<Farm>('/farms', body);
       onSaved(saved);
       setFit(saved.boundary_geojson);
       setTrack([]);
       setDraft([]);
       setStep('view');
+      setCheckingLand(false);
       setMsg(`${t('farmSaved')}: ${formatArea(saved.area_ha)}`);
     });
 
@@ -426,7 +432,21 @@ export function MapFarmPage({
             </summary>
             <div className="mt-3 space-y-3">
               {nameField}
-              <FarmFields form={form} onChange={setForm} />
+              {checkingLand ? (
+                <>
+                  <OwnerFields form={form} onChange={setForm} />
+                  <LandCheck farm={farm} form={form} answered onChange={setForm} onWater={setWater} onReady={() => undefined} />
+                </>
+              ) : (
+                <>
+                  <FarmFields form={form} onChange={setForm} />
+                  {hasBorder && (
+                    <button type="button" onClick={() => setCheckingLand(true)} className="farm-btn-secondary w-full">
+                      <Waves className="h-5 w-5" /> {t('findWaterSoil')}
+                    </button>
+                  )}
+                </>
+              )}
               <button type="button" disabled={busy} onClick={() => void saveFarm()} className="farm-btn-primary w-full">{t('save')}</button>
               {farm.landmarks.length > 0 && (
                 <div>
