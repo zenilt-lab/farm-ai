@@ -191,7 +191,14 @@ def refresh_live_prices(db: Session) -> None:
             results = list(pool.map(_try_fetch, GOVERNMENT_CROP_NAMES))
         for rows in filter(None, results):
             live = db.query(MandiPrice).filter(MandiPrice.crop_id == rows[0]["crop_id"], MandiPrice.is_sample.is_(False))
-            live.filter(MandiPrice.price_date.in_({r["price_date"] for r in rows})).delete(synchronize_session=False)
+            # Only the markets in this answer: the government empties and refills its list, so some can be missing for a while
+            new = {(r["state"], r["district"], r["mandi_name"], r["price_date"]) for r in rows}
+            replaced = [
+                p.id
+                for p in live.filter(MandiPrice.price_date.in_({r["price_date"] for r in rows}))
+                if (p.state, p.district, p.mandi_name, p.price_date) in new
+            ]
+            db.query(MandiPrice).filter(MandiPrice.id.in_(replaced)).delete(synchronize_session=False)
             live.filter(MandiPrice.price_date < today_in_india() - timedelta(days=KEEP_DAYS)).delete(synchronize_session=False)
             db.bulk_insert_mappings(MandiPrice, rows)
         db.commit()

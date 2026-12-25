@@ -100,6 +100,19 @@ def test_saved_prices_show_at_once_and_update_behind(client, government, monkeyp
 
 
 
+def test_half_filled_government_list_loses_no_market(client, government, monkeypatch):
+    _, headers, farm_id = demo(client)
+    today = today_in_india()
+    government.records = [record("Rajkot APMC", 3000, today), record("Upleta APMC", 2900, today)]
+    sell(client, headers, farm_id)
+    government.records = [record("Upleta APMC", 2950, today)]
+    monkeypatch.setattr(market_service, "_next_refresh", 0.0)
+    with SessionLocal() as db:
+        market_service.refresh_live_prices(db)
+    prices = {m["mandi_name"]: m["modal_price_inr_per_qtl"] for m in sell(client, headers, farm_id)["mandis"]}
+    assert prices == {"Rajkot APMC": 3000, "Upleta APMC": 2950}
+
+
 def ask(client, headers, farm_id, message, language="en", asked=None):
     body = {"farm_id": farm_id, "message": message, "language": language, "asked": asked}
     res = client.post(f"{API}/assistant/ask", json=body, headers=headers)
