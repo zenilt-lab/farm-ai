@@ -13,6 +13,31 @@ import httpx
 logger = logging.getLogger("uvicorn.error")
 
 
+PARTS_OF_DAY = ("night", "morning", "afternoon", "evening")  # six hours each, from midnight
+
+
+def _day_parts(hourly: dict[str, Any]) -> list[dict[str, Any]]:
+    """Turns hourly values into four easy blocks a day, for today and tomorrow."""
+    blocks: dict[tuple[str, int], dict[str, list[float]]] = {}
+    for i, stamp in enumerate((hourly.get("time") or [])[:48]):
+        when = datetime.fromisoformat(stamp)
+        block = blocks.setdefault((str(when.date()), when.hour // 6), {"temp": [], "rain": [], "chance": []})
+        for key, name in (("temp", "temperature_2m"), ("rain", "precipitation"), ("chance", "precipitation_probability")):
+            values = hourly.get(name) or []
+            if i < len(values) and values[i] is not None:
+                block[key].append(values[i])
+    return [
+        {
+            "date": day,
+            "part": PARTS_OF_DAY[part],
+            "temp_c": round(max(b["temp"])) if b["temp"] else None,
+            "rain_mm": round(sum(b["rain"]), 1),
+            "rain_chance_pct": max(b["chance"]) if b["chance"] else None,
+        }
+        for (day, part), b in sorted(blocks.items())
+    ]
+
+
 def build_live_snapshot(data: dict[str, Any]) -> dict[str, Any]:
     """Turns an Open-Meteo forecast response into the snapshot saved on a farm."""
     cur = data.get("current", {})
@@ -47,6 +72,7 @@ def build_live_snapshot(data: dict[str, Any]) -> dict[str, Any]:
             "wind_kmh": cur.get("wind_speed_10m"),
         },
         "forecast_5d": forecast,
+        "day_parts": _day_parts(data.get("hourly") or {}),
         "soil_surface_hint": "Estimated regional alluvial / black-cotton / loamy profile — confirm with Soil Health Card.",
         "water_table_hint": "Check nearest borewell/open-well seasonal depth; satellite cannot directly measure deep aquifer level.",
     }
@@ -60,6 +86,7 @@ async def fetch_farm_environment(lat: float, lon: float) -> dict[str, Any]:
         "longitude": round(lon, 5),
         "current": "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m",
         "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration",
+        "hourly": "temperature_2m,precipitation,precipitation_probability",
         "forecast_days": 5,
         "timezone": "auto",
     }

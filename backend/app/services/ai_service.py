@@ -19,6 +19,7 @@ from typing import Any, Optional
 import httpx
 
 from app.config import settings
+from app.services.formatting import indian_number, litres_text
 from app.services.rules_engine import load_treatments
 
 logger = logging.getLogger("uvicorn.error")
@@ -117,8 +118,9 @@ async def parse_soil_health_card(image_bytes: bytes, mime_type: str = "image/jpe
 def explain_crop_simple(crop_eval: dict[str, Any], language: str = "en") -> str:
     name_map = crop_eval["name"]
     name = name_map.get(language, name_map["en"])
-    p_exp = crop_eval["profit_range_inr"]["expected"]
-    w_mm = crop_eval["water_needed_mm"]
+    profit = indian_number(crop_eval["profit_range_inr"]["expected"])
+    water = litres_text(crop_eval["water_liters_total_estimate"], language)
+    good_fit = crop_eval["score"] >= 60
     risk = crop_eval["risk_level"]
     reasons = crop_eval.get("reasons", [])
     top_reason = reasons[0] if reasons else ""
@@ -126,18 +128,18 @@ def explain_crop_simple(crop_eval: dict[str, Any], language: str = "en") -> str:
     if language == "gu":
         risk_gu = {"Low": "ઓછું", "Medium": "મધ્યમ", "High": "વધારે"}.get(risk, risk)
         return (
-            f"{name} તમારા ખેતર માટે યોગ્ય પસંદગી છે. અંદાજિત ચોખ્ખો નફો લગભગ ₹{p_exp:,} "
-            f"(ગેરંટી નહીં), પાણીની જરૂર ~{w_mm} મીમી અને જોખમ {risk_gu} છે."
+            f"{name} તમારા ખેતર માટે {'યોગ્ય' if good_fit else 'બહુ યોગ્ય નહીં એવી'} પસંદગી છે. અંદાજિત નફો લગભગ ₹{profit} "
+            f"(ગેરંટી નહીં), પાણીની જરૂર {water} અને જોખમ {risk_gu} છે."
         )
     if language == "hi":
         risk_hi = {"Low": "कम", "Medium": "मध्यम", "High": "अधिक"}.get(risk, risk)
         return (
-            f"{name} आपके खेत के लिए अच्छा विकल्प है। अनुमानित लाभ लगभग ₹{p_exp:,} "
-            f"(अनुमान, गारंटी नहीं), पानी की जरूरत ~{w_mm} मिमी और जोखिम {risk_hi} है।"
+            f"{name} आपके खेत के लिए {'अच्छा' if good_fit else 'कम उपयुक्त'} विकल्प है। अनुमानित लाभ लगभग ₹{profit} "
+            f"(अनुमान, गारंटी नहीं), पानी की जरूरत {water} और जोखिम {risk_hi} है।"
         )
     return (
-        f"{name} fits your field well: {top_reason}. Estimated net profit ~₹{p_exp:,} "
-        f"(estimate only), water need ~{w_mm} mm, risk level {risk}."
+        f"{name} {'suits' if good_fit else 'does not suit'} your field: {top_reason}. Estimated profit about ₹{profit} "
+        f"(not guaranteed), water needed {water}, risk {risk}."
     )
 
 

@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import Base, SessionLocal, engine, get_db
+from app.database import SessionLocal, engine, get_db, prepare_database
 from app.models import StoredPhoto
 from app.routers import alerts, assistant, auth, crops, farms, harvest, health, plans, soil
 from app.services.market_service import seed_mandi_prices
@@ -14,7 +14,7 @@ from app.services.storage import backend_name
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    prepare_database()
     db = SessionLocal()
     try:
         seed_mandi_prices(db)

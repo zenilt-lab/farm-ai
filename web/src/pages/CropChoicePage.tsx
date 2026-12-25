@@ -1,161 +1,211 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Droplets, ShieldAlert, Sprout, TrendingUp } from 'lucide-react';
+import { Check, ChevronDown, Droplets, IndianRupee, PiggyBank, TriangleAlert } from 'lucide-react';
 import { api } from '../api';
-import { DataBadge, EmptyState, SectionHeader } from '../components/ui';
-import { PageReveal, StaggerCard } from '../components/MotionPrimitives';
-import { useI18n } from '../i18n';
+import { NeedFarm } from '../components/NeedFarm';
+import { Badge, Choices, PageTitle } from '../components/ui';
+import { localDay, useI18n } from '../i18n';
+import type { StringKey } from '../strings';
 import type { CropRec, Farm, SeasonPlan } from '../types';
+
+const METHODS = ['drip', 'flood', 'organic', 'natural', 'polyhouse'] as const;
+const RISK = {
+  Low: { text: 'riskLow', tone: 'good' },
+  Medium: { text: 'riskMedium', tone: 'care' },
+  High: { text: 'riskHigh', tone: 'bad' },
+} as const;
+const COST_NAMES: Record<string, StringKey> = {
+  land_prep: 'land_prep', seed: 'seed', fertilizer: 'fertilizer', irrigation: 'irrigation',
+  labour_and_harvest: 'labour_and_harvest', organic_protection: 'organic_protection', nursery: 'nursery', rent: 'rent',
+};
+const WHOLE_FARM = 0;
 
 export function CropChoicePage({
   farm,
+  guided,
   onPlanCreated,
 }: {
   farm: Farm | null;
-  onPlanCreated: (plan: SeasonPlan) => void;
+  /** Inside the guided start, which has its own title */
+  guided?: boolean;
+  onPlanCreated: () => Promise<void>;
 }) {
-  const { lang, formatArea, t } = useI18n();
+  const { lang, t, formatArea, money, litres, day } = useI18n();
   const navigate = useNavigate();
-  const [recs, setRecs] = useState<CropRec[]>([]);
+  const [plotId, setPlotId] = useState(WHOLE_FARM);
   const [method, setMethod] = useState('drip');
-  const [sowingDate, setSowingDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [soilUsed, setSoilUsed] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [sowingDate, setSowingDate] = useState(localDay());
+  const [recs, setRecs] = useState<CropRec[] | null>(null);
+  const [busyId, setBusyId] = useState('');
+  const [failed, setFailed] = useState(false);
+
+  const plot = farm?.plots.find((p) => p.id === plotId);
+  const area = plot?.area_ha ?? farm?.area_ha ?? 0;
 
   useEffect(() => {
-    if (!farm) return;
+    if (!farm || !sowingDate) return;
+    let current = true;
+    const params = new URLSearchParams({ farm_id: String(farm.id), farming_method: method, language: lang, sowing_date: sowingDate });
+    if (area > 0) params.set('area_ha', String(area));
     api
-      .get<{ top_3: CropRec[]; all_options: CropRec[]; soil_test_used: boolean }>(
-        `/crops/recommendations?farm_id=${farm.id}&farming_method=${method}&language=${lang}`
-      )
+      .get<{ all_options: CropRec[] }>(`/crops/recommendations?${params}`)
       .then((res) => {
+        if (!current) return;
         setRecs(res.all_options);
-        setSoilUsed(res.soil_test_used);
+        setFailed(false);
       })
-      .catch(() => {});
-  }, [farm?.id, method, lang]);
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [farm?.id, area, method, sowingDate, lang]);
 
-  if (!farm) {
-    return (
-      <EmptyState
-        icon={<Sprout className="h-7 w-7" />}
-        title="Map your farm first"
-        body="Add your field boundary so we can match crop water needs and profits to your exact area."
-      />
-    );
-  }
+  if (!farm) return <NeedFarm />;
 
-  const pickCrop = async (cropId: string) => {
+  const pick = async (cropId: string) => {
     setBusyId(cropId);
+    setFailed(false);
     try {
-      const plan = await api.post<SeasonPlan>(`/farms/${farm.id}/plans`, {
+      await api.post<SeasonPlan>(`/farms/${farm.id}/plans`, {
         crop_id: cropId,
         sowing_date: sowingDate,
         farming_method: method,
+        ...(plot && { plot_id: plot.id }),
       });
-      onPlanCreated(plan);
-      navigate('/plan');
-    } finally {
-      setBusyId(null);
+      await onPlanCreated();
+      navigate(guided ? '/' : '/plan');
+    } catch {
+      setFailed(true);
+      setBusyId('');
     }
   };
 
   return (
-    <PageReveal className="space-y-4">
-      <SectionHeader
-        title="Best Crop Choices"
-        subtitle={`For ${formatArea(farm.area_ha)} · ${soilUsed ? 'Using your Soil Health Card' : 'Regional soil default'}`}
-        badge={<DataBadge kind="estimate" label={t('estimateOnly')} />}
-      />
+    <div className="space-y-4">
+      {!guided && <PageTitle title={t('pickCrop')} subtitle={formatArea(area)} />}
 
-      <div className="farm-card grid grid-cols-2 gap-2.5 p-3">
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Farming Method</label>
-          <select value={method} onChange={(e) => setMethod(e.target.value)} className="farm-input text-xs">
-            <option value="drip">Drip Irrigation (-35% water)</option>
-            <option value="organic">Organic Farming</option>
-            <option value="natural">Natural Farming</option>
-            <option value="flood">Flood / Furrow</option>
-            <option value="polyhouse">Polyhouse</option>
-          </select>
+      <section className="farm-card space-y-3 p-4">
+        {farm.plots.length > 0 && (
+          <div>
+            <div className="mb-1 text-sm font-semibold text-farm-muted">{t('whichLand')}</div>
+            <Choices
+              value={plotId}
+              onChange={(id) => {
+                setPlotId(id);
+                const chosen = farm.plots.find((p) => p.id === id)?.farming_method;
+                if (chosen && (METHODS as readonly string[]).includes(chosen)) setMethod(chosen);
+              }}
+              options={[{ value: WHOLE_FARM, label: t('wholeFarm') }, ...farm.plots.map((p) => ({ value: p.id, label: p.name }))]}
+            />
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <label>
+            <span className="mb-1 block text-sm font-semibold text-farm-muted">{t('sowOn')}</span>
+            <input type="date" value={sowingDate} onChange={(e) => setSowingDate(e.target.value)} className="farm-input" />
+          </label>
+          <label>
+            <span className="mb-1 block text-sm font-semibold text-farm-muted">{t('method')}</span>
+            <select value={method} onChange={(e) => setMethod(e.target.value)} className="farm-input">
+              {METHODS.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+            </select>
+          </label>
         </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Planned Sowing Date</label>
-          <input type="date" value={sowingDate} onChange={(e) => setSowingDate(e.target.value)} className="farm-input text-xs" />
-        </div>
-      </div>
+      </section>
 
-      <div className="space-y-3">
-        {recs.map((c, idx) => (
-          <StaggerCard key={c.crop_id} index={idx} className="farm-card p-4 space-y-3">
+      {failed && <p className="rounded-xl bg-amber-100 p-4 text-base">{t('tryAgain')}</p>}
+      {!recs && !failed && <div className="farm-card h-60 animate-pulse" />}
+
+      {recs?.map((c, i) => {
+        const risk = RISK[c.risk_level];
+        const profit = c.profit_range_inr;
+        const seasons = [
+          ['badSeason', profit.low],
+          ['normalSeason', profit.expected],
+          ['goodSeason', profit.high],
+        ] as const;
+        return (
+          <article key={c.crop_id} className="farm-card space-y-3 p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-farm-primary text-xs font-bold text-white">
-                    #{idx + 1}
-                  </span>
-                  <h3 className="text-lg font-extrabold text-farm-primary-dark">
-                    {c.name[lang] || c.name.en}
-                  </h3>
-                  {idx < 3 && <DataBadge kind="verified" label="Top 3" />}
+                {i === 0 && c.risk_level !== 'High' && <div className="text-sm font-bold text-farm-primary">★ {t('bestForYou')}</div>}
+                <h2 className="text-xl font-extrabold">{c.name[lang]}</h2>
+                <div className="text-base text-farm-muted">{t('sowOnDate', { date: day(c.sowing_date) })}, {t('days', { n: c.duration_days })}</div>
+              </div>
+              <Badge tone={risk.tone}>{t(risk.text)}</Badge>
+            </div>
+
+            <dl className="space-y-1.5 text-base">
+              <div className="flex items-center gap-2">
+                <IndianRupee className="h-5 w-5 text-amber-700" />
+                <dt className="flex-1">{t('youSpend')}</dt>
+                <dd className="text-lg font-extrabold">{money(c.cost_estimate_inr)}</dd>
+              </div>
+              <div className="flex items-center gap-2">
+                <PiggyBank className="h-5 w-5 text-farm-primary" />
+                <dt className="flex-1">{t('youEarn')}</dt>
+                <dd className="text-lg font-extrabold text-farm-primary">{money(profit.expected)}</dd>
+              </div>
+              <div className="flex items-center gap-2">
+                <Droplets className="h-5 w-5 text-sky-600" />
+                <dt className="flex-1">{t('waterNeeded')}</dt>
+                <dd className="text-right text-base font-bold">{litres(c.water_liters_total_estimate)}</dd>
+              </div>
+            </dl>
+
+            <ul className="space-y-1 text-base">
+              {c.fit_notes.filter((n) => n.code !== 'heat').map((n) => (
+                <li key={n.code} className="flex items-center gap-2">
+                  {n.good ? <Check className="h-5 w-5 shrink-0 text-farm-primary" /> : <TriangleAlert className="h-5 w-5 shrink-0 text-red-600" />}
+                  {t(n.code)}
+                </li>
+              ))}
+            </ul>
+
+            <details className="group rounded-2xl bg-farm-bg p-3">
+              <summary className="flex items-center justify-between text-base font-bold">
+                {t('seeMore')} <ChevronDown className="h-5 w-5 transition group-open:rotate-180" />
+              </summary>
+              <div className="mt-2 space-y-3 text-base">
+                <div>
+                  <h3 className="font-bold">{t('profitBySeason')}</h3>
+                  {seasons.map(([name, amount]) => (
+                    <div key={name} className="flex justify-between py-0.5">
+                      <span>{t(name)}</span>
+                      <b className={amount < 0 ? 'text-red-700' : ''}>{money(amount)}{amount < 0 && ` (${t('loss')})`}</b>
+                    </div>
+                  ))}
                 </div>
-                <p className="text-[11px] text-farm-muted mt-0.5">
-                  {c.season} · {c.duration_days} days · Match score {c.score}/100
+                <div>
+                  <h3 className="font-bold">{t('costParts')}</h3>
+                  {Object.entries(c.cost_breakdown_inr).map(([name, amount]) => (
+                    <div key={name} className="flex justify-between py-0.5">
+                      <span>{t(COST_NAMES[name] ?? 'other')}</span> {money(amount)}
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <h3 className="font-bold">{t('risk')}</h3>
+                  {c.fit_notes.filter((n) => !n.good).map((n) => <p key={n.code}>• {t(n.code, { n: n.temp_c ?? '' })}</p>)}
+                </div>
+                <p>
+                  <b>{t('waterNeeded')}:</b> {t('perWatering', { amount: litres(c.water_liters_per_watering), n: c.irrigation_count })}
                 </p>
+                <p className="text-sm text-farm-muted">{t('estimateOnly')}. {t('source')}: {c.rule_source}</p>
               </div>
-              <DataBadge
-                kind={c.risk_level === 'Low' ? 'live' : c.risk_level === 'Medium' ? 'estimate' : 'warning'}
-                label={`${t('risk')}: ${c.risk_level}`}
-              />
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-emerald-800">
-                  <TrendingUp className="h-3 w-3" /> {t('expectedProfit')}
-                </div>
-                <div className="mt-0.5 text-xs font-extrabold text-emerald-900">
-                  ₹{Math.round(c.profit_range_inr.expected / 1000)}k
-                </div>
-                <div className="text-[10px] text-emerald-700">
-                  ₹{Math.round(c.profit_range_inr.low / 1000)}k–{Math.round(c.profit_range_inr.high / 1000)}k
-                </div>
-              </div>
-              <div className="rounded-xl bg-sky-50 border border-sky-200 p-2">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-sky-800">
-                  <Droplets className="h-3 w-3" /> {t('waterNeeded')}
-                </div>
-                <div className="mt-0.5 text-xs font-extrabold text-sky-900">{c.water_needed_mm} mm</div>
-                <div className="text-[10px] text-sky-700">{c.irrigation_count} irrigations</div>
-              </div>
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-2">
-                <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-amber-800">
-                  <ShieldAlert className="h-3 w-3" /> Est. Cost
-                </div>
-                <div className="mt-0.5 text-xs font-extrabold text-amber-900">
-                  ₹{Math.round(c.cost_estimate_inr / 1000)}k
-                </div>
-                <div className="text-[10px] text-amber-700">Total input</div>
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-farm-bg border border-farm-border p-3 text-xs leading-relaxed text-farm-primary-dark">
-              <span className="font-bold">{t('whyThisCrop')} </span>
-              {c.simple_explanation}
-              <div className="mt-1 text-[10px] text-farm-muted">Rule Source: {c.rule_source}</div>
-            </div>
+            </details>
 
             <button
               type="button"
-              onClick={() => void pickCrop(c.crop_id)}
-              disabled={busyId === c.crop_id}
-              className={idx === 0 ? 'farm-btn-primary w-full text-sm' : 'farm-btn-secondary w-full text-sm'}
+              onClick={() => void pick(c.crop_id)}
+              disabled={!!busyId}
+              className={`${i === 0 ? 'farm-btn-primary' : 'farm-btn-secondary'} w-full`}
             >
-              {busyId === c.crop_id ? 'Creating dated plan...' : `${t('chooseCrop')}: ${c.name[lang] || c.name.en}`}
+              {t(busyId === c.crop_id ? 'making' : 'growThis')}
             </button>
-          </StaggerCard>
-        ))}
-      </div>
-    </PageReveal>
+          </article>
+        );
+      })}
+    </div>
   );
 }

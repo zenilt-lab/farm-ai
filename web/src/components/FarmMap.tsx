@@ -1,213 +1,194 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { Layers, LocateFixed } from 'lucide-react';
+import type { GpsFix, LatLng } from '../geo';
+import { useI18n } from '../i18n';
 import type { Landmark, Plot } from '../types';
 
-export type MapMode = 'view' | 'draw_boundary' | 'landmark';
-
-const LANDMARK_META: Record<string, { color: string; short: string }> = {
-  well: { color: '#0284C7', short: 'W' },
-  borewell: { color: '#0369A1', short: 'BW' },
-  tank: { color: '#0D9488', short: 'T' },
-  shed: { color: '#A16207', short: 'S' },
-  pump: { color: '#4338CA', short: 'P' },
-  gate: { color: '#334155', short: 'G' },
+const PLACE_COLOR: Record<Landmark['kind'], string> = {
+  well: '#0284C7', borewell: '#0369A1', tank: '#0D9488', shed: '#A16207', pump: '#4338CA', gate: '#334155',
 };
+const PLOT_COLORS = ['#F59E0B', '#06B6D4', '#EC4899', '#8B5CF6', '#F97316', '#14B8A6'];
+
+// Most farms in India have no photo closer than level 18, so level 18 is enlarged beyond that.
+const TILES = {
+  photo: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    options: { attribution: 'Photo © Esri', maxNativeZoom: 18, maxZoom: 21 },
+  },
+  roads: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: { attribution: '© OpenStreetMap', maxNativeZoom: 19, maxZoom: 21 },
+  },
+};
+
+const NONE: never[] = []; // one shared array, so the map is not redrawn on every render
+
+/** Text for map labels. Built as an element, so names are never read as HTML. */
+function label(text: string) {
+  const el = document.createElement('span');
+  el.textContent = text;
+  return el;
+}
+
+function dot(html: string, size: number, className = '') {
+  return L.divIcon({ className, html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+}
 
 export function FarmMap({
   center,
-  boundary,
-  plots = [],
-  landmarks = [],
-  mode = 'view',
-  walkTrack = [],
+  fit,
+  boundary = NONE,
+  plots = NONE,
+  places = NONE,
+  draft,
+  track = NONE,
+  me,
+  follow,
   overlayUrl,
-  onAddPoint,
-  onMapClickForLandmark,
-  heightClass = 'h-80',
+  onTap,
+  onDraftMove,
+  onLocate,
+  onUserPan,
+  className = 'h-72',
 }: {
-  center: [number, number];
-  boundary: [number, number][];
+  center: LatLng;
+  /** Moves the view to these points whenever the array changes */
+  fit?: LatLng[];
+  boundary?: LatLng[];
   plots?: Plot[];
-  landmarks?: Landmark[];
-  mode?: MapMode;
-  walkTrack?: [number, number][];
+  places?: Landmark[];
+  /** Border being drawn now. Its corners can be dragged when onDraftMove is given. */
+  draft?: LatLng[];
+  track?: LatLng[];
+  me?: GpsFix | null;
+  follow?: boolean;
   overlayUrl?: string | null;
-  onAddPoint?: (pt: [number, number]) => void;
-  onMapClickForLandmark?: (pt: [number, number]) => void;
-  heightClass?: string;
+  onTap?: (pt: LatLng) => void;
+  onDraftMove?: (index: number, pt: LatLng) => void;
+  onLocate: () => void;
+  onUserPan: () => void;
+  className?: string;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const layersRef = useRef<L.LayerGroup | null>(null);
-  const [layerType, setLayerType] = useState<'satellite' | 'street'>('satellite');
-  const tileRef = useRef<L.TileLayer | null>(null);
+  const { t } = useI18n();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [view, setView] = useState<'photo' | 'roads'>('photo');
+  const handlers = useRef({ onTap, onDraftMove, onUserPan });
+  handlers.current = { onTap, onDraftMove, onUserPan };
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current, {
-      center,
-      zoom: 17,
-      zoomControl: true,
-    });
-    tileRef.current = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      {
-        attribution: 'Imagery © Esri (free tier)',
-        maxZoom: 19,
-      }
-    ).addTo(map);
-    layersRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
-
+    const m = L.map(boxRef.current!, { center, zoom: 17, zoomControl: false, doubleClickZoom: false });
+    m.attributionControl.setPrefix(false);
+    L.control.zoom({ position: 'bottomleft' }).addTo(m);
+    m.on('click', (e) => handlers.current.onTap?.([Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]));
+    m.on('dragstart', () => handlers.current.onUserPan());
+    const resize = new ResizeObserver(() => m.invalidateSize());
+    resize.observe(boxRef.current!);
+    setMap(m);
     return () => {
-      map.remove();
-      mapRef.current = null;
+      resize.disconnect();
+      m.remove();
     };
   }, []);
 
-  // Switch tile layer
   useEffect(() => {
-    const map = mapRef.current;
     if (!map) return;
-    if (tileRef.current) map.removeLayer(tileRef.current);
-    tileRef.current =
-      layerType === 'satellite'
-        ? L.tileLayer(
-            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-            { attribution: 'Imagery © Esri', maxZoom: 19 }
-          ).addTo(map)
-        : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap',
-            maxZoom: 19,
-          }).addTo(map);
-  }, [layerType]);
+    const layer = L.tileLayer(TILES[view].url, TILES[view].options).addTo(map);
+    return () => void layer.remove();
+  }, [map, view]);
 
-  // Center updates
   useEffect(() => {
-    if (mapRef.current) {
-      mapRef.current.setView(center, Math.max(mapRef.current.getZoom(), 16), { animate: true });
-    }
-  }, [center[0], center[1]]);
+    if (!map || !fit?.length) return;
+    if (fit.length > 2) map.fitBounds(L.latLngBounds(fit), { padding: [30, 30], maxZoom: 19 });
+    else map.setView(fit[0], 18);
+  }, [map, fit]);
 
-  // Click handler updates
   useEffect(() => {
-    const map = mapRef.current;
+    if (map && me && follow) map.panTo([me.lat, me.lng]);
+  }, [map, me, follow]);
+
+  // The saved farm
+  useEffect(() => {
     if (!map) return;
-    const onClick = (e: L.LeafletMouseEvent) => {
-      const pt: [number, number] = [Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))];
-      if (mode === 'draw_boundary' && onAddPoint) onAddPoint(pt);
-      if (mode === 'landmark' && onMapClickForLandmark) onMapClickForLandmark(pt);
-    };
-    map.on('click', onClick);
-    return () => {
-      map.off('click', onClick);
-    };
-  }, [mode, onAddPoint, onMapClickForLandmark]);
-
-  // Render polygons, plots, GPS track, landmarks
-  useEffect(() => {
-    const group = layersRef.current;
-    const map = mapRef.current;
-    if (!group || !map) return;
-    group.clearLayers();
-
+    const group = L.layerGroup().addTo(map);
     if (boundary.length >= 3) {
-      const poly = L.polygon(boundary, {
-        color: '#22C55E',
-        weight: 3,
-        fillColor: '#22C55E',
-        fillOpacity: 0.18,
-      }).addTo(group);
-
-      if (overlayUrl) {
-        L.imageOverlay(overlayUrl, poly.getBounds(), { opacity: 0.48 }).addTo(group);
-      }
+      const farm = L.polygon(boundary, { color: '#22C55E', weight: 4, fillOpacity: 0.08, interactive: false }).addTo(group);
+      if (overlayUrl) L.imageOverlay(overlayUrl, farm.getBounds(), { opacity: 0.48 }).addTo(group);
     }
-
-    // Draw corner pins when drawing boundary
-    if (boundary.length > 0 && (mode === 'draw_boundary' || boundary.length < 3)) {
-      boundary.forEach((pt, idx) => {
-        L.circleMarker(pt, {
-          radius: 7,
-          color: '#FFFFFF',
-          weight: 2,
-          fillColor: '#15803D',
-          fillOpacity: 1,
-        })
-          .bindTooltip(`${idx + 1}`, { permanent: true, direction: 'top', offset: [0, -6] })
-          .addTo(group);
-      });
-      if (boundary.length === 2) {
-        L.polyline(boundary, { color: '#22C55E', dashArray: '6,6', weight: 3 }).addTo(group);
-      }
-    }
-
-    // Plots
     plots.forEach((p, i) => {
-      if (p.boundary_geojson.length >= 3) {
-        const col = i % 2 === 0 ? '#F59E0B' : '#06B6D4';
-        L.polygon(p.boundary_geojson, {
-          color: col,
-          weight: 2,
-          dashArray: '5,4',
-          fillColor: col,
-          fillOpacity: 0.14,
-        })
-          .bindPopup(`<b>${p.name}</b><br/>Method: ${p.farming_method}`)
-          .addTo(group);
-      }
-    });
-
-    // GPS walk path (Strava-style)
-    if (walkTrack.length >= 2) {
-      L.polyline(walkTrack, { color: '#F97316', weight: 4, opacity: 0.9 }).addTo(group);
-    }
-
-    // Landmarks (well, borewell, tank, shed)
-    landmarks.forEach((lm) => {
-      const m = LANDMARK_META[lm.kind] || { color: '#15803D', short: 'L' };
-      const icon = L.divIcon({
-        className: 'custom-lm-icon',
-        html: `<div style="background:${m.color};color:#fff;border:2px solid #fff;border-radius:9999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;box-shadow:0 3px 10px rgba(0,0,0,0.35)">${m.short}</div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-      });
-      L.marker([lm.latitude, lm.longitude], { icon })
-        .bindPopup(`<b>${lm.label}</b><br/>${lm.kind.toUpperCase()}${lm.notes ? `<br/>${lm.notes}` : ''}`)
+      if (p.boundary_geojson.length < 3) return;
+      const color = PLOT_COLORS[i % PLOT_COLORS.length];
+      L.polygon(p.boundary_geojson, { color, weight: 3, fillOpacity: 0.25, interactive: false })
+        .bindTooltip(label(p.name), { permanent: true, direction: 'center', className: 'plot-label' })
         .addTo(group);
     });
-  }, [boundary, plots, landmarks, mode, walkTrack, overlayUrl]);
+    places.forEach((place) => {
+      L.marker([place.latitude, place.longitude], {
+        icon: dot(`<div class="place-dot" style="background:${PLACE_COLOR[place.kind]}"></div>`, 18),
+      })
+        .bindTooltip(label(place.label), { direction: 'top', offset: [0, -8] })
+        .addTo(group);
+    });
+    return () => void group.remove();
+  }, [map, boundary, plots, places, overlayUrl]);
+
+  // The border being drawn
+  const canDrag = !!onDraftMove;
+  useEffect(() => {
+    if (!map || !draft?.length) return;
+    const group = L.layerGroup().addTo(map);
+    const line = L.polygon(draft, { color: '#FACC15', weight: 4, fillOpacity: 0.25, interactive: false }).addTo(group);
+    if (canDrag) {
+      draft.forEach((pt, i) => {
+        const pin = L.marker(pt, { draggable: true, icon: dot(`<div class="corner-dot">${i + 1}</div>`, 34, 'corner-pin') });
+        pin.on('drag', () => line.setLatLngs(draft.map((p, j) => (j === i ? pin.getLatLng() : p))));
+        pin.on('dragend', () => {
+          const { lat, lng } = pin.getLatLng();
+          handlers.current.onDraftMove?.(i, [Number(lat.toFixed(6)), Number(lng.toFixed(6))]);
+        });
+        pin.addTo(group);
+      });
+    }
+    return () => void group.remove();
+  }, [map, draft, canDrag]);
+
+  // The walk, and where the farmer is standing now
+  useEffect(() => {
+    if (!map || track.length < 2) return;
+    const line = L.polyline(track, { color: '#F97316', weight: 6, interactive: false }).addTo(map);
+    return () => void line.remove();
+  }, [map, track]);
+
+  useEffect(() => {
+    if (!map || !me) return;
+    const group = L.layerGroup().addTo(map);
+    L.circle([me.lat, me.lng], { radius: me.accuracy, color: '#2563EB', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(group);
+    L.marker([me.lat, me.lng], { icon: dot('<div class="me-dot"></div>', 20), interactive: false }).addTo(group);
+    return () => void group.remove();
+  }, [map, me]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-farm-border shadow-soft">
-      <div ref={containerRef} className={`${heightClass} w-full`} />
-      <div className="absolute right-2.5 top-2.5 z-[400] flex gap-1 rounded-full bg-white/95 p-1 shadow">
-        <button
-          type="button"
-          onClick={() => setLayerType('satellite')}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-            layerType === 'satellite' ? 'bg-farm-primary text-white' : 'text-farm-primary-dark'
-          }`}
-        >
-          Satellite
-        </button>
-        <button
-          type="button"
-          onClick={() => setLayerType('street')}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-            layerType === 'street' ? 'bg-farm-primary text-white' : 'text-farm-primary-dark'
-          }`}
-        >
-          Map
-        </button>
-      </div>
-      {mode !== 'view' && (
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-[400] rounded-xl bg-farm-primary-dark/90 px-3 py-2 text-center text-xs font-semibold text-white shadow">
-          {mode === 'draw_boundary'
-            ? 'Tap corners around your field to draw the boundary'
-            : 'Tap on the map to drop your Well / Tank / Shed marker'}
-        </div>
-      )}
+    <div className={`relative overflow-hidden rounded-2xl border border-farm-border shadow-soft ${className}`}>
+      {/* Leaflet adds its own classes here, so this className must never change */}
+      <div ref={boxRef} className="h-full w-full" />
+      <button
+        type="button"
+        onClick={() => setView(view === 'photo' ? 'roads' : 'photo')}
+        className="absolute right-3 top-3 z-[400] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-semibold shadow"
+      >
+        <Layers className="h-4 w-4" /> {t(view === 'photo' ? 'viewMap' : 'viewPhoto')}
+      </button>
+      <button
+        type="button"
+        onClick={onLocate}
+        aria-label={t('myLocation')}
+        className={`absolute bottom-7 right-3 z-[400] flex h-14 w-14 items-center justify-center rounded-full shadow-float ${
+          follow ? 'bg-blue-600 text-white' : 'bg-white text-blue-600'
+        }`}
+      >
+        <LocateFixed className="h-7 w-7" />
+      </button>
     </div>
   );
 }

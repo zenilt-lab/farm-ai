@@ -7,45 +7,26 @@ Built as a production-ready **React + TypeScript + Vite + Tailwind + Framer Moti
 
 ---
 
-## Key Modules Implemented
+## What the App Does
 
-1. **Farm Mapping (`MapFarmPage` + `FarmMap`)**
-   - Free **Esri World Imagery** satellite tiles + OpenStreetMap toggle
-   - Village search via free **OpenStreetMap Nominatim**
-   - **Manual corner tapping** + Undo + **Strava-style GPS Walking** boundary recorder
-   - Upload land-plan image/sketch as a semi-transparent map overlay
-   - Split **Plots** (each with farming method: Drip, Organic, Natural, Sprinkler, Flood, Polyhouse)
-   - Drop **Landmarks**: Well, Borewell, Tank, Shed, Pump, Gate
-   - Automatic Bigha (Gujarat) / Acre / Hectare conversion + perimeter
-2. **Soil & Water Info (`SoilWaterPage`)**
-   - **Soil Health Card** camera scan/OCR (structured AI with mandatory human review) + manual entry with range checks
-   - Live free **Open-Meteo** weather, 5-day forecast, elevation & FAO ET₀ with **source & timestamp** (clearly labelled `LIVE` or `SIMULATED` when offline)
-3. **Top 3 Crop Recommendations (`CropChoicePage`)**
-   - Ranked by soil texture, pH, water availability, and farming method (drip water saving!)
-   - Shows **Est. Profit Range** (labelled as estimate), **Water Needed**, **Risk**, and simple **EN / ગુજરાતી / हिन्दी** explanation of *why*
-4. **Season Plan & Dynamic Daily Tasks (`SeasonPlanPage`)**
-   - Dated schedule: Land Preparation → Seed Quantity → Nursery (Tomato) → Basal/Top-Dress Fertilizer → Sowing → Watering → Preventive Organic Spraying
-   - **ALL quantities come strictly from verified ICAR/AAU/JAU/NAU/IIHR JSON rules (`backend/app/rules/*.json`), NEVER from AI**
-   - Converts NPK deficits from Soil Health Card into real **45 kg Urea / 50 kg DAP / 50 kg MOP bags**
-   - **Weather Pivot Engine**: Auto weather check, Rain Pivot, Heat Pivot — shifts tasks and logs `"Moved because..."`
-   - **Complete with Photo Capture** proof
-   - **Share with Family / Worker**: Public no-login read-only checklist page, served by the backend (`/share/{token}`) so it opens in any browser
-5. **Crop Health — Leaf Doctor (`CropHealthPage`)**
-   - Snap leaf photo -> screens disease/pest
-   - **Organic-First Treatment Table** strictly prioritized (Neem Oil, Trichoderma, Sticky Traps, Buttermilk/NSKE) with verified citations
-   - **Inorganic / Chemical Fallback** clearly separated as last resort with safety/PHI warnings
-   - One-tap **Add Organic Treatment to Today's Plan**
-6. **Harvest, Mandi Prices & Monitoring (`HarvestPage`)**
-   - Yield & net income **ranges** (always marked as **Estimate Only**, never guarantees)
-   - Nearby mandis sorted by **Best Net Price** (`modal price − transport cost`) with sample/live badge
-   - Plot NDVI & 12h Polyhouse sensor preview (clearly labelled `SIMULATED`)
-7. **Local-Language Voice Assistant (`VoiceDrawer`)**
-   - Tap floating **Speak** button in **English, ગુજરાતી, or हिन्दी**
-   - Web Speech API speech-to-text + read-aloud TTS + text fallback
-   - Grounded strictly in the farmer's active farm, soil, weather, and verified plan quantities
-8. **Alerts & Settings (`AlertsPage`)**
-   - Weather/pivot/disease alerts with **WhatsApp/SMS preview text**
-   - Switch Language, Area Unit (Bigha/Acre/Ha), or point the Android APK to your deployed HTTPS Backend API URL
+A new farmer is taken through six steps, one question at a time. The menu appears only after the last step.
+
+1. **Where is the farm?** Walk around it with GPS, or tap its corners on the satellite photo. Corners can be dragged afterwards.
+2. **Whose farm is it?** Own or rented. Rent is added to the costs.
+3. **Water** and 4. **Soil test**: from the Soil Health Card, typed or photographed. It can be skipped.
+5. **Plots** (optional): tap the corners and give each plot a name.
+6. **What to grow?** Cost, profit, water in litres, risk and the reasons, with the first possible sowing date.
+
+After that:
+
+- **Home**: today's work (do it, take a photo, tap Done) and the weather in four parts of the day.
+- **Weather alerts**: the forecast is checked every 6 hours for each farm while the app is open. If rain or heat affects a job, the farmer is told and can change the dates with one tap. Phone reminders are set for work, rain and heat.
+- **Season**: five stages, what to buy, all jobs, and a no-login link for family or workers.
+- **Leaf**: organic treatment first, chemicals as the last choice.
+- **Sell**: income range and nearby markets after transport cost, in kg, quintal or ton. **Prices are samples until a price source is connected.**
+- **Many farms** for one person. English, ગુજરાતી and हिन्दी. Indian numbers (lakh, crore).
+
+Amounts of seed, fertilizer and water come from `backend/app/rules/*.json`, never from AI. **An agronomist should check these files, and native speakers the translations, before real farmers rely on them.**
 
 ---
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -8,7 +9,9 @@ from app.database import get_db
 from app.models import Farm, SoilTest, User
 from app.security import get_current_user
 from app.services.ai_service import explain_crop_simple
-from app.services.rules_engine import evaluate_crop_fit, load_all_crops
+from app.services.formatting import today_in_india
+from app.services.market_service import rent_for
+from app.services.rules_engine import evaluate_crop_fit, load_all_crops, possible_sowing_date
 
 router = APIRouter(prefix="/crops", tags=["Crops"])
 
@@ -36,6 +39,7 @@ def recommend_crops(
     farm_id: int = Query(...),
     area_ha: Optional[float] = Query(default=None, gt=0),
     farming_method: str = Query(default="drip"),
+    sowing_date: Optional[date] = Query(default=None),
     language: str = Query(default="en", pattern="^(en|gu|hi)$"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -64,7 +68,9 @@ def recommend_crops(
 
     crops = load_all_crops()
     ranked = []
+    today = today_in_india()
     for rule in crops.values():
+        sow_on = possible_sowing_date(rule, sowing_date or today, today)
         ev = evaluate_crop_fit(
             rule,
             area_ha=eff_area,
@@ -72,11 +78,14 @@ def recommend_crops(
             water_availability=farm.water_availability,
             soil_test=soil_dict,
             farming_method=farming_method,
+            sowing_date=sow_on,
+            rent_inr=rent_for(farm, eff_area),
         )
         ev["simple_explanation"] = explain_crop_simple(ev, language=language)
+        ev["sowing_date"] = sow_on
         ranked.append(ev)
 
-    ranked.sort(key=lambda c: c["score"], reverse=True)
+    ranked.sort(key=lambda c: (c["risk_level"] == "High", -c["score"]))  # a risky crop is never suggested first
     return {
         "farm_id": farm.id,
         "area_ha": round(eff_area, 4),

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Bell, LogOut, MessageCircle, Settings } from 'lucide-react';
+import { Bell, LogOut } from 'lucide-react';
 import { api, clearSession, getApiBase } from '../api';
-import { DataBadge, SectionHeader } from '../components/ui';
-import { PageReveal } from '../components/MotionPrimitives';
+import { PageTitle } from '../components/ui';
 import { useI18n } from '../i18n';
 import type { AlertItem, AreaUnit, Language } from '../types';
 
@@ -15,112 +14,89 @@ export function AlertsPage({
   onRefreshAlerts: () => Promise<void>;
   onLogout: () => void;
 }) {
-  const { lang, setLang, unit, setUnit, t } = useI18n();
+  const { lang, setLang, unit, setUnit, t, clock, day } = useI18n();
   const [apiUrl, setApiUrl] = useState(getApiBase());
-  const [savedMsg, setSavedMsg] = useState('');
+  const [msg, setMsg] = useState('');
 
   const markRead = async (id: number) => {
-    await api.post(`/alerts/${id}/read`);
-    await onRefreshAlerts();
+    try {
+      await api.post(`/alerts/${id}/read`);
+      await onRefreshAlerts();
+    } catch {
+      setMsg(t('tryAgain'));
+    }
   };
 
-  const saveApiUrl = () => {
-    localStorage.setItem('farmai_api_base', apiUrl.trim());
-    setSavedMsg('API URL saved. Reload app to reconnect if changed.');
+  const when = (iso: string) => {
+    const local = new Date(`${iso}Z`); // the server sends UTC without saying so
+    const date = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
+    return `${day(date)}, ${clock(local.toISOString())}`;
   };
 
   return (
-    <PageReveal className="space-y-4">
-      <SectionHeader
-        title="Alerts & Settings"
-        subtitle="Weather pivots, WhatsApp/SMS previews, language & backend URL"
-      />
-
-      {/* Alerts List */}
-      <div className="space-y-2.5">
-        {alerts.length === 0 ? (
-          <div className="farm-card p-4 text-center text-xs text-farm-muted">No alerts yet.</div>
-        ) : (
-          alerts.map((a) => (
-            <div key={a.id} className={`farm-card p-4 space-y-2 ${a.read ? 'opacity-70' : ''}`}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-sm font-bold text-farm-primary-dark">
-                  <Bell className="h-4 w-4 text-farm-accent" /> {a.title}
-                </div>
-                <DataBadge
-                  kind={a.severity === 'urgent' ? 'warning' : a.severity === 'warning' ? 'estimate' : 'live'}
-                  label={a.kind}
-                />
-              </div>
-              <p className="text-xs text-farm-muted">{a.message}</p>
-              {a.whatsapp_preview && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-[11px] text-emerald-950 whitespace-pre-line">
-                  <div className="mb-1 flex items-center gap-1 font-bold text-emerald-800">
-                    <MessageCircle className="h-3.5 w-3.5" /> WhatsApp / SMS Preview
-                  </div>
-                  {a.whatsapp_preview}
-                </div>
-              )}
-              {!a.read && (
-                <button
-                  type="button"
-                  onClick={() => void markRead(a.id)}
-                  className="text-xs font-semibold text-farm-primary"
-                >
-                  Mark read
-                </button>
-              )}
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Preferences */}
-      <div className="farm-card p-4 space-y-3">
-        <div className="flex items-center gap-1.5 text-sm font-bold">
-          <Settings className="h-4 w-4 text-farm-primary" /> App Settings
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Language</label>
-            <select value={lang} onChange={(e) => setLang(e.target.value as Language)} className="farm-input text-xs">
-              <option value="en">English</option>
-              <option value="gu">ગુજરાતી</option>
-              <option value="hi">हिन्दी</option>
-            </select>
+    <div className="space-y-4">
+      <PageTitle title={t('alerts')} />
+      {msg && <p role="status" className="rounded-xl bg-amber-100 p-4 text-base">{msg}</p>}
+      {alerts.length === 0 && <div className="farm-card p-4 text-base text-farm-muted">{t('noAlerts')}</div>}
+      {alerts.map((a) => (
+        <article key={a.id} className={`farm-card flex gap-3 p-4 ${a.read ? 'opacity-60' : ''}`}>
+          <Bell className={`h-6 w-6 shrink-0 ${a.severity === 'info' ? 'text-farm-primary' : 'text-red-600'}`} />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-bold leading-snug">{a.title}</h2>
+            <p className="whitespace-pre-line text-base text-farm-muted">{a.message}</p>
+            <p className="text-sm text-farm-muted">{when(a.created_at)}</p>
           </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Area Unit</label>
-            <select value={unit} onChange={(e) => setUnit(e.target.value as AreaUnit)} className="farm-input text-xs">
-              <option value="bigha">Bigha (Gujarat)</option>
-              <option value="acre">Acre</option>
-              <option value="ha">Hectare</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-farm-muted">
-            Backend API URL (the phone app needs an https:// address)
-          </label>
-          <div className="flex gap-2">
-            <input value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} className="farm-input flex-1 text-xs" />
-            <button type="button" onClick={saveApiUrl} className="farm-btn-secondary px-3 text-xs">
+          {!a.read && (
+            <button type="button" onClick={() => void markRead(a.id)} className="self-start rounded-full border border-farm-border px-4 py-2 text-base font-semibold text-farm-primary">
+              {t('markRead')}
+            </button>
+          )}
+        </article>
+      ))}
+
+      <h2 className="pt-2 text-xl font-extrabold">{t('settings')}</h2>
+      <section className="farm-card space-y-3 p-4">
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold text-farm-muted">{t('language')}</span>
+          <select value={lang} onChange={(e) => setLang(e.target.value as Language)} className="farm-input">
+            <option value="en">English</option>
+            <option value="gu">ગુજરાતી</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold text-farm-muted">{t('areaUnit')}</span>
+          <select value={unit} onChange={(e) => setUnit(e.target.value as AreaUnit)} className="farm-input">
+            {(['bigha', 'acre', 'ha'] as const).map((u) => <option key={u} value={u}>{t(u)}</option>)}
+          </select>
+        </label>
+        <details>
+          <summary className="py-1 text-base font-semibold text-farm-muted">{t('serverUrl')}</summary>
+          <div className="mt-2 flex gap-2">
+            <input value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} aria-label={t('serverUrl')} className="farm-input" />
+            <button
+              type="button"
+              className="farm-btn-secondary"
+              onClick={() => {
+                localStorage.setItem('farmai_api_base', apiUrl.trim());
+                setMsg(t('serverSaved'));
+              }}
+            >
               {t('save')}
             </button>
           </div>
-          {savedMsg && <div className="mt-1 text-[11px] text-farm-primary">{savedMsg}</div>}
-        </div>
+        </details>
         <button
           type="button"
           onClick={() => {
             clearSession();
             onLogout();
           }}
-          className="farm-btn-secondary w-full text-xs text-red-700 border-red-200 hover:bg-red-50"
+          className="farm-btn-secondary w-full text-red-700"
         >
-          <LogOut className="h-4 w-4" /> {t('logout')}
+          <LogOut className="h-5 w-5" /> {t('logout')}
         </button>
-      </div>
-    </PageReveal>
+      </section>
+    </div>
   );
 }

@@ -6,7 +6,8 @@ from datetime import date
 from typing import Any
 from sqlalchemy.orm import Session
 
-from app.models import MandiPrice
+from app.models import Farm, MandiPrice
+from app.services.geometry import haversine_m
 from app.services.rules_engine import load_crop
 
 
@@ -29,6 +30,30 @@ DEFAULT_MANDIS = [
     ("tomato", "Gondal Sub-Yard", "Rajkot", 18, 980, 620, 1280, 55),
     ("tomato", "Ahmedabad Jamalpur", "Ahmedabad", 185, 1340, 850, 1680, 240),
 ]
+
+
+# [latitude, longitude], to show how far each market really is from the farmer's own farm
+MANDI_LOCATIONS = {
+    "Gondal APMC": (21.96, 70.80), "Gondal Sub-Yard": (21.96, 70.80),
+    "Rajkot Bedi APMC": (22.36, 70.83), "Rajkot Vegetable Yard": (22.29, 70.83),
+    "Junagadh APMC": (21.52, 70.46), "Anand APMC": (22.56, 72.95),
+    "Botad APMC": (22.17, 71.67), "Ahmedabad Jamalpur": (23.01, 72.58),
+}
+ROAD_FACTOR = 1.3  # roads are longer than a straight line
+
+
+def rent_for(farm: Farm, area_ha: float) -> float:
+    """This land's share of the season's rent. Nothing on the farmer's own land."""
+    if farm.ownership != "rented" or not farm.rent_inr:
+        return 0
+    return farm.rent_inr * min(1.0, area_ha / farm.area_ha) if farm.area_ha else farm.rent_inr
+
+
+def _distance_and_transport(row: MandiPrice, farm: Farm) -> tuple[int, int]:
+    """Rough road distance in km, and a rough cost to carry one quintal that far."""
+    lat, lon = MANDI_LOCATIONS[row.mandi_name]
+    km = round(haversine_m(farm.latitude, farm.longitude, lat, lon) / 1000 * ROAD_FACTOR)
+    return km, round(25 + 1.15 * km)
 
 
 def seed_mandi_prices(db: Session) -> None:
@@ -54,26 +79,27 @@ def seed_mandi_prices(db: Session) -> None:
     db.commit()
 
 
-def estimate_harvest_and_mandis(db: Session, crop_id: str, area_ha: float) -> dict[str, Any]:
+def estimate_harvest_and_mandis(db: Session, crop_id: str, area_ha: float, farm: Farm) -> dict[str, Any]:
     seed_mandi_prices(db)
     crop = load_crop(crop_id)
     y = crop["yield_qtl_per_ha"]
-    cost_est = round(crop["cost_estimate_inr_per_ha"]["total"] * area_ha)
+    cost_est = round(crop["cost_estimate_inr_per_ha"]["total"] * area_ha + rent_for(farm, area_ha))
 
     rows = db.query(MandiPrice).filter(MandiPrice.crop_id == crop_id).all()
     mandis = []
     for r in rows:
-        net_per_qtl = round(r.modal_price_inr_per_qtl - r.transport_cost_per_qtl)
+        km, transport = _distance_and_transport(r, farm)
+        net_per_qtl = round(r.modal_price_inr_per_qtl - transport)
         mandis.append(
             {
                 "id": r.id,
                 "mandi_name": r.mandi_name,
                 "district": r.district,
-                "distance_km": r.distance_km,
+                "distance_km": km,
                 "modal_price_inr_per_qtl": r.modal_price_inr_per_qtl,
                 "min_price_inr_per_qtl": r.min_price_inr_per_qtl,
                 "max_price_inr_per_qtl": r.max_price_inr_per_qtl,
-                "transport_cost_per_qtl": r.transport_cost_per_qtl,
+                "transport_cost_per_qtl": transport,
                 "net_price_inr_per_qtl": net_per_qtl,
                 "price_date": str(r.price_date),
                 "source": r.source,
@@ -81,7 +107,9 @@ def estimate_harvest_and_mandis(db: Session, crop_id: str, area_ha: float) -> di
             }
         )
     mandis.sort(key=lambda m: m["net_price_inr_per_qtl"], reverse=True)
-    best_net = mandis[0]["net_price_inr_per_qtl"] if mandis else crop["reference_msp_or_modal_inr_per_qtl"]
+    # Sample prices must not change the income. The crop page uses the same reference price, so both pages agree.
+    is_live = bool(mandis) and not mandis[0]["is_sample"]
+    best_net = mandis[0]["net_price_inr_per_qtl"] if is_live else crop["reference_msp_or_modal_inr_per_qtl"]
 
     y_low = round(y["low"] * area_ha, 1)
     y_exp = round(y["expected"] * area_ha, 1)

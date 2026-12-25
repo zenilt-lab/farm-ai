@@ -3,18 +3,29 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Farm, Landmark, Plot, User
-from app.schemas import FarmCreate, FarmOut, FarmUpdate, ForecastIn, LandmarkCreate, LandmarkOut, PlotCreate, PlotOut
+from app.schemas import LANG_PATTERN, FarmCreate, FarmOut, FarmUpdate, ForecastIn, LandmarkCreate, LandmarkOut, PlotCreate, PlotOut, PlotUpdate
 from app.security import get_current_user
 from app.services.geometry import calculate_polygon_metrics, centroid
 from app.services.storage import save_photo
+from app.services.weather_moves import (
+    apply_weather_moves,
+    current_plans,
+    forecast_is_usable,
+    planned_moves,
+    record_weather_alerts,
+    risky_days,
+)
 from app.services.weather_service import build_live_snapshot, fetch_farm_environment
 
 router = APIRouter(prefix="/farms", tags=["Farms"])
+
+
+_SAME_WEATHER_DEG = 0.05  # about 5 km
 
 
 def _owned_farm(db: Session, farm_id: int, user_id: int) -> Farm:
@@ -64,6 +75,7 @@ def create_farm(
         soil_type=payload.soil_type,
         water_source=payload.water_source,
         water_availability=payload.water_availability,
+        setup_step=1,
     )
     db.add(farm)
     db.commit()
@@ -93,7 +105,10 @@ def update_farm(
         farm.perimeter_m = metrics["perimeter_m"]
         c = centroid(data["boundary_geojson"])
         if c:
+            moved_far = abs(farm.latitude - c[0]) > _SAME_WEATHER_DEG or abs(farm.longitude - c[1]) > _SAME_WEATHER_DEG
             farm.latitude, farm.longitude = c
+            if moved_far:
+                farm.env_snapshot, farm.env_updated_at = {}, None  # that forecast was for another place
     db.commit()
     db.refresh(farm)
     return farm
@@ -141,12 +156,47 @@ async def get_farm_environment(
 def save_farm_environment(
     farm_id: int,
     payload: ForecastIn,
+    lang: str = Query(default="en", pattern=LANG_PATTERN),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Saves a forecast the phone fetched itself, because Open-Meteo rate-limits shared server addresses."""
     farm = _owned_farm(db, farm_id, current_user.id)
-    return _save_environment(db, farm, build_live_snapshot(payload.model_dump(mode="json")))
+    env = _save_environment(db, farm, build_live_snapshot(payload.model_dump(mode="json")))
+    record_weather_alerts(db, farm, lang)
+    return env
+
+
+@router.get("/{farm_id}/weather-moves")
+def preview_weather_moves(
+    farm_id: int,
+    lang: str = Query(default="en", pattern=LANG_PATTERN),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Jobs that should wait because of the forecast. Nothing changes until the farmer agrees."""
+    farm = _owned_farm(db, farm_id, current_user.id)
+    if not forecast_is_usable(farm):
+        return []
+    days = risky_days(farm.env_snapshot)
+    return [
+        {"task_id": m.task.id, "title_i18n": m.task.title_i18n, "from": m.task.due_date, "to": m.new_date, "reason": m.reason}
+        for plan in current_plans(db, farm.id)
+        for m in planned_moves(plan.tasks, days, lang)
+    ]
+
+
+@router.post("/{farm_id}/weather-moves")
+def accept_weather_moves(
+    farm_id: int,
+    lang: str = Query(default="en", pattern=LANG_PATTERN),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    farm = _owned_farm(db, farm_id, current_user.id)
+    if not forecast_is_usable(farm):
+        raise HTTPException(status_code=409, detail="No fresh live forecast, so no jobs were moved.")
+    return apply_weather_moves(db, farm, current_plans(db, farm.id), lang)
 
 
 @router.post("/{farm_id}/plots", response_model=PlotOut, status_code=201)
@@ -157,18 +207,37 @@ def add_plot(
     current_user: User = Depends(get_current_user),
 ):
     farm = _owned_farm(db, farm_id, current_user.id)
-    metrics = calculate_polygon_metrics(payload.boundary_geojson)
-    area_ha = payload.area_ha if (payload.area_ha and payload.area_ha > 0) else (metrics["area_ha"] or max(0.1, round(farm.area_ha / 2, 3)))
     plot = Plot(
         farm_id=farm.id,
         name=payload.name.strip(),
         boundary_geojson=payload.boundary_geojson,
-        area_ha=area_ha,
+        area_ha=calculate_polygon_metrics(payload.boundary_geojson)["area_ha"],
         farming_method=payload.farming_method,
         current_crop_id=payload.current_crop_id,
         notes=payload.notes,
     )
     db.add(plot)
+    db.commit()
+    db.refresh(plot)
+    return plot
+
+
+@router.patch("/{farm_id}/plots/{plot_id}", response_model=PlotOut)
+def update_plot(
+    farm_id: int,
+    plot_id: int,
+    payload: PlotUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    farm = _owned_farm(db, farm_id, current_user.id)
+    plot = db.query(Plot).filter(Plot.id == plot_id, Plot.farm_id == farm.id).first()
+    if not plot:
+        raise HTTPException(status_code=404, detail="Plot not found.")
+    for key, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
+        setattr(plot, key, value)
+    if payload.boundary_geojson:
+        plot.area_ha = calculate_polygon_metrics(payload.boundary_geojson)["area_ha"]
     db.commit()
     db.refresh(plot)
     return plot

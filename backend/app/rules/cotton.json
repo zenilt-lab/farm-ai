@@ -48,14 +48,14 @@
       "day_offset": -14,
       "category": "land_preparation",
       "title": {
-        "en": "Deep summer ploughing & FYM incorporation",
-        "gu": "ઊંડી ખેડ અને છાણિયું ખાતર ભેળવવું",
-        "hi": "गहरी जुताई और गोबर खाद मिलाना"
+        "en": "Plough deep and mix compost",
+        "gu": "ઊંડી ખેડ કરો અને છાણિયું ખાતર ભેળવો",
+        "hi": "गहरी जुताई करें और गोबर की खाद मिलाएं"
       },
       "description": {
-        "en": "Helps destroy hidden pink bollworm pupae and improves moisture retention.",
-        "gu": "ગુલાબી ઈયળના કોશેટા નાશ થાય છે અને જમીનની ભેજ શક્તિ વધે છે.",
-        "hi": "गुलाबी सुंडी के प्यूपा नष्ट होते हैं और नमी टिकती है।"
+        "en": "Deep ploughing kills pink bollworm hiding in the soil.",
+        "gu": "ઊંડી ખેડથી જમીનમાં રહેલી ગુલાબી ઈયળ નાશ પામે છે.",
+        "hi": "गहरी जुताई से मिट्टी में छिपी गुलाबी सुंडी मरती है।"
       },
       "quantity_rule": {
         "type": "fym",
@@ -70,14 +70,14 @@
       "day_offset": -1,
       "category": "seed_quantity",
       "title": {
-        "en": "Prepare certified cotton seed + refuge border",
-        "gu": "પ્રમાણિત કપાસ બિયારણ અને રીફ્યુજ પાક તૈયાર રાખવો",
-        "hi": "प्रमाणित कपास बीज तैयार रखें"
+        "en": "Prepare the seed",
+        "gu": "બિયારણ તૈયાર કરો",
+        "hi": "बीज तैयार करें"
       },
       "description": {
-        "en": "Plan 1-2 rows of non-Bt refuge/marigold trap crop around plot boundary.",
-        "gu": "ખેતરની કિનારે રીફ્યુજ અથવા ગલગોટાના છોડ વાવો.",
-        "hi": "खेत की मेड़ पर ट्रैप फसल/गेंदा लगाएं।"
+        "en": "Also keep non-Bt cotton or marigold seed for 1-2 lines around the field.",
+        "gu": "ખેતરની ફરતે 1-2 હાર માટે નોન-બીટી કપાસ કે ગલગોટાનું બિયારણ પણ રાખો.",
+        "hi": "खेत के चारों ओर 1-2 कतारों के लिए नॉन-बीटी कपास या गेंदे का बीज भी रखें।"
       },
       "quantity_rule": {
         "type": "seed",
@@ -92,14 +92,14 @@
       "day_offset": 0,
       "category": "fertilizer",
       "title": {
-        "en": "Basal fertilizer dose",
-        "gu": "પાયાનું ખાતર આપવું",
-        "hi": "आधार खाद डालना"
+        "en": "Put fertilizer before sowing",
+        "gu": "વાવણી પહેલાં ખાતર આપો",
+        "hi": "बुवाई से पहले खाद डालें"
       },
       "description": {
-        "en": "Apply 25% N, 100% P and 50% K as basal based on your Soil Health Card.",
-        "gu": "સોઇલ કાર્ડ મુજબ 25% નાઇટ્રોજન, 100% ફોસ્ફરસ અને 50% પોટાશ આપો.",
-        "hi": "मृदा कार्ड अनुसार 25% N, 100% P और 50% K आधार में दें।"
+        "en": "Spread it evenly and mix it into the soil.",
+        "gu": "સરખું ફેલાવો અને જમીનમાં ભેળવો.",
+        "hi": "समान रूप से फैलाएं और मिट्टी में मिलाएं।"
       },
       "quantity_rule": {
         "type": "fertilizer_basal",
@@ -114,14 +114,14 @@
       "day_offset": 0,
       "category": "sowing",
       "title": {
-        "en": "Dibbling at 120 x 45 cm spacing",
-        "gu": "120 x 45 સે.મી. અંતરે થાણા મૂકવા",
-        "hi": "120 x 45 सेमी दूरी पर बुवाई"
+        "en": "Sow the cotton",
+        "gu": "કપાસ વાવો",
+        "hi": "कपास बोएं"
       },
       "description": {
-        "en": "Wider spacing improves airflow and lowers whitefly & fungal pressure.",
-        "gu": "યોગ્ય અંતરથી હવા ઉજાસ સારી રહે અને જીવાત ઓછી થાય.",
-        "hi": "उचित दूरी से हवा का संचार अच्छा रहता है और कीट कम होते हैं।"
+        "en": "Keep 120 cm between lines and 45 cm between plants, so air can pass.",
+        "gu": "બે હાર વચ્ચે 120 સે.મી. અને બે છોડ વચ્ચે 45 સે.મી. રાખો, જેથી હવા ફરે.",
+        "hi": "कतारों में 120 सेमी और पौधों में 45 सेमी दूरी रखें ताकि हवा चले।"
       },
       "quantity_rule": {
         "type": "spacing",
@@ -134,14 +134,14 @@
       "day_offset": 30,
       "category": "fertilizer",
       "title": {
-        "en": "1st Nitrogen Top Dressing",
-        "gu": "પહેલો નાઇટ્રોજન (યુરિયા) હપ્તો",
-        "hi": "पहली नाइट्रोजन टॉप ड्रेसिंग"
+        "en": "Give urea: 1st time",
+        "gu": "યુરિયા આપો: પહેલી વાર",
+        "hi": "यूरिया दें: पहली बार"
       },
       "description": {
-        "en": "Apply 35% of adjusted N near root zone after weeding.",
-        "gu": "નિંદામણ બાદ 35% નાઇટ્રોજન છોડની આસપાસ આપો.",
-        "hi": "निराई के बाद 35% नाइट्रोजन जड़ों के पास दें।"
+        "en": "Remove weeds first. Put it near the roots.",
+        "gu": "પહેલાં નીંદણ કાઢો. મૂળ પાસે આપો.",
+        "hi": "पहले खरपतवार निकालें। जड़ों के पास डालें।"
       },
       "quantity_rule": {
         "type": "fertilizer_top_n",
@@ -154,14 +154,14 @@
       "day_offset": 45,
       "category": "spraying",
       "title": {
-        "en": "Install pheromone traps + Neem Oil spray",
-        "gu": "ફેરોમોન ટ્રેપ ગોઠવો અને લીમડાના તેલનો છંટકાવ",
-        "hi": "फेरोमोन ट्रैप लगाएं व नीम तेल छिड़कें"
+        "en": "Put insect traps and spray neem oil",
+        "gu": "જીવાત માટે ટ્રેપ મૂકો અને લીમડાનું તેલ છાંટો",
+        "hi": "कीट ट्रैप लगाएं और नीम तेल छिड़कें"
       },
       "description": {
-        "en": "Put 5 pheromone traps/ha to monitor pink bollworm + spray 5% NSKE or Neem oil.",
-        "gu": "હેક્ટરે 5 ફેરોમોન ટ્રેપ લગાવો અને ઓર્ગેનિક લીમડાનો છંટકાવ કરો.",
-        "hi": "प्रति हेक्टेयर 5 फेरोमोन ट्रैप लगाएं व नीम तेल छिड़कें।"
+        "en": "Put 5 pheromone traps per hectare (about 1 per bigha) to catch pink bollworm.",
+        "gu": "ગુલાબી ઈયળ માટે હેક્ટરે 5 ફેરોમોન ટ્રેપ (આશરે વીઘે 1) મૂકો.",
+        "hi": "गुलाबी सुंडी के लिए प्रति हेक्टेयर 5 फेरोमोन ट्रैप (लगभग 1 प्रति बीघा) लगाएं।"
       },
       "quantity_rule": {
         "type": "spray_ml",
@@ -176,14 +176,14 @@
       "day_offset": 60,
       "category": "fertilizer",
       "title": {
-        "en": "2nd Nitrogen Top Dressing (Squaring/Flowering)",
-        "gu": "બીજો નાઇટ્રોજન હપ્તો (ફૂલ-ભમરી અવસ્થા)",
-        "hi": "दूसरी नाइट्रोजन खुराक (फूल अवस्था)"
+        "en": "Give urea: 2nd and last time",
+        "gu": "યુરિયા આપો: બીજી અને છેલ્લી વાર",
+        "hi": "यूरिया दें: दूसरी और आखिरी बार"
       },
       "description": {
-        "en": "Apply final 40% N split in moist soil before flowering peak.",
-        "gu": "ભેજવાળી જમીનમાં બાકી 40% નાઇટ્રોજન આપો.",
-        "hi": "नमी रहने पर शेष 40% नाइट्रोजन डालें।"
+        "en": "Give it when the soil is moist, before most flowers open.",
+        "gu": "વધુ ફૂલ આવે તે પહેલાં, જમીન ભેજવાળી હોય ત્યારે આપો.",
+        "hi": "ज़्यादा फूल आने से पहले, मिट्टी नम हो तब दें।"
       },
       "quantity_rule": {
         "type": "fertilizer_top_n",
@@ -196,14 +196,14 @@
       "day_offset": 75,
       "category": "watering",
       "title": {
-        "en": "Boll development critical irrigation",
-        "gu": "જીંડવા વિકાસ માટે મહત્વનું પિયત",
-        "hi": "टिंडे विकास हेतु मुख्य सिंचाई"
+        "en": "Give water: bolls are growing",
+        "gu": "પાણી આપો: જીંડવાં મોટાં થાય છે",
+        "hi": "पानी दें: टिंडे बढ़ रहे हैं"
       },
       "description": {
-        "en": "Prefer drip irrigation if available to save up to 40% water.",
-        "gu": "ડ્રિપ પદ્ધતિ હોય તો તેનો ઉપયોગ કરો, 40% પાણી બચે.",
-        "hi": "ड्रिप सिंचाई हो तो उपयोग करें, 40% पानी की बचत होती है।"
+        "en": "Use drip if you have it. It saves a lot of water.",
+        "gu": "ટપક હોય તો વાપરો. ઘણું પાણી બચે છે.",
+        "hi": "ड्रिप हो तो इस्तेमाल करें। बहुत पानी बचता है।"
       },
       "quantity_rule": {
         "type": "water_mm",

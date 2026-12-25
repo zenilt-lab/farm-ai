@@ -1,5 +1,6 @@
 export type Language = 'en' | 'gu' | 'hi';
 export type AreaUnit = 'bigha' | 'acre' | 'ha';
+export type WeightUnit = 'kg' | 'qtl' | 'ton';
 
 export interface User {
   id: number;
@@ -40,6 +41,23 @@ export interface EnvForecastDay {
   et0_mm: number | null;
 }
 
+export interface DayPart {
+  date: string;
+  part: 'night' | 'morning' | 'afternoon' | 'evening';
+  temp_c: number | null;
+  rain_mm: number;
+  rain_chance_pct: number | null;
+}
+
+/** A job that should wait because of the forecast */
+export interface WeatherMove {
+  task_id: number;
+  title_i18n: Record<string, string>;
+  from: string;
+  to: string;
+  reason: string;
+}
+
 export interface EnvSnapshot {
   data_label: 'LIVE' | 'SIMULATED';
   source: string;
@@ -52,6 +70,7 @@ export interface EnvSnapshot {
     wind_kmh: number | null;
   };
   forecast_5d: EnvForecastDay[];
+  day_parts?: DayPart[];
   soil_surface_hint: string;
   water_table_hint: string;
 }
@@ -72,6 +91,11 @@ export interface Farm {
   soil_type: string;
   water_source: string;
   water_availability: string;
+  ownership: 'own' | 'rented' | null;
+  /** Rent for the whole farm for one season */
+  rent_inr: number | null;
+  /** Last finished step of the guided start */
+  setup_step: number | null;
   elevation_m: number | null;
   land_plan_photo_url: string | null;
   env_snapshot: EnvSnapshot | Record<string, never>;
@@ -100,19 +124,26 @@ export interface SoilTest {
   notes: string;
 }
 
+type FitCode = 'soil_ok' | 'soil_bad' | 'ph_ok' | 'ph_bad' | 'water_ok' | 'water_short' | 'season_ok' | 'season_bad' | 'heat' | 'can_lose';
+
 export interface CropRec {
   crop_id: string;
   name: { en: string; gu: string; hi: string };
   season: string;
+  /** The first possible sowing day: seedlings and soil need time */
+  sowing_date: string;
   duration_days: number;
   score: number;
   water_needed_mm: number;
   water_liters_total_estimate: number;
+  water_liters_per_watering: number;
   water_level: string;
   irrigation_count: number;
-  risk_level: string;
+  risk_level: 'Low' | 'Medium' | 'High';
   yield_qtl_range: { low: number; expected: number; high: number };
   cost_estimate_inr: number;
+  cost_breakdown_inr: Record<string, number>;
+  fit_notes: { code: FitCode; good: boolean; temp_c?: number }[];
   profit_range_inr: { low: number; expected: number; high: number };
   reference_price_inr_per_qtl: number;
   market_note: string;
@@ -159,6 +190,7 @@ export interface SeasonPlan {
   quantities_summary: {
     seed_kg: number;
     fym_kg: number;
+    duration_days?: number;
     water_needed_mm: number;
     quantities_from_ai: boolean;
     npk: {

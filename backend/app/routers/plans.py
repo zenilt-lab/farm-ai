@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -10,13 +10,15 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Farm, PlanTask, SeasonPlan, SoilTest, User
+from app.models import Farm, PlanTask, Plot, SeasonPlan, SoilTest, User
 from app.schemas import PivotRequest, PlanTaskOut, SeasonPlanCreate, SeasonPlanOut
 from app.security import get_current_user
-from app.services.pivot_engine import apply_pivot
-from app.services.rules_engine import generate_plan_tasks, load_crop
+from app.services.formatting import litres_text, today_in_india
+from app.services.pivot_engine import add_disease_task
+from app.services.rules_engine import fit_to_today, generate_plan_tasks, load_crop, possible_sowing_date
 from app.services.share_page import render_checklist, render_missing
 from app.services.storage import save_photo
+from app.services.weather_moves import apply_weather_moves, current_plans, forecast_is_usable
 
 router = APIRouter(tags=["Season Plans & Tasks"])
 share_router = APIRouter(tags=["Shared Checklist Page"])
@@ -32,7 +34,7 @@ def _owned_farm(db: Session, farm_id: int, user_id: int) -> Farm:
 @router.get("/farms/{farm_id}/plans", response_model=list[SeasonPlanOut])
 def list_plans(farm_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     _owned_farm(db, farm_id, current_user.id)
-    plans = db.query(SeasonPlan).filter(SeasonPlan.farm_id == farm_id).order_by(SeasonPlan.created_at.desc()).all()
+    plans = current_plans(db, farm_id)
     for p in plans:
         p.tasks.sort(key=lambda t: (t.due_date, t.priority != "urgent", t.id))
     return plans
@@ -51,7 +53,12 @@ def create_plan(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    area_ha = payload.area_ha or (farm.area_ha if farm.area_ha > 0 else 1.0)
+    plot = None
+    if payload.plot_id:
+        plot = db.query(Plot).filter(Plot.id == payload.plot_id, Plot.farm_id == farm.id).first()
+        if not plot:
+            raise HTTPException(status_code=404, detail="Plot not found.")
+    area_ha = payload.area_ha or (plot.area_ha if plot else 0) or farm.area_ha or 1.0
     soil = None
     if payload.soil_test_id:
         soil = db.query(SoilTest).filter(SoilTest.id == payload.soil_test_id, SoilTest.farm_id == farm.id).first()
@@ -73,20 +80,23 @@ def create_plan(
         else None
     )
 
+    today = today_in_india()
+    sowing_date = possible_sowing_date(crop_rule, payload.sowing_date, today)
     summary, task_dicts = generate_plan_tasks(
         crop_rule=crop_rule,
-        sowing_date=payload.sowing_date,
+        sowing_date=sowing_date,
         area_ha=area_ha,
         soil_test=soil_dict,
         farming_method=payload.farming_method,
     )
+    fit_to_today(task_dicts, sowing_date, today)
 
     plan = SeasonPlan(
         farm_id=farm.id,
         plot_id=payload.plot_id,
         crop_id=crop_rule["crop_id"],
         crop_name=crop_rule["name"]["en"],
-        sowing_date=payload.sowing_date,
+        sowing_date=sowing_date,
         area_ha=round(area_ha, 4),
         soil_test_id=soil.id if soil else None,
         farming_method=payload.farming_method,
@@ -119,40 +129,17 @@ def trigger_pivot(
         raise HTTPException(status_code=404, detail="Plan not found.")
     _owned_farm(db, plan.farm_id, current_user.id)
 
-    event_type = payload.event_type
-    rain_mm = payload.rain_mm
-    max_temp_c = payload.max_temp_c
-    if event_type == "auto_weather":
-        farm = db.query(Farm).filter(Farm.id == plan.farm_id).first()
-        env = (farm.env_snapshot or {}) if farm else {}
-        is_fresh = farm and farm.env_updated_at and datetime.utcnow() - farm.env_updated_at < timedelta(hours=24)
-        if env.get("data_label") != "LIVE" or not is_fresh:
-            return {
-                "event_type": "none",
-                "moved_count": 0,
-                "message": "No fresh live forecast, so no tasks were moved. Refresh the weather on the Soil & Water page, then try again.",
-            }
-        fc = env.get("forecast_5d", [])
-        heavy_rain = next((d for d in fc if (d.get("rain_mm") or 0) >= 8), None)
-        hot_day = next((d for d in fc if (d.get("temp_max_c") or 0) >= 36), None)
-        if heavy_rain:
-            event_type = "rain"
-            rain_mm = float(heavy_rain["rain_mm"])
-        elif hot_day:
-            event_type = "heat"
-            max_temp_c = float(hot_day["temp_max_c"])
-        else:
-            return {"event_type": "none", "moved_count": 0, "message": "Weather looks calm! No schedule pivot needed today."}
+    if payload.event_type == "disease":
+        return add_disease_task(db, plan, payload.disease_name)
 
-    return apply_pivot(
-        db=db,
-        plan=plan,
-        event_type=event_type,
-        rain_mm=rain_mm,
-        max_temp_c=max_temp_c,
-        disease_name=payload.disease_name,
-        shift_days=payload.shift_days,
-    )
+    farm = plan.farm
+    if not forecast_is_usable(farm):
+        return {
+            "event_type": "none",
+            "moved_count": 0,
+            "message": "No fresh live forecast, so no tasks were moved. Refresh the weather, then try again.",
+        }
+    return apply_weather_moves(db, farm, [plan], payload.language)
 
 
 @router.post("/tasks/{task_id}/complete", response_model=PlanTaskOut)
@@ -199,7 +186,12 @@ def reopen_task(
     return task
 
 
-def _shared_checklist(db: Session, share_token: str) -> Optional[dict[str, Any]]:
+def _quantity_text(task: PlanTask, lang: str) -> str:
+    litres = (task.quantity_breakdown or {}).get("liters_total")
+    return litres_text(litres, lang) if litres else task.quantity_text  # older plans saved water in mm
+
+
+def _shared_checklist(db: Session, share_token: str, lang: str = "en") -> Optional[dict[str, Any]]:
     plan = db.query(SeasonPlan).filter(SeasonPlan.share_token == share_token).first()
     if not plan:
         return None
@@ -223,7 +215,7 @@ def _shared_checklist(db: Session, share_token: str) -> Optional[dict[str, Any]]
                 "title_i18n": t.title_i18n,
                 "description": t.description,
                 "description_i18n": t.description_i18n,
-                "quantity_text": t.quantity_text,
+                "quantity_text": _quantity_text(t, lang),
                 "status": t.status,
                 "moved_reason": t.moved_reason,
                 "priority": t.priority,
@@ -250,7 +242,7 @@ def shared_tasks_page(
     db: Session = Depends(get_db),
 ):
     """The page a shared link opens in any browser. Served here because the APK has no public web address."""
-    data = _shared_checklist(db, share_token)
+    data = _shared_checklist(db, share_token, lang)
     if not data:
         return HTMLResponse(render_missing(lang), status_code=404)
     return HTMLResponse(render_checklist(data, lang))

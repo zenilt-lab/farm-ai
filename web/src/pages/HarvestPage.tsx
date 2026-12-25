@@ -1,179 +1,96 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, MapPin, Sprout, TrendingUp } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { api } from '../api';
-import { DataBadge, EmptyState, SectionHeader } from '../components/ui';
-import { PageReveal } from '../components/MotionPrimitives';
+import { NeedFarm } from '../components/NeedFarm';
+import { Choices, PageTitle } from '../components/ui';
+import { CROP_NAMES } from '../crops';
 import { useI18n } from '../i18n';
-import type { Farm, HarvestEstimate, SeasonPlan } from '../types';
+import type { Farm, HarvestEstimate, SeasonPlan, WeightUnit } from '../types';
 
-export function HarvestPage({
-  farm,
-  activePlan,
-}: {
-  farm: Farm | null;
-  activePlan: SeasonPlan | null;
-}) {
-  const { lang, formatArea, t } = useI18n();
-  const [cropId, setCropId] = useState(activePlan?.crop_id || 'wheat');
+const FAR_KM = 200;
+const UNITS: WeightUnit[] = ['kg', 'qtl', 'ton'];
+
+export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonPlan[] }) {
+  const { lang, t, formatArea, money, price, weight, weightUnit, setWeightUnit } = useI18n();
+  const [cropId, setCropId] = useState(plans[0]?.crop_id ?? 'wheat');
   const [est, setEst] = useState<HarvestEstimate | null>(null);
-  const [health, setHealth] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
+
+  // Use the land the crop really grows on; the whole farm if it is not planted yet
+  const planted = plans.filter((p) => p.crop_id === cropId).reduce((sum, p) => sum + p.area_ha, 0);
+  const area = planted || farm?.area_ha || 0;
 
   useEffect(() => {
     if (!farm) return;
+    let current = true;
     api
-      .get<HarvestEstimate>(`/farms/${farm.id}/harvest-estimate?crop_id=${cropId}`)
-      .then(setEst)
-      .catch(() => {});
-    api
-      .get(`/farms/${farm.id}/plot-health`)
-      .then(setHealth)
-      .catch(() => {});
-  }, [farm?.id, cropId]);
+      .get<HarvestEstimate>(`/farms/${farm.id}/harvest-estimate?crop_id=${cropId}${area ? `&area_ha=${area}` : ''}`)
+      .then((res) => {
+        if (!current) return;
+        setEst(res);
+        setFailed(false);
+      })
+      .catch(() => current && setFailed(true));
+    return () => {
+      current = false;
+    };
+  }, [farm?.id, cropId, area]);
 
-  if (!farm) {
-    return (
-      <EmptyState
-        icon={<Sprout className="h-7 w-7" />}
-        title="Map your farm first"
-        body="We calculate yield & mandi income ranges from your exact farm area."
-      />
-    );
-  }
+  if (!farm) return <NeedFarm />;
+  const own = plans.map((p) => p.crop_id);
+  const cropIds = Object.keys(CROP_NAMES).sort((a, b) => Number(own.includes(b)) - Number(own.includes(a))); // the farmer's crops first
+  const income = est?.income_range_inr;
 
   return (
-    <PageReveal className="space-y-4">
-      <SectionHeader
-        title="Harvest & Best Mandi"
-        subtitle={`Estimates for ${formatArea(farm.area_ha)} — never guaranteed profit`}
-        badge={<DataBadge kind="estimate" label={t('estimateOnly')} />}
-      />
+    <div className="space-y-4">
+      <PageTitle title={t('sellTitle')} subtitle={formatArea(area)} />
+      <Choices value={cropId} onChange={setCropId} options={cropIds.map((value) => ({ value, label: CROP_NAMES[value][lang] }))} />
+      {failed && <p className="rounded-xl bg-amber-100 p-4 text-base">{t('tryAgain')}</p>}
 
-      <div className="farm-card p-3 flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-farm-primary-dark">Select Crop</span>
-        <select value={cropId} onChange={(e) => setCropId(e.target.value)} className="farm-input w-44 text-sm">
-          <option value="wheat">Wheat (ઘઉં)</option>
-          <option value="groundnut">Groundnut (મગફળી)</option>
-          <option value="cotton">Cotton (કપાસ)</option>
-          <option value="tomato">Tomato (ટામેટા)</option>
-        </select>
-      </div>
-
-      {est && (
+      {est && income && (
         <>
-          <div className="rounded-3xl bg-gradient-to-br from-amber-700 to-farm-accent p-5 text-white shadow-soft">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-amber-100">
-                Est. Net Income ({est.crop_name[lang] || est.crop_name.en})
-              </span>
-              <TrendingUp className="h-5 w-5 text-amber-200" />
+          <section className="rounded-2xl bg-farm-primary-dark p-5 text-white">
+            <div className="text-base">{t('youMayGet')}</div>
+            <div className="text-3xl font-extrabold">{money(income.net_expected)}</div>
+            <div className="mt-1 text-base">{t('badSeason')}: {money(income.net_low)}</div>
+            <div className="text-base">{t('goodSeason')}: {money(income.net_high)}</div>
+            <div className="mt-3 border-t border-white/25 pt-3 text-base">
+              <div>{t('harvestAmount')}: <b>{weight(est.yield_qtl_range.low, false)}–{weight(est.yield_qtl_range.high)}</b></div>
+              <div>{t('cost')}: <b>{money(est.cost_estimate_inr)}</b></div>
             </div>
-            <div className="mt-1 text-3xl font-extrabold">
-              ₹{est.income_range_inr.net_expected.toLocaleString()}
-            </div>
-            <div className="mt-1 text-xs text-amber-100">
-              Range: ₹{est.income_range_inr.net_low.toLocaleString()} – ₹{est.income_range_inr.net_high.toLocaleString()}
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-2xl bg-white/15 p-2.5">
-                <div className="text-[10px] text-amber-100">Est. Yield</div>
-                <div className="font-bold">
-                  {est.yield_qtl_range.low}–{est.yield_qtl_range.high} qtl
-                </div>
-              </div>
-              <div className="rounded-2xl bg-white/15 p-2.5">
-                <div className="text-[10px] text-amber-100">Est. Input Cost</div>
-                <div className="font-bold">₹{est.cost_estimate_inr.toLocaleString()}</div>
-              </div>
-            </div>
-            <div className="mt-2.5 text-[10px] text-amber-100/90">{est.disclaimer}</div>
-          </div>
+            <div className="mt-2 text-sm text-green-100">{t('estimateOnly')}</div>
+          </section>
 
-          <div className="farm-card p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold">Nearby Mandis (Sorted by Net Price)</h3>
-              <DataBadge
-                kind={est.mandis[0]?.is_sample ? 'simulated' : 'live'}
-                label={est.mandis[0]?.is_sample ? 'Sample Prices' : 'LIVE'}
-              />
+          <section className="space-y-3">
+            <div>
+              <div className="mb-1 text-sm font-semibold text-farm-muted">{t('priceIn')}</div>
+              <Choices value={weightUnit} onChange={setWeightUnit} options={UNITS.map((u) => ({ value: u, label: t(u) }))} />
             </div>
-            <p className="text-[11px] text-farm-muted">
-              Net Price = Modal Price minus approx transport cost per quintal.
-            </p>
-            <div className="space-y-2">
-              {est.mandis.map((m, idx) => (
-                <div
-                  key={m.id}
-                  className={`rounded-2xl border p-3 ${
-                    idx === 0 ? 'border-farm-primary bg-green-50/70' : 'border-farm-border bg-white'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-1.5 text-sm font-bold">
-                        <MapPin className="h-3.5 w-3.5 text-farm-primary" />
-                        {m.mandi_name}
-                        {idx === 0 && <DataBadge kind="live" label="Best Net" />}
-                      </div>
-                      <div className="text-[11px] text-farm-muted">
-                        {m.district} · {m.distance_km} km · Date: {m.price_date}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm font-extrabold text-farm-primary-dark">
-                        ₹{m.net_price_inr_per_qtl}/qtl
-                      </div>
-                      <div className="text-[10px] text-farm-muted">
-                        Modal ₹{m.modal_price_inr_per_qtl} − ₹{m.transport_cost_per_qtl} trans.
-                      </div>
-                    </div>
+            <div className="rounded-xl bg-amber-100 px-4 py-3 text-base text-amber-900">
+              <b>{t(est.mandis[0]?.is_sample ? 'samplePrice' : 'livePrice')}.</b> {t('sampleBody')}
+              {est.mandis.every((m) => m.distance_km > FAR_KM) && <> {t('farAway')}</>}
+            </div>
+            {est.mandis.map((m, i) => (
+              <div key={m.id} className={`farm-card p-4 ${i === 0 ? 'border-2 border-farm-primary' : ''}`}>
+                {i === 0 && <div className="text-sm font-bold text-farm-primary">★ {t('bestMarket')}</div>}
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-lg font-bold">{m.mandi_name}</div>
+                    <div className="flex items-center gap-1 text-base text-farm-muted"><MapPin className="h-4 w-4" /> ~{m.distance_km} {t('km')}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-lg font-extrabold">{price(m.net_price_inr_per_qtl)}</div>
+                    <div className="text-sm text-farm-muted">{t('afterTransport')}</div>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Plot Health NDVI & Simulated Polyhouse Sensors */}
-      {health && (
-        <div className="farm-card p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold flex items-center gap-1.5">
-              <Activity className="h-4 w-4 text-farm-primary" /> Plot Health & Polyhouse Preview
-            </h3>
-            <DataBadge kind="simulated" label={t('simulated')} />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {health.plots_ndvi.map((p: any, i: number) => (
-              <div key={i} className="rounded-xl bg-farm-bg border border-farm-border p-2.5 text-xs">
-                <div className="font-bold truncate">{p.plot_name}</div>
-                <div className="mt-0.5 text-farm-primary font-extrabold">NDVI {p.ndvi}</div>
-                <div className="text-[10px] text-farm-muted">{p.status} · {p.farming_method}</div>
+                <div className="mt-1 text-sm text-farm-muted">
+                  {t('marketPrice')} {price(m.modal_price_inr_per_qtl)}, {t('transport')} {price(m.transport_cost_per_qtl)}
+                </div>
               </div>
             ))}
-          </div>
-          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-            <div className="text-[11px] font-semibold text-slate-700 mb-2">
-              Latest Simulated Polyhouse Sensor Trend (12h)
-            </div>
-            <div className="flex items-end gap-1 h-16">
-              {health.polyhouse_readings.map((r: any, i: number) => (
-                <div
-                  key={i}
-                  title={`${r.time}: ${r.soil_moisture_pct}% moisture, ${r.temp_c}°C`}
-                  className="flex-1 rounded-t bg-farm-secondary/80 transition-all"
-                  style={{ height: `${Math.max(20, Math.min(100, r.soil_moisture_pct))}%` }}
-                />
-              ))}
-            </div>
-            <div className="mt-1 flex justify-between text-[10px] text-slate-400">
-              <span>{health.polyhouse_readings[0]?.time}</span>
-              <span>Soil Moisture % (Simulated)</span>
-              <span>{health.polyhouse_readings[health.polyhouse_readings.length - 1]?.time}</span>
-            </div>
-          </div>
-        </div>
+          </section>
+        </>
       )}
-    </PageReveal>
+    </div>
   );
 }

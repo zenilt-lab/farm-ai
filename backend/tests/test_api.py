@@ -77,8 +77,8 @@ def test_full_api_flow_if_fastapi_installed():
         assert shared.status_code == 200
         assert shared.json()["read_only"] is True
 
-        # Trigger rain pivot
-        pivot = client.post(f"/api/v1/plans/{plan_id}/pivot", json={"event_type": "rain", "rain_mm": 22, "shift_days": 2}, headers=headers)
+        # A found disease adds an urgent job
+        pivot = client.post(f"/api/v1/plans/{plan_id}/pivot", json={"event_type": "disease", "disease_name": "Rust"}, headers=headers)
         assert pivot.status_code == 200
 
         # Organic-first leaf doctor

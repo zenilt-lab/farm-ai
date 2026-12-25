@@ -1,409 +1,438 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Footprints, MapPin, Plus, Search, Square, Trash2, Undo2, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPinPlus, PencilRuler, Search, Trash2, Undo2 } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
-import { FarmMap, type MapMode } from '../components/FarmMap';
-import { PageReveal } from '../components/MotionPrimitives';
-import { SectionHeader } from '../components/ui';
+import { FarmMap } from '../components/FarmMap';
+import { WalkPanel } from '../components/WalkPanel';
+import { areaHa, crossesItself, type GpsFix, type LatLng } from '../geo';
+import { watchGps, type GpsProblem } from '../gps';
+import { FarmFields, farmBody, farmForm, Select } from '../components/FarmFields';
 import { useI18n } from '../i18n';
-import type { Farm, Landmark } from '../types';
+import type { Farm, Landmark, Plot } from '../types';
+
+const GUJARAT: LatLng = [22.3, 71.2];
+const METHODS = ['drip', 'flood', 'sprinkler', 'organic', 'natural', 'polyhouse'] as const;
+const PLACES = ['well', 'borewell', 'tank', 'shed', 'pump', 'gate'] as const;
+
+/** What is being marked: the farm itself, a new plot, or an existing plot */
+type Target = 'farm' | 'newPlot' | Plot;
+type Step = 'view' | 'choose' | 'tap' | 'walk' | 'check' | 'place';
+
+function nextPlotName(word: string, plots: Plot[]) {
+  const used = new Set(plots.map((p) => p.name));
+  const letters = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (c) => `${word} ${c}`);
+  return letters.find((name) => !used.has(name)) ?? `${word} ${plots.length + 1}`;
+}
+
+/** Village and district for a map position. The farm still saves if this fails. */
+async function findPlaceName([lat, lon]: LatLng) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&accept-language=en&lat=${lat}&lon=${lon}`;
+    const { address: a = {} } = await (await fetch(url)).json();
+    return {
+      village: a.village || a.town || a.hamlet || a.suburb || a.city || '',
+      district: a.state_district || a.county || '',
+      ...(a.state && { state: a.state }),
+    };
+  } catch {
+    return {};
+  }
+}
 
 export function MapFarmPage({
   farm,
-  onFarmUpdated,
+  guidedNext,
+  onSaved,
+  onDeleted,
 }: {
+  /** Empty while adding a new farm */
   farm: Farm | null;
-  onFarmUpdated: (f: Farm) => void;
+  /** Set in the plots step of the guided start: shows only the plots, then this button */
+  guidedNext?: React.ReactNode;
+  onSaved: (f: Farm) => void;
+  onDeleted: () => void;
 }) {
-  const { formatArea } = useI18n();
-  const [center, setCenter] = useState<[number, number]>(
-    farm ? [farm.latitude, farm.longitude] : [21.9638, 70.8004]
+  const { t, formatArea } = useI18n();
+  const hasBorder = (farm?.boundary_geojson.length ?? 0) >= 3;
+  const [target, setTarget] = useState<Target>('farm');
+  const [step, setStep] = useState<Step>(hasBorder ? 'view' : 'choose');
+  const [draft, setDraft] = useState<LatLng[]>([]);
+  const [track, setTrack] = useState<LatLng[]>([]);
+  const [fit, setFit] = useState<LatLng[] | undefined>(() =>
+    hasBorder ? farm!.boundary_geojson : farm ? [[farm.latitude, farm.longitude]] : undefined
   );
-  const [boundary, setBoundary] = useState<[number, number][]>(farm?.boundary_geojson || []);
-  const [mode, setMode] = useState<MapMode>('view');
-  const [searchText, setSearchText] = useState('');
-  const [farmName, setFarmName] = useState(farm?.name || 'My Farm');
-  const [village, setVillage] = useState(farm?.village || '');
-  const [soilType, setSoilType] = useState(farm?.soil_type || 'black_cotton');
-  const [waterSource, setWaterSource] = useState(farm?.water_source || 'borewell');
-  const [waterAvail, setWaterAvail] = useState(farm?.water_availability || 'medium');
 
-  // GPS Walking (Strava-style)
-  const [walking, setWalking] = useState(false);
-  const [walkTrack, setWalkTrack] = useState<[number, number][]>([]);
-  const watchIdRef = useRef<number | null>(null);
+  const [fix, setFix] = useState<GpsFix | null>(null);
+  const [gpsProblem, setGpsProblem] = useState<GpsProblem | null>(null);
+  const [follow, setFollow] = useState(!hasBorder);
 
-  // Plot creation
-  const [plotName, setPlotName] = useState('');
-  const [plotMethod, setPlotMethod] = useState('drip');
-
-  // Landmark creation
-  const [lmKind, setLmKind] = useState<Landmark['kind']>('well');
-  const [lmLabel, setLmLabel] = useState('Main Well');
-
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<{ name: string; at: LatLng }[]>([]);
+  const [placeKind, setPlaceKind] = useState<Landmark['kind']>('well');
+  const [name, setName] = useState(farm?.name ?? '');
+  const [form, setForm] = useState(() => farmForm(farm));
+  const [plotForm, setPlotForm] = useState({ name: '', farming_method: 'drip' });
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (farm) {
-      setCenter([farm.latitude, farm.longitude]);
-      setBoundary(farm.boundary_geojson || []);
-      setFarmName(farm.name);
-      setVillage(farm.village);
-      setSoilType(farm.soil_type);
-      setWaterSource(farm.water_source);
-      setWaterAvail(farm.water_availability);
-    }
-  }, [farm?.id]);
+  useEffect(
+    () =>
+      watchGps(
+        (f) => {
+          setFix(f);
+          setGpsProblem(null);
+        },
+        setGpsProblem
+      ),
+    []
+  );
 
-  // Free OpenStreetMap Nominatim village search (budget-friendly auto lookup!)
-  const handleSearch = async () => {
-    if (!searchText.trim()) return;
-    setMsg('Searching location...');
-    try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-        searchText + ', India'
-      )}`;
-      const res = await fetch(url);
-      const rows = await res.json();
-      if (rows?.[0]) {
-        const lat = Number(rows[0].lat);
-        const lon = Number(rows[0].lon);
-        setCenter([lat, lon]);
-        setVillage(searchText.trim());
-        setMsg(`Found: ${rows[0].display_name.slice(0, 70)}`);
-      } else {
-        setMsg('Village not found — try district name or pan the map manually.');
-      }
-    } catch {
-      setMsg('Location search unavailable offline — pan the satellite map or use GPS.');
+  const base = `/farms/${farm?.id}`;
+  const border = useMemo(() => (target === 'farm' && step !== 'view' ? [] : farm?.boundary_geojson ?? []), [farm, target, step]);
+  const plots = useMemo(
+    () => (farm?.plots ?? []).filter((p) => step === 'view' || typeof target === 'string' || p.id !== target.id),
+    [farm, target, step]
+  );
+  const crossing = useMemo(() => draft.length > 3 && crossesItself(draft), [draft]);
+
+  const start = (next: Target) => {
+    setTarget(next);
+    setDraft([]);
+    setMsg('');
+    setStep('choose');
+    if (next !== 'farm') {
+      setPlotForm(
+        next === 'newPlot'
+          ? { name: nextPlotName(t('plot'), farm!.plots), farming_method: 'drip' }
+          : { name: next.name, farming_method: next.farming_method }
+      );
     }
   };
 
-  // Use current device GPS
-  const useMyLocation = () => {
-    if (!navigator.geolocation) {
-      setMsg('GPS unavailable on this browser.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCenter([pos.coords.latitude, pos.coords.longitude]);
-        setMsg(`Centered to your GPS (±${Math.round(pos.coords.accuracy)} m).`);
-      },
-      () => setMsg('Please allow Location permission to center on your field.'),
-      { enableHighAccuracy: true }
-    );
+  const stop = () => {
+    setDraft([]);
+    setTrack([]);
+    setStep(hasBorder ? 'view' : 'choose');
   };
 
-  // Strava-style GPS Walking Boundary Capture
-  const toggleWalk = () => {
-    if (walking) {
-      if (watchIdRef.current != null) navigator.geolocation.clearWatch(watchIdRef.current);
-      setWalking(false);
-      if (walkTrack.length >= 3) {
-        setBoundary(walkTrack);
-        setMsg(`Walk captured (${walkTrack.length} points)! Tap Save Boundary below.`);
-      } else {
-        setMsg('Walk stopped (need at least 3 GPS points to form a boundary).');
-      }
-      return;
-    }
-    if (!navigator.geolocation) {
-      setMsg('GPS walk requires location hardware / permission.');
-      return;
-    }
-    setWalkTrack([]);
-    setWalking(true);
-    setMsg('Walking mode ON — walk along your field edge and tap Stop when done.');
-    watchIdRef.current = navigator.geolocation.watchPosition(
-      (pos) => {
-        const pt: [number, number] = [
-          Number(pos.coords.latitude.toFixed(6)),
-          Number(pos.coords.longitude.toFixed(6)),
-        ];
-        setCenter(pt);
-        setWalkTrack((prev) => [...prev, pt]);
-      },
-      () => {
-        setWalking(false);
-        setMsg('GPS signal lost. You can also tap corners manually on the satellite map.');
-      },
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
-    );
-  };
-
-  const saveFarm = async () => {
+  /** Runs a save, and shows the reason if it fails */
+  const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setMsg('');
     try {
-      let updated: Farm;
-      if (farm) {
-        updated = await api.patch<Farm>(`/farms/${farm.id}`, {
-          name: farmName,
-          village,
-          boundary_geojson: boundary,
-          mapping_method: walking ? 'gps_walk' : mode === 'draw_boundary' ? 'manual' : farm.mapping_method,
-          soil_type: soilType,
-          water_source: waterSource,
-          water_availability: waterAvail,
-        });
-      } else {
-        updated = await api.post<Farm>('/farms', {
-          name: farmName || 'My Farm',
-          village,
-          latitude: center[0],
-          longitude: center[1],
-          boundary_geojson: boundary,
-          mapping_method: 'manual',
-          soil_type: soilType,
-          water_source: waterSource,
-          water_availability: waterAvail,
-        });
-      }
-      setMode('view');
-      onFarmUpdated(updated);
-      setMsg(`Saved! Total area: ${formatArea(updated.area_ha)} · Perimeter: ${updated.perimeter_m} m`);
+      await action();
     } catch (e: any) {
-      setMsg(e?.message || 'Save failed.');
+      setMsg(e?.status ? e.message : t('tryAgain'));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleLandPlanUpload = async (file: File) => {
-    if (!farm) return;
-    const fd = new FormData();
-    fd.append('file', file);
-    const updated = await api.post<Farm>(`/farms/${farm.id}/land-plan`, fd);
-    onFarmUpdated(updated);
-    setMsg('Uploaded land map overlay! Shown semi-transparently over your farm boundary.');
-  };
-
-  const handleAddLandmarkAt = async (pt: [number, number]) => {
-    if (!farm) {
-      setMsg('Save your farm first before dropping markers.');
-      return;
-    }
+  const search = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+    setMsg('');
     try {
-      await api.post(`/farms/${farm.id}/landmarks`, {
-        kind: lmKind,
-        label: lmLabel || lmKind.toUpperCase(),
-        latitude: pt[0],
-        longitude: pt[1],
-      });
-      const updated = await api.get<Farm>(`/farms/${farm.id}`);
-      onFarmUpdated(updated);
-      setMode('view');
-      setMsg(`Added ${lmLabel} marker on the map.`);
-    } catch (e: any) {
-      setMsg(e?.message || 'Could not add marker.');
+      const params = new URLSearchParams({ format: 'json', limit: '5', countrycodes: 'in', q: query.trim() });
+      const rows = await (await fetch(`https://nominatim.openstreetmap.org/search?${params}`)).json();
+      const places = rows.map((r: any) => ({ name: r.display_name.replace(/, India$/, ''), at: [Number(r.lat), Number(r.lon)] }));
+      setFound(places);
+      if (!places.length) setMsg(t('notFound'));
+    } catch {
+      setMsg(t('searchFailed'));
     }
   };
 
-  const handleAddPlot = async () => {
-    if (!farm || !plotName.trim()) return;
-    await api.post(`/farms/${farm.id}/plots`, {
-      name: plotName.trim(),
-      farming_method: plotMethod,
-      boundary_geojson: [],
+  const reload = async () => onSaved(await api.get<Farm>(base));
+
+  const saveFarm = () =>
+    run(async () => {
+      const body = {
+        ...(farm && farmBody(form)),
+        name: name.trim() || t('newFarm'),
+        ...(draft.length >= 3 && { boundary_geojson: draft, mapping_method: track.length ? 'gps_walk' : 'manual' }),
+        ...(!farm && { latitude: draft[0][0], longitude: draft[0][1] }),
+        ...(!farm?.village && draft.length >= 3 && (await findPlaceName(draft[0]))),
+      };
+      const saved = farm ? await api.patch<Farm>(base, body) : await api.post<Farm>('/farms', body);
+      onSaved(saved);
+      setFit(saved.boundary_geojson);
+      setTrack([]);
+      setDraft([]);
+      setStep('view');
+      setMsg(`${t('farmSaved')}: ${formatArea(saved.area_ha)}`);
     });
-    const updated = await api.get<Farm>(`/farms/${farm.id}`);
-    onFarmUpdated(updated);
-    setPlotName('');
-    setMsg('Plot added with selected farming method.');
+
+  const savePlot = () =>
+    run(async () => {
+      const body = { ...plotForm, name: plotForm.name.trim() || nextPlotName(t('plot'), farm!.plots), boundary_geojson: draft };
+      const plot =
+        typeof target === 'string'
+          ? await api.post<Plot>(`${base}/plots`, body)
+          : await api.patch<Plot>(`${base}/plots/${target.id}`, body);
+      await reload();
+      stop();
+      setMsg(`${t('plotSaved')}: ${plot.name}, ${formatArea(plot.area_ha)}`);
+    });
+
+  const remove = (path: string) => {
+    if (window.confirm(t('deleteSure'))) void run(async () => { await api.del(`${base}/${path}`); await reload(); });
   };
 
-  const handleDeleteLandmark = async (id: number) => {
-    if (!farm) return;
-    await api.del(`/farms/${farm.id}/landmarks/${id}`);
-    onFarmUpdated(await api.get<Farm>(`/farms/${farm.id}`));
+  const onTap = (pt: LatLng) => {
+    if (step === 'tap') setDraft((d) => [...d, pt]);
+    if (step === 'place' && !busy) {
+      void run(async () => {
+        await api.post(`${base}/landmarks`, { kind: placeKind, label: t(placeKind), latitude: pt[0], longitude: pt[1] });
+        await reload();
+        setStep('view');
+      });
+    }
   };
+
+  const nameField = (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold text-farm-muted">{t('farmName')}</span>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('newFarm')} className="farm-input" />
+    </label>
+  );
+
+  const bigChoice = 'farm-card flex w-full items-center gap-4 p-4 text-left active:scale-[0.98] transition';
 
   return (
-    <PageReveal className="space-y-4">
-      <SectionHeader
-        title="Farm Mapping"
-        subtitle="Free Esri satellite + GPS walking + Manual corners + Land plan upload"
-      />
+    <div className="space-y-3">
+      {!hasBorder && step === 'choose' && (
+        <form onSubmit={search} className="relative">
+          <div className="flex gap-2">
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('findVillage')} className="farm-input" />
+            <button type="submit" aria-label={t('find')} className="farm-btn-primary px-4">
+              <Search className="h-5 w-5" />
+            </button>
+          </div>
+          {found.length > 0 && (
+            <ul className="farm-card absolute inset-x-0 top-full z-[500] mt-1 divide-y divide-farm-border">
+              {found.map((f, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    className="w-full p-3 text-left text-base"
+                    onClick={() => {
+                      setFollow(false);
+                      setFit([f.at]);
+                      setFound([]);
+                    }}
+                  >
+                    {f.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </form>
+      )}
 
-      {/* Village Search (Free OSM Nominatim) */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
-          <input
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void handleSearch()}
-            placeholder="Search village (e.g. Gondal, Anand)"
-            className="farm-input pl-9"
-          />
-        </div>
-        <button type="button" onClick={() => void handleSearch()} className="farm-btn-secondary px-3">
-          Find
-        </button>
-        <button type="button" onClick={useMyLocation} aria-label="My GPS" className="farm-btn-secondary px-3">
-          <MapPin className="h-4 w-4 text-farm-primary" />
-        </button>
-      </div>
-
-      {/* Interactive Satellite Map */}
       <FarmMap
-        center={center}
-        boundary={boundary}
-        plots={farm?.plots || []}
-        landmarks={farm?.landmarks || []}
-        mode={mode}
-        walkTrack={walkTrack}
+        center={farm ? [farm.latitude, farm.longitude] : fix ? [fix.lat, fix.lng] : GUJARAT}
+        fit={fit}
+        boundary={border}
+        plots={plots}
+        places={farm?.landmarks}
+        draft={step === 'tap' || step === 'check' ? draft : undefined}
+        track={step === 'walk' ? track : undefined}
+        me={fix}
+        follow={follow}
         overlayUrl={farm?.land_plan_photo_url ? getAssetUrl(farm.land_plan_photo_url) : null}
-        onAddPoint={(pt) => setBoundary((b) => [...b, pt])}
-        onMapClickForLandmark={(pt) => void handleAddLandmarkAt(pt)}
-        heightClass="h-72"
+        onTap={onTap}
+        onDraftMove={step === 'tap' || step === 'check' ? (i, pt) => setDraft((d) => d.map((p, j) => (j === i ? pt : p))) : undefined}
+        onLocate={() => setFollow(true)}
+        onUserPan={() => setFollow(false)}
+        className={step === 'view' || step === 'check' ? 'h-[42vh]' : 'h-[52vh]'}
       />
 
-      {/* Mapping Mode Controls */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setMode(mode === 'draw_boundary' ? 'view' : 'draw_boundary')}
-          className={mode === 'draw_boundary' ? 'farm-btn-primary text-xs' : 'farm-btn-secondary text-xs'}
-        >
-          {mode === 'draw_boundary' ? 'Finish Tapping' : 'Draw Boundary'}
-        </button>
-        <button
-          type="button"
-          onClick={toggleWalk}
-          className={walking ? 'farm-btn-accent text-xs' : 'farm-btn-secondary text-xs'}
-        >
-          {walking ? <Square className="h-4 w-4" /> : <Footprints className="h-4 w-4" />}
-          {walking ? `Stop Walk (${walkTrack.length})` : 'GPS Walk (Strava)'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setBoundary((b) => b.slice(0, -1))}
-          className="farm-btn-secondary text-xs"
-        >
-          <Undo2 className="h-4 w-4" /> Undo Corner
-        </button>
-        <label className="farm-btn-secondary text-xs cursor-pointer">
-          <Upload className="h-4 w-4" /> Upload Land Plan
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => e.target.files?.[0] && void handleLandPlanUpload(e.target.files[0])}
-          />
-        </label>
-      </div>
+      {gpsProblem && (follow || step === 'walk') && (
+        <div className="rounded-xl bg-amber-100 px-4 py-3 text-base text-amber-900">
+          {t(gpsProblem === 'blocked' ? 'gpsBlocked' : 'gpsSearching')}
+        </div>
+      )}
+      {msg && <div role="status" className="rounded-xl bg-green-100 px-4 py-3 text-base font-semibold text-farm-primary-dark">{msg}</div>}
 
-      {msg && (
-        <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-xs font-medium text-farm-primary-dark">
-          {msg}
+      {step === 'choose' && (
+        <div className="space-y-2.5">
+          <h2 className="text-lg font-bold">{t(target === 'farm' ? 'howToMark' : 'howToMarkPlot')}</h2>
+          <button type="button" className={bigChoice} onClick={() => { setFollow(true); setStep('walk'); }}>
+            <Footprints className="h-10 w-10 shrink-0 text-orange-600" />
+            <span>
+              <span className="block text-lg font-bold">{t('walkIt')}</span>
+              <span className="text-base text-farm-muted">{t('walkHint')}</span>
+            </span>
+          </button>
+          <button type="button" className={bigChoice} onClick={() => { setFollow(false); setStep('tap'); }}>
+            <Hand className="h-10 w-10 shrink-0 text-farm-primary" />
+            <span>
+              <span className="block text-lg font-bold">{t('tapIt')}</span>
+              <span className="text-base text-farm-muted">{t('tapHint')}</span>
+            </span>
+          </button>
+          {hasBorder && (
+            <button type="button" onClick={stop} className="w-full py-2 text-base font-semibold text-farm-muted">{t('cancel')}</button>
+          )}
         </div>
       )}
 
-      {/* Farm Details & Save */}
-      <div className="farm-card space-y-3 p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold">Farm Details & Water Profile</h3>
-          {farm && <span className="text-xs font-bold text-farm-primary">{formatArea(farm.area_ha)}</span>}
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <input value={farmName} onChange={(e) => setFarmName(e.target.value)} placeholder="Farm Name" className="farm-input" />
-          <input value={village} onChange={(e) => setVillage(e.target.value)} placeholder="Village" className="farm-input" />
-          <select value={soilType} onChange={(e) => setSoilType(e.target.value)} className="farm-input text-sm">
-            <option value="black_cotton">Black Cotton Soil</option>
-            <option value="loamy">Loamy Soil</option>
-            <option value="clay_loam">Clay Loam</option>
-            <option value="sandy_loam">Sandy Loam</option>
-            <option value="alluvial">Alluvial Soil</option>
-            <option value="red_soil">Red Soil</option>
-          </select>
-          <select value={waterSource} onChange={(e) => setWaterSource(e.target.value)} className="farm-input text-sm">
-            <option value="borewell">Borewell</option>
-            <option value="open_well">Open Well</option>
-            <option value="canal">Canal</option>
-            <option value="farm_pond">Farm Pond</option>
-            <option value="rainfed">Rainfed only</option>
-          </select>
-          <select value={waterAvail} onChange={(e) => setWaterAvail(e.target.value)} className="farm-input text-sm col-span-2">
-            <option value="low">Water Availability: Low</option>
-            <option value="medium">Water Availability: Medium</option>
-            <option value="high">Water Availability: High</option>
-          </select>
-        </div>
-        <button type="button" onClick={() => void saveFarm()} disabled={busy} className="farm-btn-primary w-full">
-          {busy ? 'Saving...' : 'Save Farm & Boundary'}
-        </button>
-      </div>
-
-      {/* Landmarks: Wells, Tanks, Sheds */}
-      {farm && (
+      {step === 'tap' && (
         <div className="farm-card space-y-3 p-4">
-          <h3 className="text-sm font-bold">Wells, Tanks & Sheds</h3>
+          <p className="text-base">{t(crossing ? 'crossing' : draft.length < 3 ? 'tapCorners' : 'dragHint')}</p>
+          <div className="flex justify-between text-base font-bold">
+            <span>{t('corners')}: {draft.length}</span>
+            <span>{formatArea(areaHa(draft))}</span>
+          </div>
           <div className="flex gap-2">
-            <select value={lmKind} onChange={(e) => setLmKind(e.target.value as Landmark['kind'])} className="farm-input w-32 text-xs">
-              <option value="well">Well</option>
-              <option value="borewell">Borewell</option>
-              <option value="tank">Tank</option>
-              <option value="shed">Shed</option>
-              <option value="pump">Pump</option>
-              <option value="gate">Gate</option>
-            </select>
-            <input value={lmLabel} onChange={(e) => setLmLabel(e.target.value)} placeholder="Label" className="farm-input flex-1 text-xs" />
-            <button
-              type="button"
-              onClick={() => setMode(mode === 'landmark' ? 'view' : 'landmark')}
-              className={mode === 'landmark' ? 'farm-btn-accent px-3 text-xs' : 'farm-btn-secondary px-3 text-xs'}
-            >
-              {mode === 'landmark' ? 'Cancel' : 'Tap Map'}
+            <button type="button" onClick={() => (draft.length ? setDraft(draft.slice(0, -1)) : setStep('choose'))} className="farm-btn-secondary flex-1">
+              <Undo2 className="h-5 w-5" /> {t(draft.length ? 'undo' : 'back')}
+            </button>
+            <button type="button" disabled={draft.length < 3 || crossing} onClick={() => setStep('check')} className="farm-btn-primary flex-1">
+              {t('next')}
             </button>
           </div>
-          <div className="space-y-1.5">
-            {farm.landmarks.map((lm) => (
-              <div key={lm.id} className="flex items-center justify-between rounded-xl bg-farm-bg px-3 py-2 text-xs">
-                <div>
-                  <span className="font-bold">{lm.label}</span>{' '}
-                  <span className="uppercase text-[10px] text-farm-muted">({lm.kind})</span>
-                </div>
-                <button type="button" onClick={() => void handleDeleteLandmark(lm.id)} className="text-red-500 p-1">
-                  <Trash2 className="h-3.5 w-3.5" />
+        </div>
+      )}
+
+      {step === 'walk' && (
+        <WalkPanel
+          id={`${farm?.id ?? 'new'}_${typeof target === 'string' ? target : target.id}`}
+          fix={fix}
+          onTrack={setTrack}
+          onBack={() => { setTrack([]); setStep('choose'); }}
+          onFinish={(corners) => { setDraft(corners); setFit(corners); setFollow(false); setStep('check'); }}
+        />
+      )}
+
+      {step === 'check' && (
+        <div className="farm-card space-y-3 p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold">{t('checkBorder')}</h2>
+            <span className="text-lg font-extrabold text-farm-primary">{formatArea(areaHa(draft))}</span>
+          </div>
+          <p className="text-base text-farm-muted">{t('dragHint')}</p>
+          {target === 'farm' ? nameField : (
+            <div className="space-y-3">
+              <label className="block">
+                <span className="mb-1 block text-sm font-semibold text-farm-muted">{t('plotName')}</span>
+                <input value={plotForm.name} onChange={(e) => setPlotForm({ ...plotForm, name: e.target.value })} className="farm-input" />
+              </label>
+              <Select name={t('method')} value={plotForm.farming_method} options={METHODS} onChange={(farming_method) => setPlotForm({ ...plotForm, farming_method })} />
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setDraft([]); setTrack([]); setStep('choose'); }} className="farm-btn-secondary flex-1">{t('redo')}</button>
+            <button type="button" disabled={busy} onClick={() => void (target === 'farm' ? saveFarm() : savePlot())} className="farm-btn-primary flex-1">
+              {t(busy ? 'saving' : target === 'farm' ? 'saveFarm' : 'savePlot')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 'place' && (
+        <div className="farm-card space-y-3 p-4">
+          <div className="grid grid-cols-3 gap-2">
+            {PLACES.map((k) => (
+              <button key={k} type="button" onClick={() => setPlaceKind(k)} className={`${k === placeKind ? 'farm-btn-primary' : 'farm-btn-secondary'} px-2`}>
+                {t(k)}
+              </button>
+            ))}
+          </div>
+          <p className="text-base font-semibold">{t('placeHint')}</p>
+          <button type="button" onClick={stop} className="w-full py-2 text-base font-semibold text-farm-muted">{t('cancel')}</button>
+        </div>
+      )}
+
+      {step === 'view' && farm && (
+        <>
+          {!guidedNext && <div className="flex items-center justify-between px-1">
+            <div>
+              <h1 className="text-xl font-extrabold">{farm.name}</h1>
+              <p className="text-base text-farm-muted">{[farm.village, farm.district].filter(Boolean).join(', ')}</p>
+            </div>
+            <span className="text-lg font-extrabold text-farm-primary">{formatArea(farm.area_ha)}</span>
+          </div>}
+
+          <section className="farm-card space-y-2 p-4">
+            <h2 className="text-lg font-bold">{t('plots')}</h2>
+            {farm.plots.length === 0 && <p className="text-base text-farm-muted">{t('noPlots')}</p>}
+            {farm.plots.map((p) => (
+              <div key={p.id} className="flex items-center gap-1 rounded-xl bg-farm-bg py-1 pl-3 pr-1">
+                <button type="button" className="min-w-0 flex-1 py-1 text-left" onClick={() => p.boundary_geojson.length && setFit([...p.boundary_geojson])}>
+                  <div className="truncate text-base font-bold">{p.name}</div>
+                  <div className="text-sm text-farm-muted">{formatArea(p.area_ha)}</div>
+                </button>
+                <button type="button" onClick={() => start(p)} className="p-3 text-base font-semibold text-farm-primary">{t('edit')}</button>
+                <button type="button" onClick={() => remove(`plots/${p.id}`)} aria-label={`${t('remove')} ${p.name}`} className="p-3 text-red-600">
+                  <Trash2 className="h-5 w-5" />
                 </button>
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* Split Plots & Farming Method */}
-      {farm && (
-        <div className="farm-card space-y-3 p-4">
-          <h3 className="text-sm font-bold">Plots & Farming Method</h3>
-          <div className="flex gap-2">
-            <input value={plotName} onChange={(e) => setPlotName(e.target.value)} placeholder="Plot name (e.g. Plot C)" className="farm-input flex-1 text-xs" />
-            <select value={plotMethod} onChange={(e) => setPlotMethod(e.target.value)} className="farm-input w-32 text-xs">
-              <option value="drip">Drip</option>
-              <option value="organic">Organic</option>
-              <option value="natural">Natural</option>
-              <option value="sprinkler">Sprinkler</option>
-              <option value="flood">Flood</option>
-              <option value="polyhouse">Polyhouse</option>
-            </select>
-            <button type="button" onClick={() => void handleAddPlot()} className="farm-btn-primary px-3">
-              <Plus className="h-4 w-4" />
+            <button type="button" onClick={() => start('newPlot')} className="farm-btn-primary w-full">
+              <Grid2x2Plus className="h-5 w-5" /> {t('addPlot')}
             </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {farm.plots.map((p) => (
-              <div key={p.id} className="rounded-xl border border-farm-border bg-farm-bg p-2.5">
-                <div className="text-xs font-bold">{p.name}</div>
-                <div className="text-[11px] text-farm-muted">
-                  {formatArea(p.area_ha)} · <span className="capitalize font-semibold text-farm-primary">{p.farming_method}</span>
+          </section>
+
+          {guidedNext ?? <>
+          <button type="button" onClick={() => { setMsg(''); setStep('place'); }} className="farm-btn-secondary w-full">
+            <MapPinPlus className="h-5 w-5" /> {t('addPlace')}
+          </button>
+          <button type="button" onClick={() => start('farm')} className="farm-btn-secondary w-full">
+            <PencilRuler className="h-5 w-5" /> {t('changeBorder')}
+          </button>
+
+          <details className="farm-card group p-4">
+            <summary className="flex items-center justify-between text-base font-bold">
+              {t('farmDetails')} <ChevronDown className="h-5 w-5 transition group-open:rotate-180" />
+            </summary>
+            <div className="mt-3 space-y-3">
+              {nameField}
+              <FarmFields form={form} onChange={setForm} />
+              <button type="button" disabled={busy} onClick={() => void saveFarm()} className="farm-btn-primary w-full">{t('save')}</button>
+              {farm.landmarks.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-semibold text-farm-muted">{t('places')}</h3>
+                  {farm.landmarks.map((lm) => (
+                    <div key={lm.id} className="flex items-center justify-between text-base">
+                      {lm.label}
+                      <button type="button" onClick={() => remove(`landmarks/${lm.id}`)} aria-label={`${t('remove')} ${lm.label}`} className="p-3 text-red-600">
+                        <Trash2 className="h-5 w-5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              )}
+              <Link to="/soil" className="farm-btn-secondary w-full">{t('addSoilTest')}</Link>
+              <label className="farm-btn-secondary w-full">
+                {t('uploadPlan')}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    void run(async () => onSaved(await api.post<Farm>(`${base}/land-plan`, fd)));
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => window.confirm(t('deleteFarmSure')) && void run(async () => { await api.del(base); onDeleted(); })}
+                className="w-full py-3 text-base font-semibold text-red-700"
+              >
+                {t('deleteFarm')}
+              </button>
+            </div>
+          </details>
+          </>}
+        </>
       )}
-    </PageReveal>
+    </div>
   );
 }

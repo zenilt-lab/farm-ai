@@ -9,7 +9,7 @@ HA_TO_ACRE = 2.47105
 HA_TO_BIGHA_GUJARAT = 6.1776  # Standard Gujarat vigha (~1618.7 m2 per vigha)
 
 
-def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lon2 - lon1)
@@ -38,7 +38,7 @@ def calculate_polygon_metrics(points: list[list[float]]) -> dict[str, float]:
     for i in range(n):
         lat1, lon1 = cleaned[i]
         lat2, lon2 = cleaned[(i + 1) % n]
-        perimeter_m += _haversine_m(lat1, lon1, lat2, lon2)
+        perimeter_m += haversine_m(lat1, lon1, lat2, lon2)
 
     # Local equirectangular projection around centroid (accurate to <0.1% for farms < 100 km2)
     mean_lat = sum(p[0] for p in cleaned) / n

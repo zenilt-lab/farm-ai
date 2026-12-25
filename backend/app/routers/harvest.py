@@ -31,7 +31,7 @@ def harvest_estimate(
 ):
     farm = _owned_farm(db, farm_id, current_user.id)
     eff_area = area_ha or (farm.area_ha if farm.area_ha > 0 else 1.0)
-    return estimate_harvest_and_mandis(db, crop_id=crop_id, area_ha=eff_area)
+    return estimate_harvest_and_mandis(db, crop_id=crop_id, area_ha=eff_area, farm=farm)
 
 
 @router.get("/plot-health")

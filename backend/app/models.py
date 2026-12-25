@@ -49,6 +49,9 @@ class Farm(Base):
     soil_type = Column(String(64), default="loamy", nullable=False)
     water_source = Column(String(64), default="borewell", nullable=False)
     water_availability = Column(String(32), default="medium", nullable=False)  # low | medium | high
+    ownership = Column(String(16), nullable=True)  # own | rented | empty until the farmer answers
+    rent_inr = Column(Float, nullable=True)  # rent for the whole farm for one season
+    setup_step = Column(Integer, nullable=True)  # last finished step of the guided start
     elevation_m = Column(Float, nullable=True)
     land_plan_photo_url = Column(String(255), nullable=True)
     env_snapshot = Column(JSON, default=dict, nullable=False)  # cached weather/soil/source/timestamp

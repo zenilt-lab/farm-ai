@@ -48,14 +48,14 @@
       "day_offset": -10,
       "category": "land_preparation",
       "title": {
-        "en": "Plough, harrow & mix FYM",
-        "gu": "ખેડ, રાપ અને છાણિયું ખાતર ભેળવવું",
-        "hi": "जुताई और गोबर खाद मिलाना"
+        "en": "Plough the field and mix compost",
+        "gu": "ખેતર ખેડો અને છાણિયું ખાતર ભેળવો",
+        "hi": "खेत जोतें और गोबर की खाद मिलाएं"
       },
       "description": {
-        "en": "Keep soil loose for easy pegging and pod formation.",
-        "gu": "સૂયા સરળતાથી જમીનમાં ઉતરે તે માટે જમીન ભરભરી બનાવો.",
-        "hi": "सुइयां आसानी से जमीन में जाने हेतु मिट्टी भुरभुरी बनाएं।"
+        "en": "Keep the soil loose, so the pods can grow easily.",
+        "gu": "જમીન પોચી રાખો, જેથી ડોડવા સહેલાઈથી બેસે.",
+        "hi": "मिट्टी भुरभुरी रखें ताकि फलियां आसानी से बनें।"
       },
       "quantity_rule": {
         "type": "fym",
@@ -70,14 +70,14 @@
       "day_offset": -1,
       "category": "seed_quantity",
       "title": {
-        "en": "Bio-treat groundnut kernels",
-        "gu": "મગફળીના દાણાને જૈવિક પટ આપવો",
-        "hi": "मूंगफली बीजों का जैविक उपचार"
+        "en": "Prepare the seed",
+        "gu": "બિયારણ તૈયાર કરો",
+        "hi": "बीज तैयार करें"
       },
       "description": {
-        "en": "Treat with Trichoderma viride (4 g/kg) then Rhizobium culture (5 g/kg) in shade.",
-        "gu": "છાંયડામાં ટ્રાયકોડર્મા (4 ગ્રામ/કિલો) અને રાઇઝોબિયમ કલ્ચરનો પટ આપો.",
-        "hi": "छाया में ट्राइकोडर्मा व राइजोबियम से बीज उपचार करें।"
+        "en": "In the shade, mix with Trichoderma (4 g for each kg), then Rhizobium (5 g for each kg).",
+        "gu": "છાંયડામાં ટ્રાયકોડર્મા (કિલોએ 4 ગ્રામ), પછી રાઇઝોબિયમ (કિલોએ 5 ગ્રામ) ભેળવો.",
+        "hi": "छाया में ट्राइकोडर्मा (हर किलो में 4 ग्राम), फिर राइज़ोबियम (हर किलो में 5 ग्राम) मिलाएं।"
       },
       "quantity_rule": {
         "type": "seed",
@@ -92,14 +92,14 @@
       "day_offset": 0,
       "category": "fertilizer",
       "title": {
-        "en": "Full basal fertilizer + Sulphur source",
-        "gu": "પાયાનું ખાતર અને સલ્ફર (જિપ્સમ) આપવું",
-        "hi": "आधार खाद व जिप्सम डालें"
+        "en": "Put fertilizer before sowing",
+        "gu": "વાવણી પહેલાં ખાતર આપો",
+        "hi": "बुवाई से पहले खाद डालें"
       },
       "description": {
-        "en": "Groundnut fixes nitrogen; apply full basal dose based on your Soil Health Card.",
-        "gu": "મગફળી નાઇટ્રોજન સ્થિર કરે છે; સોઇલ કાર્ડ મુજબ પાયાનું ખાતર આપો.",
-        "hi": "मृदा कार्ड के अनुसार पूरा आधार खाद बुवाई से पहले दें।"
+        "en": "Give all of it now. Groundnut makes its own nitrogen later.",
+        "gu": "બધું ખાતર અત્યારે જ આપો. મગફળી પછી પોતે નાઇટ્રોજન બનાવે છે.",
+        "hi": "पूरी खाद अभी दें। मूंगफली बाद में खुद नाइट्रोजन बनाती है।"
       },
       "quantity_rule": {
         "type": "fertilizer_basal",
@@ -114,14 +114,14 @@
       "day_offset": 0,
       "category": "sowing",
       "title": {
-        "en": "Sow at 30 x 10 cm (Bunch) or 45 x 10 cm (Semi-spreading)",
-        "gu": "30 x 10 સે.મી. અંતરે વાવણી",
-        "hi": "30 x 10 सेमी दूरी पर बुवाई"
+        "en": "Sow the groundnut",
+        "gu": "મગફળી વાવો",
+        "hi": "मूंगफली बोएं"
       },
       "description": {
-        "en": "Maintain 4-5 cm depth in moist seedbed.",
-        "gu": "ભેજવાળી જમીનમાં 4-5 સે.મી. ઊંડે વાવણી કરો.",
-        "hi": "नमी वाली मिट्टी में 4-5 सेमी गहरा बोएं।"
+        "en": "Sow 4-5 cm deep in moist soil. Keep 30 cm between lines (45 cm for spreading types) and 10 cm between plants.",
+        "gu": "ભેજવાળી જમીનમાં 4-5 સે.મી. ઊંડે વાવો. બે ચાસ વચ્ચે 30 સે.મી. (વેલડી જાત માટે 45) અને બે છોડ વચ્ચે 10 સે.મી. રાખો.",
+        "hi": "नम मिट्टी में 4-5 सेमी गहरा बोएं। कतारों में 30 सेमी (फैलने वाली किस्म में 45) और पौधों में 10 सेमी दूरी रखें।"
       },
       "quantity_rule": {
         "type": "spacing",
@@ -134,14 +134,14 @@
       "day_offset": 25,
       "category": "watering",
       "title": {
-        "en": "Flowering stage irrigation (if no rain)",
-        "gu": "ફૂલ આવવાની અવસ્થાએ પિયત (વરસાદ ન હોય તો)",
-        "hi": "फूल आने पर सिंचाई (वर्षा न हो तो)"
+        "en": "Give water: flowers are coming",
+        "gu": "પાણી આપો: ફૂલ આવે છે",
+        "hi": "पानी दें: फूल आ रहे हैं"
       },
       "description": {
-        "en": "Ensure good soil moisture at early flowering; skip if rainfall exceeded 20 mm.",
-        "gu": "20 મીમી થી વધુ વરસાદ થયો હોય તો પિયત ટાળો.",
-        "hi": "20 मिमी से अधिक बारिश हो तो सिंचाई न करें।"
+        "en": "If more than 20 mm of rain has fallen, do not water.",
+        "gu": "20 મીમીથી વધુ વરસાદ થયો હોય તો પાણી ન આપો.",
+        "hi": "20 मिमी से ज़्यादा बारिश हुई हो तो पानी न दें।"
       },
       "quantity_rule": {
         "type": "water_mm",
@@ -155,14 +155,14 @@
       "day_offset": 38,
       "category": "spraying",
       "title": {
-        "en": "Organic Neem Oil spray (preventive tikka/thrips)",
-        "gu": "ટીક્કા/થ્રિપ્સ બચાવ માટે લીમડાના તેલનો છંટકાવ",
-        "hi": "टिक्का/थ्रिप्स बचाव हेतु नीम तेल छिड़काव"
+        "en": "Spray neem oil",
+        "gu": "લીમડાના તેલનો છંટકાવ કરો",
+        "hi": "नीम तेल का छिड़काव करें"
       },
       "description": {
-        "en": "Controls sucking pests early without harming beneficial bees.",
-        "gu": "મધમાખી અને મિત્ર કીટકોને નુકસાન વગર ચૂસિયા જીવાત નિયંત્રણ.",
-        "hi": "मित्र कीटों को नुकसान पहुंचाए बिना कीट नियंत्रण।"
+        "en": "It keeps insects away and does not harm bees.",
+        "gu": "તેનાથી જીવાત દૂર રહે છે અને મધમાખીને નુકસાન થતું નથી.",
+        "hi": "इससे कीड़े दूर रहते हैं और मधुमक्खियों को नुकसान नहीं होता।"
       },
       "quantity_rule": {
         "type": "spray_ml",
@@ -177,14 +177,14 @@
       "day_offset": 45,
       "category": "watering",
       "title": {
-        "en": "Pegging stage critical irrigation",
-        "gu": "સૂયા બેસવાની અવસ્થાએ મહત્વનું પિયત",
-        "hi": "सुई (पेगिंग) अवस्था की मुख्य सिंचाई"
+        "en": "Give water (most important)",
+        "gu": "પાણી આપો (સૌથી જરૂરી)",
+        "hi": "पानी दें (सबसे ज़रूरी)"
       },
       "description": {
-        "en": "Moist topsoil helps pegs penetrate easily to form pods.",
-        "gu": "સૂયા સરળતાથી જમીનમાં ઉતરી દાણા બને તે માટે ભેજ રાખો.",
-        "hi": "पेगिंग आसानी से हो इसके लिए ऊपरी मिट्टी में नमी रखें।"
+        "en": "Pods are starting to form. They need soft, moist soil.",
+        "gu": "ડોડવા બેસવાનું શરૂ થાય છે. જમીન પોચી અને ભેજવાળી જોઈએ.",
+        "hi": "फलियां बनना शुरू हो रही हैं। मिट्टी नरम और नम चाहिए।"
       },
       "quantity_rule": {
         "type": "water_mm",
@@ -198,14 +198,14 @@
       "day_offset": 75,
       "category": "watering",
       "title": {
-        "en": "Pod filling stage irrigation",
-        "gu": "દાણા ભરાવાની અવસ્થાએ પિયત",
-        "hi": "फली भराव अवस्था पर सिंचाई"
+        "en": "Give water: pods are filling",
+        "gu": "પાણી આપો: ડોડવા ભરાય છે",
+        "hi": "पानी दें: फलियां भर रही हैं"
       },
       "description": {
-        "en": "Ensures plump pods and higher oil percentage.",
-        "gu": "ભરેલા દાણા અને વધુ તેલની ટકાવારી માટે જરૂરી પિયત.",
-        "hi": "मोटे दाने व अधिक तेल प्रतिशत हेतु आवश्यक सिंचाई।"
+        "en": "It gives bigger nuts with more oil.",
+        "gu": "તેનાથી દાણા મોટા અને તેલ વધુ મળે છે.",
+        "hi": "इससे दाने मोटे और तेल ज़्यादा मिलता है।"
       },
       "quantity_rule": {
         "type": "water_mm",

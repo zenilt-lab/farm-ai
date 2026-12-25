@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -12,6 +11,7 @@ from app.models import Alert, Farm, LeafCheck, PlanTask, SeasonPlan, User
 from app.schemas import LeafCheckOut
 from app.security import get_current_user
 from app.services.ai_service import TRUSTED_LEAF_LABELS, diagnose_leaf
+from app.services.formatting import today_in_india
 from app.services.storage import save_photo
 
 router = APIRouter(tags=["Crop Health (Organic First)"])
@@ -101,14 +101,14 @@ def add_treatment_task(
     plan = (
         db.query(SeasonPlan)
         .filter(SeasonPlan.farm_id == check.farm_id, SeasonPlan.status == "active")
-        .order_by(SeasonPlan.created_at.desc())
+        .order_by((SeasonPlan.crop_id == check.crop_id).desc(), SeasonPlan.created_at.desc())
         .first()
     )
     if not plan:
         raise HTTPException(status_code=400, detail="Create an active Season Plan first to add a treatment task.")
 
     first_org = check.organic_options[0]
-    today = date.today()
+    today = today_in_india()
     task = PlanTask(
         plan_id=plan.id,
         due_date=today,

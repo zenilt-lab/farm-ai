@@ -1,5 +1,3 @@
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -8,6 +6,7 @@ from app.models import Farm, PlanTask, SeasonPlan, SoilTest, User
 from app.schemas import AssistantRequest
 from app.security import get_current_user
 from app.services.ai_service import answer_farm_question
+from app.services.formatting import today_in_india
 
 router = APIRouter(prefix="/assistant", tags=["Voice & Chat Assistant"])
 
@@ -48,7 +47,7 @@ async def ask_assistant(
                 "title": r.title,
                 "due_date": str(r.due_date),
                 "quantity_text": r.quantity_text,
-                "is_today": r.due_date <= date.today(),
+                "is_today": r.due_date <= today_in_india(),
             }
             for r in rows
         ]

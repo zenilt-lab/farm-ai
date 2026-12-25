@@ -1,6 +1,6 @@
 """Results must be real or say they are not, and one visitor must never see another's data."""
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,6 +10,7 @@ from app.database import SessionLocal
 from app.main import app
 from app.models import Farm
 from app.services import ai_service, storage
+from app.services.formatting import today_in_india
 
 API = "/api/v1"
 PHOTO = {"photo": ("leaf.jpg", b"photo-bytes", "image/jpeg")}
@@ -155,7 +156,7 @@ def test_sample_forecast_never_moves_tasks(client):
 
 
 def forecast(rain):
-    days = [str(date.today() + timedelta(days=i)) for i in range(5)]
+    days = [str(today_in_india() + timedelta(days=i)) for i in range(5)]
     return {
         "elevation": 135,
         "current": {"time": "x", "temperature_2m": 25.2, "relative_humidity_2m": 40, "precipitation": 0, "wind_speed_10m": 8},

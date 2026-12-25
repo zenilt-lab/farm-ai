@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import secrets
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Alert, Farm, Landmark, PlanTask, Plot, SeasonPlan, SoilTest, User
 from app.security import hash_password
+from app.services.formatting import today_in_india
 from app.services.geometry import calculate_polygon_metrics
 from app.services.market_service import seed_mandi_prices
 from app.services.rules_engine import generate_plan_tasks, load_crop
@@ -51,7 +52,7 @@ def create_demo_farmer(db: Session) -> User:
         [21.9630, 70.7994],
     ]
     metrics = calculate_polygon_metrics(boundary)
-    today = date.today()
+    today = today_in_india()
     env_sample = {
         "data_label": "SIMULATED",
         "source": "Demo snapshot (tap Refresh for live Open-Meteo weather)",
@@ -81,6 +82,7 @@ def create_demo_farmer(db: Session) -> User:
         soil_type="black_cotton",
         water_source="borewell",
         water_availability="medium",
+        ownership="own",
         elevation_m=134.0,
         env_snapshot=env_sample,
         env_updated_at=datetime.utcnow(),
@@ -175,16 +177,16 @@ def create_demo_farmer(db: Session) -> User:
                 kind="weather",
                 severity="info",
                 title="Light Rain Forecast in 2 Days",
-                message="Approx 12 mm rain is expected in Gondal in 2 days. Tap 'Auto Weather Pivot' in Season Plan before spraying.",
+                message="Light rain is possible in Gondal in 2 days. The app will tell you if a job should wait.",
                 whatsapp_preview="🌦️ FARM AI Weather Update\n~12 mm rain forecast in 2 days near Patel Krishi Wadi. Check your Season Plan before spraying.",
             ),
             Alert(
                 farm_id=farm.id,
                 kind="task",
                 severity="warning",
-                title="Today: Critical CRI Irrigation (Day 21)",
-                message="Your Wheat plot enters the Crown Root Initiation stage today. Timely light watering boosts grain yield.",
-                whatsapp_preview="🌾 FARM AI Today's Task\n1st Critical Irrigation (CRI) for Wheat — Plot A. Mark done with a photo in the app!",
+                title="Today: Give water to your wheat",
+                message="Your wheat is growing new roots. Water it today for a better harvest.",
+                whatsapp_preview="🌾 FARM AI Today's Task\nGive water to the wheat in Plot A. Take a photo when it is done.",
             ),
         ]
     )

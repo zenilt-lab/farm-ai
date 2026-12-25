@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { api } from '../api';
-import { DataBadge } from '../components/ui';
+import { Badge } from '../components/ui';
 
 export function SharedTasksPage() {
   const { token } = useParams<{ token: string }>();
@@ -36,7 +36,7 @@ export function SharedTasksPage() {
         <div className="rounded-3xl bg-farm-primary p-5 text-white shadow-float">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-green-100">Read-Only Shared Checklist</span>
-            <DataBadge kind="verified" label="FARM AI" />
+            <Badge tone="good">FARM AI</Badge>
           </div>
           <h1 className="mt-1 text-2xl font-extrabold">{data.farm_name}</h1>
           <p className="text-xs text-green-100">

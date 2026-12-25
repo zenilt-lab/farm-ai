@@ -3,7 +3,10 @@ import type { User } from './types';
 const DEFAULT_API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
 
 export function getApiBase(): string {
-  return localStorage.getItem('farmai_api_base') || DEFAULT_API;
+  const saved = localStorage.getItem('farmai_api_base');
+  // The phone app blocks http:// addresses, so an old one saved there can never work
+  if (!saved || (window.location.protocol === 'https:' && saved.startsWith('http:'))) return DEFAULT_API;
+  return saved;
 }
 
 export function getAssetUrl(path: string | null | undefined): string {
@@ -59,7 +62,40 @@ export class ApiError extends Error {
   }
 }
 
+const AWAKE_MS = 10 * 60 * 1000; // the free server sleeps after 15 minutes without use
+const WAKE_LIMIT_MS = 120 * 1000;
+const POLL_MS = 3000;
+/** Fired on window with detail true while the server is starting, false when it is ready */
+export const WAKING_EVENT = 'farmai-waking';
+let lastAnswer = 0;
+let waking: Promise<void> | null = null;
+
+/** Waits until the server runs. While starting it sends error pages, which a phone reports as "Failed to fetch". */
+async function wakeServer(): Promise<void> {
+  const health = `${getApiBase().replace(/\/api\/v1\/?$/, '')}/health`;
+  const giveUp = Date.now() + WAKE_LIMIT_MS;
+  const notice = setTimeout(() => window.dispatchEvent(new CustomEvent(WAKING_EVENT, { detail: true })), 2500);
+  try {
+    while (Date.now() < giveUp) {
+      try {
+        if ((await fetch(health, { cache: 'no-store' })).ok) return;
+      } catch {
+        // Unreadable answer or no signal? This request fails only without signal, and then there is no point in waiting.
+        await fetch(health, { mode: 'no-cors', cache: 'no-store' });
+      }
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    }
+  } finally {
+    clearTimeout(notice);
+    window.dispatchEvent(new CustomEvent(WAKING_EVENT, { detail: false }));
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (Date.now() - lastAnswer > AWAKE_MS) {
+    waking ??= wakeServer().finally(() => (waking = null));
+    await waking;
+  }
   const token = getToken();
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string> | undefined),
@@ -74,6 +110,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers,
   });
 
+  lastAnswer = Date.now();
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
@@ -122,6 +159,10 @@ export function cacheLoad<T>(key: string): T | null {
   } catch {
     return null;
   }
+}
+
+export function cacheRemove(key: string) {
+  localStorage.removeItem(`${CACHE_PREFIX}${key}`);
 }
 
 /** Capacitor-friendly native share with Web Share / Clipboard fallback */

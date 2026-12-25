@@ -48,14 +48,14 @@
       "day_offset": -25,
       "category": "nursery",
       "title": {
-        "en": "Sow hybrid seeds in nursery pro-trays",
-        "gu": "નર્સરી પ્રો-ટ્રેમાં ટામેટાના બીજ વાવવા",
-        "hi": "नर्सरी प्रो-ट्रे में बीज बुवाई"
+        "en": "Sow seeds in the nursery",
+        "gu": "ધરુવાડિયામાં બી વાવો",
+        "hi": "नर्सरी में बीज बोएं"
       },
       "description": {
-        "en": "Use sterilized cocopeat + Trichoderma in net-covered nursery for 25 days.",
-        "gu": "કોકોપીટ અને ટ્રાયકોડર્મા સાથે નેટ નીચે 25 દિવસ ધરુ ઉછેરો.",
-        "hi": "कोकोपीट व ट्राइकोडर्मा के साथ नेट के नीचे 25 दिन पौध तैयार करें।"
+        "en": "Use trays with cocopeat and Trichoderma, under a net. The plants stay here for 25 days.",
+        "gu": "જાળી નીચે કોકોપીટ અને ટ્રાયકોડર્માવાળી ટ્રે વાપરો. છોડ અહીં 25 દિવસ રહેશે.",
+        "hi": "जाली के नीचे कोकोपीट और ट्राइकोडर्मा वाली ट्रे लें। पौधे यहां 25 दिन रहेंगे।"
       },
       "quantity_rule": {
         "type": "seed",
@@ -70,14 +70,14 @@
       "day_offset": -10,
       "category": "land_preparation",
       "title": {
-        "en": "Raised beds + FYM + Drip lateral setup",
-        "gu": "ગાદી ક્યારા, છાણિયું ખાતર અને ડ્રિપ ગોઠવવી",
-        "hi": "उठी हुई क्यारियां, खाद व ड्रिप लगाना"
+        "en": "Make raised beds and mix compost",
+        "gu": "ગાદી ક્યારા બનાવો અને છાણિયું ખાતર ભેળવો",
+        "hi": "उठी हुई क्यारियां बनाएं और गोबर की खाद मिलाएं"
       },
       "description": {
-        "en": "Prepare 1 m wide raised beds and apply basal compost for healthy drainage.",
-        "gu": "પાણીના નિકાલ માટે 1 મીટર પહોળા ગાદી ક્યારા બનાવો.",
-        "hi": "जल निकासी के लिए 1 मीटर चौड़ी उठी हुई क्यारियां बनाएं।"
+        "en": "Make the beds 1 m wide. Lay the drip pipes if you have them.",
+        "gu": "ક્યારા 1 મીટર પહોળા બનાવો. ટપકની પાઇપ હોય તો પાથરો.",
+        "hi": "क्यारियां 1 मीटर चौड़ी बनाएं। ड्रिप पाइप हों तो बिछाएं।"
       },
       "quantity_rule": {
         "type": "fym",
@@ -92,14 +92,14 @@
       "day_offset": 0,
       "category": "fertilizer",
       "title": {
-        "en": "Basal fertilizer before transplanting",
-        "gu": "રોપણી પહેલાં પાયાનું ખાતર",
-        "hi": "रोपाई से पहले आधार खाद"
+        "en": "Put fertilizer before planting",
+        "gu": "રોપણી પહેલાં ખાતર આપો",
+        "hi": "रोपाई से पहले खाद डालें"
       },
       "description": {
-        "en": "Apply 30% N, 100% P and 50% K adjusted to Soil Health Card.",
-        "gu": "સોઇલ કાર્ડ મુજબ 30% N, 100% P અને 50% K આપો.",
-        "hi": "मृदा कार्ड अनुसार 30% N, 100% P व 50% K दें।"
+        "en": "Spread it evenly and mix it into the soil.",
+        "gu": "સરખું ફેલાવો અને જમીનમાં ભેળવો.",
+        "hi": "समान रूप से फैलाएं और मिट्टी में मिलाएं।"
       },
       "quantity_rule": {
         "type": "fertilizer_basal",
@@ -114,14 +114,14 @@
       "day_offset": 0,
       "category": "sowing",
       "title": {
-        "en": "Transplant 25-day seedlings in evening",
-        "gu": "25 દિવસના ધરુની સાંજે રોપણી કરવી",
-        "hi": "25 दिन की पौध की शाम को रोपाई"
+        "en": "Plant the seedlings in the field",
+        "gu": "ખેતરમાં રોપા રોપો",
+        "hi": "खेत में पौधे लगाएं"
       },
       "description": {
-        "en": "Transplant at 60 x 45 cm spacing after 4 PM to minimize transplant shock.",
-        "gu": "સાંજે 4 વાગ્યા પછી 60 x 45 સે.મી. અંતરે રોપણી કરો.",
-        "hi": "शाम 4 बजे के बाद 60 x 45 सेमी दूरी पर रोपाई करें।"
+        "en": "Plant after 4 pm. Keep 60 cm between lines and 45 cm between plants.",
+        "gu": "સાંજે 4 વાગ્યા પછી રોપો. બે હાર વચ્ચે 60 સે.મી. અને બે છોડ વચ્ચે 45 સે.મી. રાખો.",
+        "hi": "शाम 4 बजे के बाद लगाएं। कतारों में 60 सेमी और पौधों में 45 सेमी दूरी रखें।"
       },
       "quantity_rule": {
         "type": "spacing",
@@ -134,14 +134,14 @@
       "day_offset": 14,
       "category": "spraying",
       "title": {
-        "en": "Yellow sticky traps + Neem Oil preventive spray",
-        "gu": "પીળા ચીકણા પિંજરા અને લીમડાના તેલનો છંટકાવ",
-        "hi": "पीले स्टिकी ट्रैप व नीम तेल छिड़काव"
+        "en": "Put yellow sticky traps and spray neem oil",
+        "gu": "પીળા ચીકણા ટ્રેપ મૂકો અને લીમડાનું તેલ છાંટો",
+        "hi": "पीले चिपचिपे ट्रैप लगाएं और नीम तेल छिड़कें"
       },
       "description": {
-        "en": "Prevents whitefly (leaf curl virus vector) organically.",
-        "gu": "સફેદમાખી અને પાન વળવાના રોગ સામે ઓર્ગેનિક રક્ષણ.",
-        "hi": "सफेद मक्खी (पत्ता मरोड़ रोग वाहक) से जैविक बचाव।"
+        "en": "Put 20 yellow traps per hectare (3-4 per bigha). They catch whitefly, which spreads leaf curl.",
+        "gu": "હેક્ટરે 20 પીળા ટ્રેપ (વીઘે 3-4) મૂકો. તે સફેદ માખી પકડે છે, જે પાન વળવાનો રોગ ફેલાવે છે.",
+        "hi": "प्रति हेक्टेयर 20 पीले ट्रैप (3-4 प्रति बीघा) लगाएं। ये सफेद मक्खी पकड़ते हैं, जो पत्ती मोड़ रोग फैलाती है।"
       },
       "quantity_rule": {
         "type": "spray_ml",
@@ -156,14 +156,14 @@
       "day_offset": 25,
       "category": "fertilizer",
       "title": {
-        "en": "1st Nitrogen Top Dressing + Staking",
-        "gu": "પહેલો નાઇટ્રોજન હપ્તો અને ટેકા બાંધવા",
-        "hi": "पहली यूरिया खुराक व सहारा देना"
+        "en": "Give urea and tie plants to sticks",
+        "gu": "યુરિયા આપો અને છોડને ટેકો બાંધો",
+        "hi": "यूरिया दें और पौधों को सहारा बांधें"
       },
       "description": {
-        "en": "Apply 35% N and tie plants to bamboo/wire stakes.",
-        "gu": "35% નાઇટ્રોજન આપીને છોડને વાંસ/તારનો ટેકો આપો.",
-        "hi": "35% N डालकर पौधों को बांस का सहारा दें।"
+        "en": "Put urea near the roots. Tie each plant to a bamboo stick or wire.",
+        "gu": "યુરિયા મૂળ પાસે આપો. દરેક છોડ વાંસ કે તાર સાથે બાંધો.",
+        "hi": "यूरिया जड़ों के पास डालें। हर पौधे को बांस या तार से बांधें।"
       },
       "quantity_rule": {
         "type": "fertilizer_top_n",
@@ -176,14 +176,14 @@
       "day_offset": 45,
       "category": "fertilizer",
       "title": {
-        "en": "2nd Nitrogen Top Dressing (Fruit set)",
-        "gu": "બીજો નાઇટ્રોજન હપ્તો (ફળ બેસવાની અવસ્થા)",
-        "hi": "दूसरी नाइट्रोजन खुराक (फल बनना)"
+        "en": "Give urea: last time",
+        "gu": "યુરિયા આપો: છેલ્લી વાર",
+        "hi": "यूरिया दें: आखिरी बार"
       },
       "description": {
-        "en": "Apply final 35% N to sustain heavy fruit set.",
-        "gu": "ફળ સારા બને તે માટે બાકી 35% નાઇટ્રોજન આપો.",
-        "hi": "बेहतर फल बनने के लिए शेष 35% N दें।"
+        "en": "Fruits are forming and need food.",
+        "gu": "ફળ બેસે છે અને તેને પોષણ જોઈએ.",
+        "hi": "फल बन रहे हैं और उन्हें पोषण चाहिए।"
       },
       "quantity_rule": {
         "type": "fertilizer_top_n",
@@ -196,14 +196,14 @@
       "day_offset": 50,
       "category": "watering",
       "title": {
-        "en": "Uniform fruit-set irrigation",
-        "gu": "ફળ બેસવા માટે નિયમિત પિયત",
-        "hi": "फल विकास हेतु नियमित सिंचाई"
+        "en": "Give water: fruits are growing",
+        "gu": "પાણી આપો: ફળ મોટાં થાય છે",
+        "hi": "पानी दें: फल बढ़ रहे हैं"
       },
       "description": {
-        "en": "Avoid alternating wet/dry cycles to prevent fruit cracking & blossom-end rot.",
-        "gu": "ફળ ફાટતા અટકાવવા નિયમિત હળવું પાણી આપો.",
-        "hi": "फल फटने से बचाने हेतु समान नमी बनाए रखें।"
+        "en": "Water a little and regularly. Too dry and then too wet makes fruits crack.",
+        "gu": "થોડું થોડું નિયમિત પાણી આપો. સાવ સૂકું અને પછી વધુ પાણીથી ફળ ફાટે છે.",
+        "hi": "थोड़ा-थोड़ा नियमित पानी दें। बहुत सूखा और फिर ज़्यादा पानी से फल फटते हैं।"
       },
       "quantity_rule": {
         "type": "water_mm",

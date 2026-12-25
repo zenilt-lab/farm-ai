@@ -14,6 +14,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
+from app.services.formatting import indian_number, litres_text
+
 RULES_DIR = Path(__file__).resolve().parent.parent / "rules"
 
 # Fertilizer nutrient contents (standard Indian commercial bags)
@@ -21,6 +23,9 @@ UREA_N_PCT = 0.46  # 45 kg bag
 DAP_N_PCT = 0.18   # 50 kg bag
 DAP_P_PCT = 0.46
 MOP_K_PCT = 0.60   # 50 kg bag
+
+# Usual sowing months by season, with a few weeks either side
+SOWING_MONTHS = {"Kharif": (5, 6, 7, 8), "Rabi": (10, 11, 12), "Zaid": (2, 3, 4), "Summer": (1, 2, 3)}
 
 _CACHE: dict[str, Any] = {}
 
@@ -136,17 +141,23 @@ def evaluate_crop_fit(
     water_availability: str,
     soil_test: Optional[dict[str, Any]] = None,
     farming_method: str = "drip",
+    sowing_date: Optional[date] = None,
+    rent_inr: float = 0,
 ) -> dict[str, Any]:
     """Deterministically score crop suitability, profit range, water demand, and risk."""
     score = 50.0
     reasons: list[str] = []
+    # The same reasons as codes, so the app can show them in the farmer's language
+    fit_notes: list[dict[str, Any]] = []
 
     if soil_type in crop_rule["suitable_soil_types"]:
         score += 18
         reasons.append(f"Fits {soil_type.replace('_', ' ')} soil well")
+        fit_notes.append({"code": "soil_ok", "good": True})
     else:
         score -= 10
         reasons.append(f"Sub-optimal match for {soil_type.replace('_', ' ')} soil")
+        fit_notes.append({"code": "soil_bad", "good": False})
 
     ph_lo, ph_hi = crop_rule["optimal_ph"]
     if soil_test:
@@ -154,9 +165,11 @@ def evaluate_crop_fit(
         if ph_lo <= ph <= ph_hi:
             score += 14
             reasons.append(f"Soil pH {ph} is inside ideal range ({ph_lo}–{ph_hi})")
+            fit_notes.append({"code": "ph_ok", "good": True})
         else:
             score -= 10
             reasons.append(f"Soil pH {ph} is outside ideal range ({ph_lo}–{ph_hi})")
+            fit_notes.append({"code": "ph_bad", "good": False})
 
     # Water match & drip savings
     base_water_mm = crop_rule["water_need_mm"]
@@ -165,15 +178,28 @@ def evaluate_crop_fit(
     avail_mm = water_map.get(water_availability, 560)
     if eff_water_mm <= avail_mm:
         score += 16
-        reasons.append(f"Water need (~{eff_water_mm} mm) matches your {water_availability} water availability")
+        reasons.append(f"Your {water_availability} water supply is enough")
+        fit_notes.append({"code": "water_ok", "good": True})
     else:
         score -= 18
-        reasons.append(f"Needs ~{eff_water_mm} mm water, higher than typical {water_availability} supply")
+        reasons.append(f"Needs more water than a {water_availability} supply usually gives")
+        fit_notes.append({"code": "water_short", "good": False})
+
+    sowing_months = SOWING_MONTHS.get(crop_rule["season"].split()[0])
+    if farming_method == "polyhouse" and "Year-round" in crop_rule["season"]:
+        sowing_months = None
+    wrong_season = bool(sowing_date and sowing_months and sowing_date.month not in sowing_months)
+    if wrong_season:
+        score -= 30
+        reasons.insert(0, f"This is not the usual sowing time for a {crop_rule['season']} crop")
+        fit_notes.insert(0, {"code": "season_bad", "good": False})
+    elif sowing_date and sowing_months:
+        fit_notes.insert(0, {"code": "season_ok", "good": True})
 
     # Profit estimation (ALWAYS marked as estimate!)
     y = crop_rule["yield_qtl_per_ha"]
     price = crop_rule["reference_msp_or_modal_inr_per_qtl"]
-    cost_total = crop_rule["cost_estimate_inr_per_ha"]["total"] * area_ha
+    cost_total = crop_rule["cost_estimate_inr_per_ha"]["total"] * area_ha + rent_inr
     rev_low = y["low"] * area_ha * price
     rev_exp = y["expected"] * area_ha * price
     rev_high = y["high"] * area_ha * price
@@ -186,11 +212,17 @@ def evaluate_crop_fit(
         score += min(12, profit_exp / max(1.0, area_ha * 15000))
 
     risk = crop_rule["risk_base"]
-    if eff_water_mm > avail_mm:
+    if eff_water_mm > avail_mm or wrong_season:
         risk = "High"
     elif risk == "High" and farming_method == "polyhouse":
         risk = "Medium"
 
+    fit_notes.append({"code": "heat", "good": False, "temp_c": crop_rule["heat_stress_threshold_c"]})
+    if profit_low < 0:
+        fit_notes.append({"code": "can_lose", "good": False})
+
+    water_liters = round(eff_water_mm * 10_000 * area_ha)
+    costs = crop_rule["cost_estimate_inr_per_ha"]
     return {
         "crop_id": crop_rule["crop_id"],
         "name": crop_rule["name"],
@@ -198,7 +230,8 @@ def evaluate_crop_fit(
         "duration_days": crop_rule["duration_days"],
         "score": round(max(10, min(99, score)), 1),
         "water_needed_mm": eff_water_mm,
-        "water_liters_total_estimate": round(eff_water_mm * 10_000 * area_ha),
+        "water_liters_total_estimate": water_liters,
+        "water_liters_per_watering": round(water_liters / max(1, crop_rule["irrigation_count"])),
         "water_level": crop_rule["water_level"],
         "irrigation_count": crop_rule["irrigation_count"],
         "risk_level": risk,
@@ -208,6 +241,10 @@ def evaluate_crop_fit(
             "high": round(y["high"] * area_ha, 1),
         },
         "cost_estimate_inr": round(cost_total),
+        "cost_breakdown_inr": {
+            **{k: round(v * area_ha) for k, v in costs.items() if k not in ("total", "note")},
+            **({"rent": round(rent_inr)} if rent_inr else {}),
+        },
         "profit_range_inr": {
             "low": profit_low,
             "expected": profit_exp,
@@ -218,7 +255,30 @@ def evaluate_crop_fit(
         "is_estimate": True,
         "rule_source": crop_rule["source"],
         "reasons": reasons,
+        "fit_notes": fit_notes,
     }
+
+
+PREPARE_DAYS = 3  # to plough, buy and treat seed before sowing
+
+
+def possible_sowing_date(crop_rule: dict[str, Any], wanted: date, today: date) -> date:
+    """The wanted date, or the first one that leaves time to prepare. A date already past was really sown then."""
+    if wanted < today:
+        return wanted
+    nursery_days = max((-s["day_offset"] for s in crop_rule["schedule"] if s["category"] == "nursery"), default=0)
+    return max(wanted, today + timedelta(days=max(PREPARE_DAYS, nursery_days)))
+
+
+def fit_to_today(tasks: list[dict[str, Any]], sowing_date: date, today: date) -> None:
+    """A new plan never starts with late jobs: work before a past sowing is skipped, other work begins today."""
+    for task in tasks:
+        if task["due_date"] >= today:
+            continue
+        if sowing_date < today:
+            task["status"] = "skipped"
+        else:
+            task["due_date"] = task["original_date"] = today
 
 
 def generate_plan_tasks(
@@ -244,7 +304,7 @@ def generate_plan_tasks(
 
         if qtype == "fym":
             qty = round(qr["per_ha"] * area_ha)
-            q_text = f"{qty:,} kg well-rotted FYM / compost ({round(qty/1000, 2)} tonnes)"
+            q_text = f"{indian_number(qty)} kg well-rotted FYM / compost ({round(qty/1000, 2)} tonnes)"
             q_break = {"fym_kg": qty}
         elif qtype == "seed":
             qty = round(qr["per_ha"] * area_ha, 2)
@@ -272,13 +332,12 @@ def generate_plan_tasks(
         elif qtype == "water_mm":
             mm = round(float(qr["per_ha_mm"]) * water_factor, 1)
             liters = round(mm * 10_000 * area_ha)
-            method_note = " (drip saving applied)" if water_factor < 1.0 else ""
-            q_text = f"~{mm} mm (~{liters:,} L total){method_note}"
+            q_text = litres_text(liters)
             q_break = {"depth_mm": mm, "liters_total": liters}
         elif qtype == "spray_ml":
             ml = round(float(qr["per_ha_ml"]) * area_ha)
             wl = round(float(qr["water_l_per_ha"]) * area_ha)
-            q_text = f"{ml:,} ml Neem Oil in {wl:,} L water ({qr.get('label', '')})"
+            q_text = f"{indian_number(ml)} ml Neem Oil in {indian_number(wl)} L water ({qr.get('label', '')})"
             q_break = {"neem_oil_ml": ml, "water_l": wl}
 
         tasks.append(
@@ -304,6 +363,7 @@ def generate_plan_tasks(
         "area_ha": round(area_ha, 4),
         "seed_kg": seed_kg,
         "fym_kg": fym_kg,
+        "duration_days": crop_rule["duration_days"],
         "npk": npk,
         "water_needed_mm": round(crop_rule["water_need_mm"] * water_factor),
         "rule_source": crop_rule["source"],

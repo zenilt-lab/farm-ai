@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Settings2, ShieldCheck, Sparkles, Sprout } from 'lucide-react';
-import { api, getApiBase, saveSession } from '../api';
+import { api, ApiError, getApiBase, saveSession } from '../api';
 import { useI18n } from '../i18n';
 import type { Language, User } from '../types';
 
@@ -35,10 +35,8 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
       const res = await api.post<{ access_token: string; user: User }>(path, body);
       saveSession(res.access_token, res.user);
       onAuth(res.user);
-    } catch (err: any) {
-      const msg = err?.message || 'Unable to sign in. Check API connection.';
-      setError(msg);
-      if (/fetch|network|connect/i.test(msg)) setShowServer(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('noSignal'));
     } finally {
       setBusy(false);
     }
@@ -52,10 +50,8 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
       const res = await api.post<{ access_token: string; user: User }>('/auth/demo');
       saveSession(res.access_token, res.user);
       onAuth(res.user);
-    } catch (err: any) {
-      const msg = err?.message || 'Could not reach backend API. Is it running?';
-      setError(msg);
-      if (/fetch|network|connect/i.test(msg)) setShowServer(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('noSignal'));
     } finally {
       setBusy(false);
     }

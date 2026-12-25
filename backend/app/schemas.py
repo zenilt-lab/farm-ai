@@ -1,8 +1,21 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Optional
-from pydantic import BaseModel, Field
+from typing import Annotated, Any, Optional
+from pydantic import AfterValidator, BaseModel, Field
+
+LANG_PATTERN = "^(en|gu|hi)$"
+
+
+def _check_corners(points: list[list[float]]) -> list[list[float]]:
+    if 0 < len(points) < 3:
+        raise ValueError("A border needs at least 3 corners.")
+    if any(len(p) != 2 or not (-90 <= p[0] <= 90 and -180 <= p[1] <= 180) for p in points):
+        raise ValueError("Each corner must be a valid [latitude, longitude].")
+    return points
+
+
+Border = Annotated[list[list[float]], Field(max_length=2000), AfterValidator(_check_corners)]
 
 
 # --- Auth ---
@@ -50,7 +63,7 @@ class FarmCreate(BaseModel):
     state: str = "Gujarat"
     latitude: float = Field(..., ge=-90, le=90)
     longitude: float = Field(..., ge=-180, le=180)
-    boundary_geojson: list[list[float]] = Field(default_factory=list)
+    boundary_geojson: Border = Field(default_factory=list)
     mapping_method: str = Field(default="manual")
     soil_type: str = "loamy"
     water_source: str = "borewell"
@@ -64,20 +77,28 @@ class FarmUpdate(BaseModel):
     state: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
-    boundary_geojson: Optional[list[list[float]]] = None
+    boundary_geojson: Optional[Border] = None
     mapping_method: Optional[str] = None
     soil_type: Optional[str] = None
     water_source: Optional[str] = None
     water_availability: Optional[str] = None
+    ownership: Optional[str] = Field(default=None, pattern="^(own|rented)$")
+    rent_inr: Optional[float] = Field(default=None, ge=0, le=100_000_000)
+    setup_step: Optional[int] = Field(default=None, ge=1, le=10)
 
 
 class PlotCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
-    boundary_geojson: list[list[float]] = Field(default_factory=list)
-    area_ha: Optional[float] = None
+    boundary_geojson: Border = Field(..., min_length=3)
     farming_method: str = "drip"
     current_crop_id: Optional[str] = None
     notes: str = ""
+
+
+class PlotUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    boundary_geojson: Optional[Annotated[Border, Field(min_length=3)]] = None
+    farming_method: Optional[str] = None
 
 
 class PlotOut(BaseModel):
@@ -132,6 +153,9 @@ class FarmOut(BaseModel):
     soil_type: str
     water_source: str
     water_availability: str
+    ownership: Optional[str]
+    rent_inr: Optional[float]
+    setup_step: Optional[int]
     elevation_m: Optional[float]
     land_plan_photo_url: Optional[str]
     env_snapshot: dict[str, Any]
@@ -158,10 +182,18 @@ class ForecastDailyIn(BaseModel):
     et0_fao_evapotranspiration: list[Optional[float]] = Field(default_factory=list, max_length=16)
 
 
+class ForecastHourlyIn(BaseModel):
+    time: list[datetime] = Field(default_factory=list, max_length=400)
+    temperature_2m: list[Optional[float]] = Field(default_factory=list, max_length=400)
+    precipitation: list[Optional[float]] = Field(default_factory=list, max_length=400)
+    precipitation_probability: list[Optional[float]] = Field(default_factory=list, max_length=400)
+
+
 class ForecastIn(BaseModel):
     elevation: Optional[float] = None
     current: ForecastCurrentIn
     daily: ForecastDailyIn
+    hourly: Optional[ForecastHourlyIn] = None
 
 
 # --- Soil Test ---
@@ -262,11 +294,9 @@ class SeasonPlanOut(BaseModel):
 
 
 class PivotRequest(BaseModel):
-    event_type: str = Field(..., pattern="^(rain|heat|disease|auto_weather)$")
-    rain_mm: float = 25.0
-    max_temp_c: float = 39.0
+    event_type: str = Field(..., pattern="^(disease|auto_weather)$")
     disease_name: str = ""
-    shift_days: int = Field(default=2, ge=1, le=7)
+    language: str = Field(default="en", pattern=LANG_PATTERN)
 
 
 # --- Health ---

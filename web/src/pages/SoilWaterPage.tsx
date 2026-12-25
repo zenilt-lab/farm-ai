@@ -1,255 +1,129 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, CloudRain, Droplets, FlaskConical, RefreshCw } from 'lucide-react';
+import { Camera, ChevronDown } from 'lucide-react';
 import { api } from '../api';
-import { DataBadge, EmptyState, SectionHeader } from '../components/ui';
-import { PageReveal } from '../components/MotionPrimitives';
-import { needsFreshForecast, refreshForecast } from '../weather';
-import type { EnvSnapshot, Farm, SoilTest } from '../types';
+import { NeedFarm } from '../components/NeedFarm';
+import { PageTitle } from '../components/ui';
+import { useI18n } from '../i18n';
+import type { Farm, SoilTest } from '../types';
+
+const FIELDS = [
+  { id: 'n', key: 'nitrogen_kg_ha', max: 1200, step: 1 },
+  { id: 'p', key: 'phosphorus_kg_ha', max: 500, step: 0.1 },
+  { id: 'k', key: 'potassium_kg_ha', max: 1500, step: 1 },
+  { id: 'ph', key: 'ph', min: 3.5, max: 10.5, step: 0.1 },
+] as const;
+type Values = Record<(typeof FIELDS)[number]['key'] | 'organic_carbon', string>;
+const EMPTY: Values = { nitrogen_kg_ha: '', phosphorus_kg_ha: '', potassium_kg_ha: '', ph: '', organic_carbon: '' };
 
 export function SoilWaterPage({
   farm,
-  onFarmUpdated,
+  guided,
+  onSavedTest,
 }: {
   farm: Farm | null;
-  onFarmUpdated: (f: Farm) => void;
+  /** Inside the guided start, which has its own title */
+  guided?: boolean;
+  onSavedTest?: () => void;
 }) {
+  const { t, day } = useI18n();
   const [tests, setTests] = useState<SoilTest[]>([]);
-  const [env, setEnv] = useState<EnvSnapshot | null>(
-    farm?.env_snapshot && (farm.env_snapshot as any).forecast_5d ? (farm.env_snapshot as EnvSnapshot) : null
-  );
-  const [ph, setPh] = useState('');
-  const [n, setN] = useState('');
-  const [p, setP] = useState('');
-  const [k, setK] = useState('');
-  const [oc, setOc] = useState('');
-  const [texture, setTexture] = useState(farm?.soil_type || 'black_cotton');
+  const [values, setValues] = useState(EMPTY);
   const [note, setNote] = useState('');
-  const [scanMsg, setScanMsg] = useState('');
+  const [msg, setMsg] = useState('');
   const [cardWasRead, setCardWasRead] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [weatherMsg, setWeatherMsg] = useState('');
 
-  const loadAll = async (refreshWeather = false) => {
-    if (!farm) return;
-    const [soilRows, envData] = await Promise.all([
-      api.get<SoilTest[]>(`/farms/${farm.id}/soil-tests`),
-      api.get<EnvSnapshot>(`/farms/${farm.id}/environment`),
-    ]);
-    setTests(soilRows);
-    setEnv(envData);
-    if (refreshWeather || needsFreshForecast(envData)) {
-      try {
-        setEnv(await refreshForecast(farm.id));
-        onFarmUpdated(await api.get<Farm>(`/farms/${farm.id}`));
-        setWeatherMsg('');
-      } catch (e: any) {
-        setWeatherMsg(e?.message || 'Live weather is not available right now.');
-      }
+  const load = async () => farm && setTests(await api.get<SoilTest[]>(`/farms/${farm.id}/soil-tests`));
+  useEffect(() => {
+    load().catch(() => undefined);
+  }, [farm?.id]);
+
+  if (!farm) return <NeedFarm />;
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch (e: any) {
+      setMsg(e?.status ? e.message : t('tryAgain'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  useEffect(() => {
-    void loadAll(false);
-  }, [farm?.id]);
-
-  if (!farm) {
-    return (
-      <EmptyState
-        icon={<FlaskConical className="h-7 w-7" />}
-        title="Map your farm first"
-        body="We need your farm location to fetch live weather and link your Soil Health Card."
-      />
-    );
-  }
-
-  const handleScanCard = async (file: File) => {
-    setBusy(true);
-    setScanMsg('Reading Soil Health Card...');
-    try {
+  const scan = (file: File) =>
+    run(async () => {
+      setMsg(t('readingCard'));
       const fd = new FormData();
       fd.append('file', file);
       const res = await api.post<any>(`/farms/${farm.id}/soil-tests/scan-card`, fd);
-      const v = res.values;
       const wasRead = res.data_label === 'LIVE_AI';
       setCardWasRead(wasRead);
       if (wasRead) {
         // Clear what the card did not show, so numbers from an earlier card are never mixed in
-        setPh(String(v.ph ?? ''));
-        setN(String(v.nitrogen_kg_ha ?? ''));
-        setP(String(v.phosphorus_kg_ha ?? ''));
-        setK(String(v.potassium_kg_ha ?? ''));
-        setOc(String(v.organic_carbon ?? ''));
-        if (v.soil_texture) setTexture(v.soil_texture);
+        setValues(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, String(res.values[k] ?? '')])) as Values);
       }
-      setScanMsg(res.note);
-    } catch (e: any) {
-      setScanMsg(e?.message || 'Could not scan card — enter values manually below.');
-    } finally {
-      setBusy(false);
-    }
-  };
+      setMsg(res.note);
+    });
 
-  const handleSaveSoil = async (e: React.FormEvent) => {
+  const save = (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
-    try {
+    void run(async () => {
+      const { organic_carbon, ...needed } = values;
       await api.post(`/farms/${farm.id}/soil-tests`, {
         source: cardWasRead ? 'soil_health_card' : 'manual',
-        ph: Number(ph),
-        nitrogen_kg_ha: Number(n),
-        phosphorus_kg_ha: Number(p),
-        potassium_kg_ha: Number(k),
-        organic_carbon: oc === '' ? null : Number(oc),
-        soil_texture: texture,
+        ...Object.fromEntries(Object.entries(needed).map(([k, v]) => [k, Number(v)])),
+        organic_carbon: organic_carbon === '' ? null : Number(organic_carbon),
+        soil_texture: farm.soil_type,
         notes: note,
       });
+      setValues(EMPTY);
       setNote('');
       setCardWasRead(false);
-      setScanMsg('Soil Health Card saved! Crop recommendations & fertilizer bags now use these values.');
-      await loadAll(false);
-    } catch (err: any) {
-      setScanMsg(err?.message || 'Invalid values — check range.');
-    } finally {
-      setBusy(false);
-    }
+      setMsg(t('soilSaved'));
+      await load();
+      onSavedTest?.();
+    });
   };
 
+  const field = (name: string, key: keyof Values, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <label key={key} className="block">
+      <span className="mb-1 block text-base font-semibold">{name}</span>
+      <input type="number" inputMode="decimal" min={0} value={values[key]} onChange={(e) => setValues({ ...values, [key]: e.target.value })} className="farm-input" {...props} />
+    </label>
+  );
+
   return (
-    <PageReveal className="space-y-4">
-      <SectionHeader
-        title="Soil & Water Info"
-        subtitle="Soil Health Card results + live weather & source timestamps"
-        badge={
-          <button
-            type="button"
-            onClick={() => void loadAll(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-farm-border bg-white px-3 py-1 text-xs font-semibold text-farm-primary"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh Weather
-          </button>
-        }
-      />
-
-      {weatherMsg && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{weatherMsg}</div>
-      )}
-
-      {/* Weather & Water Source Card */}
-      {env && (
-        <div className="farm-card space-y-3 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-sm font-bold flex items-center gap-1.5">
-                <CloudRain className="h-4 w-4 text-sky-600" /> 5-Day Forecast & ET₀
-              </div>
-              <div className="text-[11px] text-farm-muted">
-                Source: {env.source}
-              </div>
-              <div className="text-[10px] text-slate-400">
-                Updated: {new Date(env.fetched_at).toLocaleString()} · Elev: {env.elevation_m ?? '—'} m
-              </div>
-            </div>
-            <DataBadge
-              kind={env.data_label === 'LIVE' ? 'live' : 'simulated'}
-              label={env.data_label}
-            />
+    <div className="space-y-4">
+      {guided ? <p className="text-base text-farm-muted">{t('soilBody')}</p> : <PageTitle title={t('soilTitle')} subtitle={t('soilBody')} />}
+      <form onSubmit={save} className="farm-card space-y-3 p-4">
+        <label className="farm-btn-secondary w-full">
+          <Camera className="h-6 w-6" /> {t('scanCard')}
+          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && void scan(e.target.files[0])} />
+        </label>
+        {msg && <p role="status" className="rounded-xl bg-amber-100 p-3 text-base text-amber-900">{msg}</p>}
+        {FIELDS.map(({ id, key, ...limits }) => field(t(id), key, { required: true, ...limits }))}
+        <details>
+          <summary className="flex items-center justify-between py-1 text-base font-semibold text-farm-muted">{t('more')} <ChevronDown className="h-5 w-5" /></summary>
+          <div className="mt-2 space-y-3">
+            {field(t('oc'), 'organic_carbon', { max: 5, step: 0.01 })}
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('labName')} aria-label={t('labName')} className="farm-input" />
           </div>
-
-          <div className="grid grid-cols-5 gap-1.5 text-center">
-            {env.forecast_5d.map((d) => (
-              <div key={d.date} className="rounded-xl bg-farm-bg border border-farm-border p-2">
-                <div className="text-[10px] font-semibold text-farm-muted">{d.date.slice(5)}</div>
-                <div className="mt-1 text-xs font-bold text-farm-primary-dark">{Math.round(d.temp_max_c ?? 0)}°</div>
-                <div className="text-[10px] text-sky-700 font-medium">{d.rain_mm}mm</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-[11px] text-sky-900 flex gap-2">
-            <Droplets className="h-4 w-4 shrink-0 text-sky-600 mt-0.5" />
-            <span>{env.water_table_hint}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Soil Health Card Scanner & Entry */}
-      <form onSubmit={handleSaveSoil} className="farm-card space-y-3 p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold">Add Soil Health Card</h3>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-farm-accent px-3 py-1.5 text-xs font-bold text-white">
-            <Camera className="h-3.5 w-3.5" /> Scan Card
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={(e) => e.target.files?.[0] && void handleScanCard(e.target.files[0])}
-            />
-          </label>
-        </div>
-
-        {scanMsg && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            {scanMsg}
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-2.5">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Soil pH (3.5–10.5)</label>
-            <input type="number" step="0.1" min="3.5" max="10.5" required value={ph} onChange={(e) => setPh(e.target.value)} className="farm-input" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Organic Carbon %</label>
-            <input type="number" step="0.01" min="0" max="5" value={oc} onChange={(e) => setOc(e.target.value)} className="farm-input" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Nitrogen N (kg/ha)</label>
-            <input type="number" step="1" min="0" max="1200" required value={n} onChange={(e) => setN(e.target.value)} className="farm-input" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Phosphorus P (kg/ha)</label>
-            <input type="number" step="0.5" min="0" max="500" required value={p} onChange={(e) => setP(e.target.value)} className="farm-input" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Potassium K (kg/ha)</label>
-            <input type="number" step="1" min="0" max="1500" required value={k} onChange={(e) => setK(e.target.value)} className="farm-input" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-farm-muted">Soil Texture</label>
-            <select value={texture} onChange={(e) => setTexture(e.target.value)} className="farm-input text-sm">
-              <option value="black_cotton">Black Cotton</option>
-              <option value="loamy">Loamy</option>
-              <option value="clay_loam">Clay Loam</option>
-              <option value="sandy_loam">Sandy Loam</option>
-              <option value="alluvial">Alluvial</option>
-              <option value="red_soil">Red Soil</option>
-            </select>
-          </div>
-        </div>
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Lab name or card number (optional)" className="farm-input text-xs" />
-        <button type="submit" disabled={busy} className="farm-btn-primary w-full">
-          Save Soil Test Result
-        </button>
+        </details>
+        <button type="submit" disabled={busy} className="farm-btn-primary w-full">{t(busy ? 'saving' : 'saveSoil')}</button>
       </form>
 
-      {/* History */}
       {tests.length > 0 && (
-        <div className="farm-card p-4 space-y-2">
-          <h3 className="text-sm font-bold">Soil History ({tests.length})</h3>
-          {tests.map((st) => (
-            <div key={st.id} className="rounded-xl bg-farm-bg border border-farm-border p-3 text-xs">
-              <div className="flex justify-between font-bold">
-                <span>{st.tested_on} · {st.soil_texture.replace('_', ' ')}</span>
-                <span className="text-farm-primary">pH {st.ph}</span>
-              </div>
-              <div className="mt-1 text-farm-muted">
-                N: <b>{st.nitrogen_kg_ha}</b> · P: <b>{st.phosphorus_kg_ha}</b> · K: <b>{st.potassium_kg_ha}</b> kg/ha
-              </div>
+        <section className="farm-card p-4">
+          <h2 className="text-lg font-bold">{t('oldTests')}</h2>
+          {tests.map((s) => (
+            <div key={s.id} className="border-t border-farm-border py-2 text-base first-of-type:border-0">
+              <div className="text-farm-muted">{day(s.tested_on)}</div>
+              <b>N {s.nitrogen_kg_ha} · P {s.phosphorus_kg_ha} · K {s.potassium_kg_ha} · pH {s.ph}</b>
             </div>
           ))}
-        </div>
+        </section>
       )}
-    </PageReveal>
+    </div>
   );
 }
