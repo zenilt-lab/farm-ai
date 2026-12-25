@@ -111,7 +111,7 @@ npm run dev
 | Env Var | Free Fallback When Empty |
 |---|---|
 | `DATABASE_URL` | SQLite (`./data/farmai.db`), for local use only. **Required on Render** (Supabase Session Pooler URL), because Render's free disk is wiped on every restart. |
-| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Photos are saved on the local disk. **Needed on Render**, or photos are lost on restart. Uses a public bucket named `farm-photos`. |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Photos are kept in the database online, and on the local disk in development. Set these to use a public Supabase bucket named `farm-photos` instead. |
 | `GEMINI_API_KEY` | Photos are not read. The farmer types soil values, and leaf problems are matched only from the farmer's description. The assistant answers from saved farm data. |
 | `DATA_GOV_IN_API_KEY` | Not connected yet. Mandi prices are labelled samples with or without this key. |
 

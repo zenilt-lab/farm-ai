@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     JSON,
+    LargeBinary,
     String,
     Text,
 )
@@ -185,6 +186,17 @@ class LeafCheck(Base):
     organic_options = Column(JSON, default=list, nullable=False)
     inorganic_options = Column(JSON, default=list, nullable=False)
     data_label = Column(String(32), default="SIMULATED", nullable=False)  # LIVE_AI | SIMULATED
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class StoredPhoto(Base):
+    """Photo bytes, for hosts whose disk is wiped on restart and where no photo bucket is configured."""
+
+    __tablename__ = "stored_photos"
+
+    path = Column(String(160), primary_key=True)  # e.g. leaves/<random>.jpg
+    content_type = Column(String(32), nullable=False)
+    data = Column(LargeBinary, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 

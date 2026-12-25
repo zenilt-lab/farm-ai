@@ -1,13 +1,15 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import Base, SessionLocal, engine
+from app.database import Base, SessionLocal, engine, get_db
+from app.models import StoredPhoto
 from app.routers import alerts, assistant, auth, crops, farms, harvest, health, plans, soil
 from app.services.market_service import seed_mandi_prices
-from app.services.storage import uses_supabase
+from app.services.storage import backend_name
 
 
 @asynccontextmanager
@@ -36,8 +38,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Photos saved on local disk (development); with Supabase configured they are served from its bucket
+# Photos saved on local disk (development)
 app.mount("/uploads", StaticFiles(directory=str(settings.upload_path)), name="uploads")
+
+
+@app.get("/photos/{path:path}", tags=["Photos"])
+def get_photo(path: str, db: Session = Depends(get_db)):
+    """Photos kept in the database. Names are random, so only someone given the link can open one."""
+    photo = db.get(StoredPhoto, path)
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found.")
+    headers = {"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"}
+    return Response(photo.data, media_type=photo.content_type, headers=headers)
+
 
 prefix = settings.API_V1_PREFIX
 app.include_router(auth.router, prefix=prefix)
@@ -59,7 +72,7 @@ def health_check():
         "service": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "database": engine.dialect.name,
-        "photo_storage": "SUPABASE" if uses_supabase() else "LOCAL_DISK",
+        "photo_storage": backend_name(),
         "ai_mode": "LIVE_GEMINI" if settings.GEMINI_API_KEY else "GROUNDED_FALLBACK",
         "mandi_mode": "LIVE_AGMARKNET" if settings.DATA_GOV_IN_API_KEY else "SAMPLE_REFERENCE",
     }

@@ -129,3 +129,13 @@ def test_photos_go_to_supabase_when_configured(monkeypatch, key, sends_bearer):
     assert sent["url"] == url.replace("/public/", "/")
     assert sent["headers"]["apikey"] == key and sent["headers"]["Content-Type"] == "image/png"
     assert ("Authorization" in sent["headers"]) is sends_bearer
+
+
+def test_online_photos_are_kept_in_the_database(client, monkeypatch):
+    monkeypatch.setattr(storage, "backend_name", lambda: "DATABASE")
+    _, headers, farm_id = demo(client)
+    check = leaf_check(client, headers, farm_id)
+    assert check["photo_url"].startswith("/photos/leaves/")
+    photo = client.get(check["photo_url"])
+    assert photo.content == b"photo-bytes" and photo.headers["content-type"] == "image/jpeg"
+    assert client.get("/photos/leaves/missing.jpg").status_code == 404
