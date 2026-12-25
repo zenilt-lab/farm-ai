@@ -25,4 +25,4 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run pytest suite (rules engine + API flow)
-        run: pytest -v
+        run: python -m pytest -v
