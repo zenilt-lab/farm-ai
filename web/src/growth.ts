@@ -45,9 +45,9 @@ export function growthOn(plan: SeasonPlan, date: string, sown = true): Growth {
 export const harvestDate = (plan: SeasonPlan) =>
   new Date(Date.parse(plan.sowing_date) + planDays(plan) * DAY_MS).toISOString().slice(0, 10);
 
-/** How the field looks today, with what the farmer has marked as done */
-export function growthNow(plan: SeasonPlan, today: string): Growth {
-  const growth = growthOn(plan, today, isSown(plan));
+/** How the field looks on a day, with what the farmer has marked as done until now */
+export function growthNow(plan: SeasonPlan, date: string): Growth {
+  const growth = growthOn(plan, date, isSown(plan));
   return isHarvested(plan) ? { ...growth, phase: 'over' } : growth;
 }
 

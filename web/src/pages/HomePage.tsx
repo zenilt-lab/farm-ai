@@ -9,6 +9,7 @@ import { LivingFarm } from '../components/LivingFarm';
 import { DangerCards, WeatherCard } from '../components/Weather';
 import { CROP_NAMES } from '../crops';
 import { useI18n } from '../i18n';
+import { api } from '../api';
 import { stageNow } from '../stages';
 import type { Farm, PlanTask, SeasonPlan } from '../types';
 import { dangersOf } from '../weather';
@@ -51,6 +52,15 @@ export function HomePage({
     if (Capacitor.isNativePlatform()) void Haptics.notification({ type: NotificationType.Success }).catch(() => undefined);
   };
 
+  /** From the picture of the farm, without a photo */
+  const finish = async (task: PlanTask) => {
+    const form = new FormData();
+    form.append('completed_by', 'Farmer');
+    await api.post(`/tasks/${task.id}/complete`, form);
+    onDone(task);
+    await onReload();
+  };
+
   const cropName = (p: SeasonPlan) => CROP_NAMES[p.crop_id]?.[lang] ?? p.crop_name;
   const where = (task: PlanTask) => {
     const plan = plans.find((p) => p.id === task.plan_id);
@@ -60,7 +70,7 @@ export function HomePage({
 
   return (
     <div className="space-y-4">
-      <LivingFarm farm={farm} plans={plans} cheer={cheer} />
+      <LivingFarm farm={farm} plans={plans} cheer={cheer} onFinish={finish} />
       <DangerCards dangers={dangersOf(farm, plans)} />
       {warning}
 

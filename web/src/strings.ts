@@ -2,9 +2,11 @@ import type { Language } from './types';
 
 const en = {
   // the living farm
+  openBig: 'Open big', view3D: '3D view', simpleView: 'Simple view', liveNow: 'Live', skyNow: 'Now', skyClear: 'Clear', skyCloudy: 'Cloudy', skyRain: 'Rain', skyStorm: 'Thunderstorm', skyFog: 'Fog',
+  farmerHello: 'Namaste!', emptyPlot: '{name}: nothing is growing here yet.', turnHint: 'Turn with one finger. Zoom with two. Tap anything.',
   yourField: 'Your field', hearToday: "Hear today's work", stopReading: 'Stop', wellDone: 'Well done! {n} of {total} jobs finished.',
   sceneNote: 'A drawing, not a photo. Tap a crop, it talks.',
-  talkName: 'I am {crop}.', talkAge: 'I am {crop}. I am {n} days old.', talkThirsty: 'I am thirsty!', talkJob: 'Today: {job}.', talkNoJob: 'I need no work today.',
+  talkName: 'I am {crop}.', talkAge: 'I am {crop}. I am {n} days old.', talkThirsty: 'I am thirsty!', talkNoJob: 'I need no work today.',
   phaseBare: 'Not sown yet. Get the land ready.', phaseSeed: 'The seed is waking up in the soil.', phaseSmall: 'Small plant. The first leaves are coming.', phaseLeaves: 'Leaves and roots are growing.',
   flowerWheat: 'Around now the ears come out.', flowerOther: 'Around now the flowers open.',
   fruitWheat: 'Around now the grains fill up.', fruitGroundnut: 'Around now the pods grow under the soil.', fruitCotton: 'Around now the bolls grow.', fruitTomato: 'Around now the tomatoes grow.',
@@ -110,9 +112,11 @@ export type StringKey = keyof typeof en;
 
 const gu: Record<StringKey, string> = {
   // the living farm
+  openBig: 'મોટું કરો', view3D: '3D જુઓ', simpleView: 'સાદું ચિત્ર', liveNow: 'લાઈવ', skyNow: 'અત્યારે', skyClear: 'ચોખ્ખું આકાશ', skyCloudy: 'વાદળછાયું', skyRain: 'વરસાદ', skyStorm: 'ગાજવીજ', skyFog: 'ધુમ્મસ',
+  farmerHello: 'નમસ્તે!', emptyPlot: '{name}: અહીં હજી કંઈ વાવ્યું નથી.', turnHint: 'એક આંગળીથી ફેરવો. બે આંગળીથી મોટું કરો. ગમે ત્યાં અડો.',
   yourField: 'તમારું ખેતર', hearToday: 'આજનું કામ સાંભળો', stopReading: 'બંધ કરો', wellDone: 'શાબાશ! {total} માંથી {n} કામ પૂરાં.',
   sceneNote: 'આ ચિત્ર છે, ફોટો નથી. પાક પર અડો, તે બોલશે.',
-  talkName: 'હું {crop} છું.', talkAge: 'હું {crop} છું. મારી ઉંમર {n} દિવસ છે.', talkThirsty: 'મને તરસ લાગી છે!', talkJob: 'આજે: {job}.', talkNoJob: 'આજે મારું કોઈ કામ નથી.',
+  talkName: 'હું {crop} છું.', talkAge: 'હું {crop} છું. મારી ઉંમર {n} દિવસ છે.', talkThirsty: 'મને તરસ લાગી છે!', talkNoJob: 'આજે મારું કોઈ કામ નથી.',
   phaseBare: 'હજી વાવણી બાકી છે. ખેતર તૈયાર કરો.', phaseSeed: 'જમીનમાં બી ઊગી રહ્યું છે.', phaseSmall: 'છોડ નાનો છે. પહેલાં પાન આવે છે.', phaseLeaves: 'પાન અને મૂળ વધી રહ્યાં છે.',
   flowerWheat: 'હવે ઊંબી નીકળવાનો સમય છે.', flowerOther: 'હવે ફૂલ આવવાનો સમય છે.',
   fruitWheat: 'હવે દાણા ભરાવાનો સમય છે.', fruitGroundnut: 'હવે જમીનમાં ડોડવા વધવાનો સમય છે.', fruitCotton: 'હવે જીંડવાં મોટાં થવાનો સમય છે.', fruitTomato: 'હવે ટામેટાં મોટાં થવાનો સમય છે.',
@@ -204,9 +208,11 @@ const gu: Record<StringKey, string> = {
 
 const hi: Record<StringKey, string> = {
   // the living farm
+  openBig: 'बड़ा करें', view3D: '3D देखें', simpleView: 'सादा चित्र', liveNow: 'लाइव', skyNow: 'अभी', skyClear: 'साफ आसमान', skyCloudy: 'बादल', skyRain: 'बारिश', skyStorm: 'आंधी-बिजली', skyFog: 'कोहरा',
+  farmerHello: 'नमस्ते!', emptyPlot: '{name}: यहां अभी कुछ नहीं बोया है।', turnHint: 'एक उंगली से घुमाएं। दो उंगली से बड़ा करें। कहीं भी छुएं।',
   yourField: 'आपका खेत', hearToday: 'आज का काम सुनें', stopReading: 'बंद करें', wellDone: 'शाबाश! {total} में से {n} काम पूरे।',
   sceneNote: 'यह चित्र है, फोटो नहीं। फसल को छुएं, वह बोलेगी।',
-  talkName: 'मैं {crop} हूं।', talkAge: 'मैं {crop} हूं। मेरी उम्र {n} दिन है।', talkThirsty: 'मुझे प्यास लगी है!', talkJob: 'आज: {job}।', talkNoJob: 'आज मेरा कोई काम नहीं है।',
+  talkName: 'मैं {crop} हूं।', talkAge: 'मैं {crop} हूं। मेरी उम्र {n} दिन है।', talkThirsty: 'मुझे प्यास लगी है!', talkNoJob: 'आज मेरा कोई काम नहीं है।',
   phaseBare: 'अभी बुवाई बाकी है। खेत तैयार करें।', phaseSeed: 'मिट्टी में बीज उग रहा है।', phaseSmall: 'पौधा छोटा है। पहली पत्तियां आ रही हैं।', phaseLeaves: 'पत्तियां और जड़ें बढ़ रही हैं।',
   flowerWheat: 'अब बालियां निकलने का समय है।', flowerOther: 'अब फूल आने का समय है।',
   fruitWheat: 'अब दाने भरने का समय है।', fruitGroundnut: 'अब मिट्टी में फलियां बढ़ने का समय है।', fruitCotton: 'अब टिंडे बड़े होने का समय है।', fruitTomato: 'अब टमाटर बड़े होने का समय है।',

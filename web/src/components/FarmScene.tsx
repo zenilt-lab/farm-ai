@@ -135,7 +135,7 @@ function Plant({ cropId, growth: { part, phase } }: { cropId: string; growth: Gr
   );
 }
 
-function skyColors(hour: number, rain: boolean): [string, string] {
+export function skyColors(hour: number, rain: boolean): [string, string] {
   if (hour < 5 || hour >= 20) return ['#0F1B3D', '#33457F'];
   if (rain) return ['#64748B', '#B6C3D1'];
   if (hour < 7.5) return ['#7DA8E0', '#FFD9A8'];
