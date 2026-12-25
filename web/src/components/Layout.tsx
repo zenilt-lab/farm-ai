@@ -101,7 +101,7 @@ export function Layout({
         </div>
       </nav>}
 
-      <VoiceDrawer open={voiceOpen} onClose={() => setVoiceOpen(false)} farmId={farm?.id ?? null} />
+      {voiceOpen && farm && <VoiceDrawer onClose={() => setVoiceOpen(false)} farmId={farm.id} />}
     </div>
   );
 }

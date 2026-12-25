@@ -1,268 +1,173 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Mic, MicOff, Send, Volume2, X } from 'lucide-react';
-import { api } from '../api';
+import { Mic, Send, Volume2, X } from 'lucide-react';
+import { api, ApiError } from '../api';
 import { useI18n } from '../i18n';
 import type { Language } from '../types';
+import { installVoice, listen, speak, stopListening, stopSpeaking, VoiceError } from '../voice';
 
-interface ChatMsg {
-  role: 'user' | 'assistant';
+interface Message {
+  from: 'farmer' | 'app';
   text: string;
-  badge?: string;
 }
 
-const SPEECH_LOCALE: Record<Language, string> = {
-  en: 'en-IN',
-  gu: 'gu-IN',
-  hi: 'hi-IN',
-};
+const LANGUAGES: [Language, string][] = [['gu', 'ગુજરાતી'], ['hi', 'हिन्दी'], ['en', 'English']];
 
-export function VoiceDrawer({
-  open,
-  onClose,
-  farmId,
-}: {
-  open: boolean;
-  onClose: () => void;
-  farmId: number | null;
-}) {
+export function VoiceDrawer({ onClose, farmId }: { onClose: () => void; farmId: number }) {
   const { lang, setLang, t } = useI18n();
-  const [messages, setMessages] = useState<ChatMsg[]>([
-    {
-      role: 'assistant',
-      text:
-        lang === 'gu'
-          ? 'નમસ્તે! માઇક દબાવો અને આજનું કામ, વરસાદ, ખાતર અથવા રોગ વિશે પૂછો.'
-          : lang === 'hi'
-          ? 'नमस्ते! माइक दबाएं और आज का काम, बारिश, खाद या रोग के बारे में पूछें।'
-          : 'Namaste! Tap the mic and ask about today’s tasks, rain forecast, fertilizer bags, or leaf health.',
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
-  const [listening, setListening] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const recognitionRef = useRef<any>(null);
+  const [state, setState] = useState<'ready' | 'listening' | 'thinking'>('ready');
+  const [noVoice, setNoVoice] = useState(false);
+  const open = useRef(true);
+  const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    open.current = true;
     return () => {
-      try {
-        recognitionRef.current?.stop();
-        window.speechSynthesis?.cancel();
-      } catch {
-        // ignore
-      }
+      open.current = false;
+      stopListening();
+      stopSpeaking();
     };
   }, []);
+  useEffect(() => {
+    void end.current?.scrollIntoView({ block: 'end' });
+  }, [messages, state]);
 
-  const speakOut = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = SPEECH_LOCALE[lang];
-      u.rate = 0.95;
-      window.speechSynthesis.speak(u);
-    } catch {
-      // ignore on unsupported WebViews
-    }
+  const say = (text: string) =>
+    speak(text, lang)
+      .then((spoken) => setNoVoice(!spoken))
+      .catch(() => setNoVoice(true));
+
+  const reply = (text: string) => {
+    if (!open.current) return; // closed while waiting: stay silent
+    setMessages((all) => [...all, { from: 'app', text }]);
+    void say(text);
   };
 
-  const sendQuestion = async (q: string) => {
-    const clean = q.trim();
-    if (!clean) return;
-    setMessages((m) => [...m, { role: 'user', text: clean }]);
+  const ask = async (question: string) => {
+    const message = question.trim();
+    if (!message) return;
+    stopSpeaking();
     setInput('');
-
-    if (!farmId) {
-      const msg = 'Please map a farm first so I can answer using your field data.';
-      setMessages((m) => [...m, { role: 'assistant', text: msg }]);
-      speakOut(msg);
-      return;
-    }
-
-    setBusy(true);
+    setMessages((all) => [...all, { from: 'farmer', text: message }]);
+    setState('thinking');
     try {
-      const res = await api.post<{ reply: string; data_label: string }>('/assistant/ask', {
-        farm_id: farmId,
-        message: clean,
-        language: lang,
-      });
-      setMessages((m) => [...m, { role: 'assistant', text: res.reply, badge: res.data_label }]);
-      speakOut(res.reply);
-    } catch (e: any) {
-      setMessages((m) => [...m, { role: 'assistant', text: e?.message || 'Could not reach assistant.' }]);
+      reply((await api.post<{ reply: string }>('/assistant/ask', { farm_id: farmId, message, language: lang })).reply);
+    } catch (e) {
+      reply(t(e instanceof ApiError ? 'tryAgain' : 'noSignal'));
     } finally {
-      setBusy(false);
+      setState('ready');
     }
   };
 
-  const toggleMic = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
-      return;
+  const onMic = async () => {
+    if (state === 'listening') return stopListening();
+    setState('listening');
+    try {
+      const heard = await listen(lang);
+      if (open.current) await ask(heard);
+    } catch (e) {
+      reply(t(e instanceof VoiceError ? e.problem : 'notHeard'));
+    } finally {
+      setState('ready');
     }
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) {
-      setMessages((m) => [
-        ...m,
-        {
-          role: 'assistant',
-          text: 'Voice recognition is not supported on this browser — please type below or use Chrome/Android APK.',
-        },
-      ]);
-      return;
-    }
-    const rec = new SR();
-    rec.lang = SPEECH_LOCALE[lang];
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (evt: any) => {
-      const spoken = evt.results?.[0]?.[0]?.transcript || '';
-      setListening(false);
-      if (spoken) void sendQuestion(spoken);
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
   };
 
-  const quickChips =
-    lang === 'gu'
-      ? ['આજે શું કામ છે?', 'વરસાદ છે?', 'કેટલું ખાતર?']
-      : lang === 'hi'
-      ? ['आज क्या काम है?', 'बारिश होगी?', 'कितनी खाद डालें?']
-      : ['Tasks today?', 'Rain forecast?', 'Fertilizer bags?', 'Leaf disease help'];
-
+  const listening = state === 'listening';
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[2px]"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[82vh] w-full max-w-lg flex-col rounded-t-3xl bg-farm-bg p-4 pb-safe shadow-2xl"
+    <div className="fixed inset-0 z-[1500] flex items-end justify-center bg-black/40" onClick={onClose}>
+      <section
+        role="dialog"
+        aria-label={t('speak')}
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-3xl bg-farm-bg p-4 pb-safe"
+      >
+        <div className="flex items-center gap-2">
+          {LANGUAGES.map(([code, name]) => (
+            <button
+              key={code}
+              type="button"
+              disabled={state !== 'ready'}
+              onClick={() => setLang(code)}
+              className={`min-h-[44px] flex-1 rounded-full border text-base font-semibold ${
+                lang === code ? 'border-farm-primary bg-farm-primary text-white' : 'border-farm-border bg-white'
+              }`}
+            >
+              {name}
+            </button>
+          ))}
+          <button type="button" onClick={onClose} aria-label={t('close')} className="flex h-11 w-11 items-center justify-center">
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+
+        <div className="my-3 min-h-[8rem] flex-1 space-y-2 overflow-y-auto" aria-live="polite">
+          {messages.length === 0 && (
+            <>
+              <p className="py-1 text-lg font-bold">{t('youCanAsk')}</p>
+              {(['askWork', 'askRain', 'askPrice'] as const).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={state !== 'ready'}
+                  onClick={() => void ask(t(key))}
+                  className="block min-h-[48px] w-full rounded-2xl border border-farm-border bg-white px-4 text-left text-lg"
+                >
+                  {t(key)}
+                </button>
+              ))}
+            </>
+          )}
+          {messages.map((m, i) =>
+            m.from === 'farmer' ? (
+              <p key={i} className="ml-10 rounded-2xl rounded-br-sm bg-farm-primary px-4 py-3 text-lg text-white">{m.text}</p>
+            ) : (
+              <div key={i} className="mr-6 flex items-start gap-1 rounded-2xl rounded-bl-sm border border-farm-border bg-white py-2 pl-4 pr-1">
+                <p className="flex-1 py-1 text-lg">{m.text}</p>
+                <button type="button" onClick={() => void say(m.text)} aria-label={t('readAloud')} className="flex h-11 w-11 shrink-0 items-center justify-center text-farm-primary">
+                  <Volume2 className="h-6 w-6" />
+                </button>
+              </div>
+            )
+          )}
+          {noVoice && (
+            <button type="button" onClick={installVoice} className="w-full rounded-2xl bg-amber-100 px-4 py-3 text-left text-base text-amber-900">
+              {t('addVoice')}
+            </button>
+          )}
+          <div ref={end} />
+        </div>
+
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void onMic()}
+            disabled={state === 'thinking'}
+            aria-label={t(listening ? 'listening' : 'tapAndSpeak')}
+            className={`flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg active:scale-95 disabled:opacity-50 ${
+              listening ? 'animate-pulse bg-red-600' : 'bg-farm-primary'
+            }`}
           >
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-farm-primary-dark">FARM AI Voice Helper</h3>
-                <p className="text-[11px] text-farm-muted">Speaks EN / ગુજરાતી / हिन्दी from your live farm plan</p>
-              </div>
-              <div className="flex items-center gap-2">
-                {(['en', 'gu', 'hi'] as Language[]).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setLang(l)}
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-                      lang === l ? 'bg-farm-primary text-white' : 'bg-white text-farm-primary-dark border border-farm-border'
-                    }`}
-                  >
-                    {l === 'en' ? 'EN' : l === 'gu' ? 'ગુ' : 'हि'}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close voice assistant"
-                  className="rounded-full bg-white p-2 text-farm-primary-dark border border-farm-border"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+            <Mic className="h-10 w-10" />
+          </button>
+          <p role="status" className="text-lg font-bold">
+            {t(listening ? 'listening' : state === 'thinking' ? 'thinking' : 'tapAndSpeak')}
+          </p>
+        </div>
 
-            <div className="mb-3 flex-1 space-y-2 overflow-y-auto pr-1">
-              {messages.map((m, i) => (
-                <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                      m.role === 'user'
-                        ? 'bg-farm-primary text-white rounded-br-sm'
-                        : 'bg-white text-farm-primary-dark border border-farm-border rounded-bl-sm'
-                    }`}
-                  >
-                    <p>{m.text}</p>
-                    {m.role === 'assistant' && (
-                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-farm-muted">
-                        <span>{m.badge === 'LIVE_AI' ? 'Live AI' : 'Farm-grounded reply'}</span>
-                        <button
-                          type="button"
-                          onClick={() => speakOut(m.text)}
-                          className="inline-flex items-center gap-1 font-semibold text-farm-primary"
-                        >
-                          <Volume2 className="h-3 w-3" /> Read aloud
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {busy && <div className="text-xs text-farm-muted">Thinking from your farm plan...</div>}
-            </div>
-
-            <div className="mb-3 flex flex-wrap gap-1.5">
-              {quickChips.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => void sendQuestion(chip)}
-                  className="rounded-full border border-farm-border bg-white px-3 py-1 text-xs font-medium text-farm-primary-dark hover:bg-green-50"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleMic}
-                aria-label="Toggle microphone"
-                className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-float transition ${
-                  listening ? 'bg-red-600 scale-105' : 'bg-farm-primary'
-                }`}
-              >
-                {listening && (
-                  <motion.span
-                    animate={{ scale: [1, 1.45, 1], opacity: [0.6, 0, 0.6] }}
-                    transition={{ repeat: Infinity, duration: 1.2 }}
-                    className="absolute inset-0 rounded-full bg-red-400"
-                  />
-                )}
-                {listening ? <MicOff className="relative h-5 w-5" /> : <Mic className="relative h-5 w-5" />}
-              </button>
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && void sendQuestion(input)}
-                placeholder={listening ? t('listening') : t('askPlaceholder')}
-                className="farm-input flex-1"
-              />
-              <button
-                type="button"
-                onClick={() => void sendQuestion(input)}
-                disabled={!input.trim() || busy}
-                aria-label="Send question"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-farm-primary text-white disabled:opacity-50"
-              >
-                <Send className="h-5 w-5" />
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ask(input);
+          }}
+        >
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t('orType')} aria-label={t('orType')} className="farm-input flex-1" />
+          <button type="submit" disabled={!input.trim() || state !== 'ready'} aria-label={t('send')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-farm-primary text-white disabled:opacity-50">
+            <Send className="h-5 w-5" />
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }

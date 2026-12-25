@@ -35,7 +35,11 @@ export async function refreshForecast(farm: Farm, lang: Language): Promise<EnvSn
     forecast_days: '5',
     timezone: 'auto',
   });
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  const ask = () => fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  const res = await ask().catch(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 3000)); // short failures are common on weak signal
+    return ask();
+  });
   if (!res.ok) throw new Error(`Open-Meteo answered ${res.status}`);
   return api.post<EnvSnapshot>(`/farms/${farm.id}/environment?lang=${lang}`, await res.json());
 }

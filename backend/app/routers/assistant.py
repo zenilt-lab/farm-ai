@@ -1,12 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Farm, PlanTask, SeasonPlan, SoilTest, User
+from app.models import Farm, PlanTask, SoilTest, User
 from app.schemas import AssistantRequest
 from app.security import get_current_user
 from app.services.ai_service import answer_farm_question
 from app.services.formatting import today_in_india
+from app.services.market_service import markets_for
+from app.services.rules_engine import load_crop
+from app.services.weather_moves import current_plans
 
 router = APIRouter(prefix="/assistant", tags=["Voice & Chat Assistant"])
 
@@ -21,35 +25,40 @@ async def ask_assistant(
     if not farm:
         raise HTTPException(status_code=404, detail="Farm not found.")
 
-    active_plan = (
-        db.query(SeasonPlan)
-        .filter(SeasonPlan.farm_id == farm.id, SeasonPlan.status == "active")
-        .order_by(SeasonPlan.created_at.desc())
-        .first()
+    lang = payload.language
+    today = today_in_india()
+    plans = current_plans(db, farm.id)
+    names = {p.id: load_crop(p.crop_id)["name"][lang] for p in plans}
+    jobs = (
+        db.query(PlanTask)
+        .filter(PlanTask.plan_id.in_(names), PlanTask.status == "pending")
+        .order_by(PlanTask.due_date, PlanTask.id)
+        .limit(6)
+        .all()
     )
-    today_tasks = []
-    plan_summary = {}
-    if active_plan:
-        plan_summary = {
-            "crop_name": active_plan.crop_name,
-            "sowing_date": str(active_plan.sowing_date),
-            "quantities_summary": active_plan.quantities_summary,
+    today_tasks = [
+        {
+            "crop": names[r.plan_id],
+            "title": r.title_i18n.get(lang, r.title),
+            "due_date": str(r.due_date),
+            "quantity_text": r.quantity_text,
+            "is_today": r.due_date <= today,
         }
-        rows = (
-            db.query(PlanTask)
-            .filter(PlanTask.plan_id == active_plan.id, PlanTask.status == "pending")
-            .order_by(PlanTask.due_date.asc())
-            .limit(4)
-            .all()
-        )
-        today_tasks = [
+        for r in jobs
+    ]
+    prices = []
+    for crop_id in dict.fromkeys(p.crop_id for p in plans):
+        prices += [
             {
-                "title": r.title,
-                "due_date": str(r.due_date),
-                "quantity_text": r.quantity_text,
-                "is_today": r.due_date <= today_in_india(),
+                "crop": load_crop(crop_id)["name"][lang],
+                "market": m["mandi_name"],
+                "distance_km": m["distance_km"],
+                "price_inr_per_quintal": m["modal_price_inr_per_qtl"],
+                "price_after_transport_inr_per_quintal": m["net_price_inr_per_qtl"],
+                "price_date": m["price_date"],
+                "is_sample_not_real": m["is_sample"],
             }
-            for r in rows
+            for m in (await run_in_threadpool(markets_for, db, crop_id, farm))[:3]
         ]
 
     latest_soil = (
@@ -73,7 +82,16 @@ async def ask_assistant(
         if latest_soil
         else None,
         "weather_current": (farm.env_snapshot or {}).get("current", {}),
-        "active_plan_summary": plan_summary,
+        "weather_next_days": (farm.env_snapshot or {}).get("forecast_5d", []),
+        "active_plan_summary": {
+            "crop_name": names[plans[0].id],
+            "sowing_date": str(plans[0].sowing_date),
+            "quantities_summary": plans[0].quantities_summary,
+        }
+        if plans
+        else {},
+        "today": str(today),
         "today_tasks": today_tasks,
+        "market_prices_best_first": prices,
     }
     return await answer_farm_question(message=payload.message, context=context, language=payload.language)

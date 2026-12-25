@@ -310,9 +310,13 @@ async def answer_farm_question(
     """Answers farmer voice/text questions strictly grounded in their own farm data."""
     if settings.GEMINI_API_KEY:
         prompt = (
-            f"You are FARM AI, a friendly, concise helper speaking to an Indian farmer in language='{language}'. "
-            "Keep answer under 3 short simple sentences. NEVER invent fertilizer/spray quantities — "
-            "refer strictly to the quantities in the provided farm context JSON. "
+            f"You are FARM AI, a helper talking with an Indian farmer. Answer only in "
+            f"{ {'gu': 'simple spoken Gujarati', 'hi': 'simple spoken Hindi', 'en': 'simple English'}[language] }. "
+            "The answer is read aloud: at most 3 short sentences, easy village words, no lists, symbols or English terms. "
+            "Use only the farm facts below. Never invent an amount, price, date or medicine; if the facts do not have it, say so. "
+            "Say prices for one quintal, and say when a price is only a sample. "
+            "Never name a chemical for a sick plant: tell the farmer to take a leaf photo in the app or ask the agriculture officer. "
+            "The question was heard by a phone, so a word may be slightly wrong. "
             f"Farm Context: {json.dumps(context, default=str)}\n"
             f"Farmer asked: {message}\n"
             "Return JSON: {\"reply\": \"...\"}"
@@ -324,36 +328,29 @@ async def answer_farm_question(
     # Deterministic grounded reply fallback (works 100% offline/free!)
     msg_l = message.lower()
     farm_name = context.get("farm_name", "your farm")
-    today_tasks = context.get("today_tasks", [])
+    today_tasks = [j for j in context.get("today_tasks", []) if j.get("is_today", True)]
     weather = context.get("weather_current", {})
     temp = weather.get("temp_c", "—")
     plan_summary = context.get("active_plan_summary", {})
     crop_name = plan_summary.get("crop_name", "")
 
-    if any(k in msg_l for k in ["task", "today", "do", "કામ", "આજે", "काम", "आज"]):
-        if today_tasks:
-            first = today_tasks[0]
-            if language == "gu":
-                reply = f"આજે {farm_name} પર {len(today_tasks)} કામ છે. પહેલું: {first['title']} ({first['quantity_text']})."
-            elif language == "hi":
-                reply = f"आज {farm_name} पर {len(today_tasks)} काम हैं। पहला: {first['title']} ({first['quantity_text']})।"
-            else:
-                reply = f"You have {len(today_tasks)} pending task(s) on {farm_name}. First up: {first['title']} — {first['quantity_text']}."
+    if context.get("market_prices_best_first") and any(k in msg_l for k in ["price", "market", "mandi", "sell", "ભાવ", "બજાર", "भाव", "मंडी"]):
+        best = context["market_prices_best_first"][0]
+        price = f"₹{indian_number(best['price_inr_per_quintal'])}"
+        sample = best["is_sample_not_real"]
+        if language == "gu":
+            reply = f"{best['crop']}: {best['market']} માં એક ક્વિન્ટલનો ભાવ {price} છે." + (" આ નમૂનાનો ભાવ છે, સાચો નથી." if sample else "")
+        elif language == "hi":
+            reply = f"{best['crop']}: {best['market']} में एक क्विंटल का भाव {price} है।" + (" यह नमूना भाव है, असली नहीं।" if sample else "")
         else:
-            reply = (
-                "આજે કોઈ બાકી કામ નથી! તમારા પાકની દેખરેખ રાખો."
-                if language == "gu"
-                else "आज कोई काम बाकी नहीं है! खेत की निगरानी करते रहें।"
-                if language == "hi"
-                else f"No urgent pending tasks right now for {farm_name}. Keep monitoring soil moisture!"
-            )
+            reply = f"{best['crop']}: the price at {best['market']} is {price} for one quintal." + (" This is a sample, not a real price." if sample else "")
     elif any(k in msg_l for k in ["weather", "rain", "water", "temp", "વરસાદ", "હવામાન", "પાણી", "बारिश", "मौसम", "पानी"]):
         if language == "gu":
             reply = f"હાલમાં {farm_name} નું તાપમાન લગભગ {temp}°C છે. વરસાદની આગાહી હોય તો છંટકાવ અને પિયત રોકો."
         elif language == "hi":
             reply = f"अभी {farm_name} का तापमान लगभग {temp}°C है। बारिश का अनुमान हो तो छिड़काव और सिंचाई रोक दें।"
         else:
-            reply = f"Current temperature near {farm_name} is ~{temp}°C. If rain is forecast, use the Weather Pivot button to pause spraying and watering."
+            reply = f"Current temperature near {farm_name} is ~{temp}°C. If rain is forecast, stop spraying and watering."
     elif any(k in msg_l for k in ["fertilizer", "urea", "dap", "seed", "ખાતર", "યુરિયા", "બિયારણ", "खाद", "यूरिया", "बीज"]):
         npk = (plan_summary.get("quantities_summary") or {}).get("npk", {})
         bags = npk.get("bags", {})
@@ -375,6 +372,23 @@ async def answer_farm_question(
             if language == "hi"
             else "Open Crop Health and take a clear photo of the leaf. FARM AI always suggests organic-first options (Neem oil, Trichoderma, sticky traps) before chemicals."
         )
+    elif any(k in msg_l for k in ["task", "today", "do", "કામ", "આજે", "काम", "आज"]):
+        if today_tasks:
+            first = today_tasks[0]
+            if language == "gu":
+                reply = f"આજે {farm_name} પર {len(today_tasks)} કામ છે. પહેલું: {first['title']} ({first['quantity_text']})."
+            elif language == "hi":
+                reply = f"आज {farm_name} पर {len(today_tasks)} काम हैं। पहला: {first['title']} ({first['quantity_text']})।"
+            else:
+                reply = f"Jobs today on {farm_name}: {len(today_tasks)}. First: {first['title']} ({first['quantity_text']})."
+        else:
+            reply = (
+                "આજે કોઈ બાકી કામ નથી! તમારા પાકની દેખરેખ રાખો."
+                if language == "gu"
+                else "आज कोई काम बाकी नहीं है! खेत की निगरानी करते रहें।"
+                if language == "hi"
+                else f"There is no work today on {farm_name}."
+            )
     else:
         reply = (
             f"નમસ્તે! {farm_name} વિશે તમે આજનું કામ, હવામાન, ખાતર, રોગ અથવા મંડી ભાવ પૂછી શકો છો."

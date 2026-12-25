@@ -86,7 +86,10 @@ const en = {
   noAlerts: 'No alerts', markRead: 'OK', language: 'Language', areaUnit: 'Land measure', serverUrl: 'Server address (for support only)', serverSaved: 'Saved. Close and open the app again.',
   reminderTitle: "Today's farm work", rainTomorrow: 'Rain tomorrow. Check your work.', heatTomorrow: 'Very hot tomorrow. Water early.',
   // voice
-  askPlaceholder: 'Ask about today’s work, rain, fertilizer...', listening: 'Listening...',
+  listening: 'Speak now...', tapAndSpeak: 'Tap and speak', thinking: 'Wait a moment...', orType: 'Or type here', send: 'Send', close: 'Close', readAloud: 'Read aloud',
+  youCanAsk: 'You can ask:', askWork: 'What work is there today?', askRain: 'Will it rain?', askPrice: 'What is the market price today?',
+  notHeard: 'I did not hear you. Tap the mic and speak again.', micBlocked: 'Allow the microphone for FARM AI in your phone settings.',
+  voiceMissing: 'This phone cannot listen. Install or update the Google app, or type your question.', addVoice: 'Your phone has no voice for this language. Tap here to add it.',
 };
 
 export type StringKey = keyof typeof en;
@@ -165,7 +168,10 @@ const gu: Record<StringKey, string> = {
   aiCheck: 'AI એ ફોટો તપાસ્યો', noteCheck: 'તમારા લખાણ પરથી, ફોટા પરથી નહીં', notIdentified: 'ઓળખાયું નથી', oldSample: 'જૂનો નમૂનો, સાચું નથી',
   noAlerts: 'કોઈ સૂચના નથી', markRead: 'બરાબર', language: 'ભાષા', areaUnit: 'જમીનનું માપ', serverUrl: 'સર્વર સરનામું (ફક્ત મદદ માટે)', serverSaved: 'સેવ થયું. એપ બંધ કરીને ફરી ખોલો.',
   reminderTitle: 'આજનું ખેતીનું કામ', rainTomorrow: 'આવતીકાલે વરસાદ. તમારું કામ જુઓ.', heatTomorrow: 'આવતીકાલે ખૂબ ગરમી. વહેલું પાણી આપો.',
-  askPlaceholder: 'આજનું કામ, વરસાદ, ખાતર વિશે પૂછો...', listening: 'સાંભળીએ છીએ...',
+  listening: 'હવે બોલો...', tapAndSpeak: 'દબાવો અને બોલો', thinking: 'થોડી રાહ જુઓ...', orType: 'અથવા અહીં લખો', send: 'મોકલો', close: 'બંધ કરો', readAloud: 'વાંચી સંભળાવો',
+  youCanAsk: 'તમે પૂછી શકો:', askWork: 'આજે શું કામ છે?', askRain: 'વરસાદ આવશે?', askPrice: 'આજે બજાર ભાવ શું છે?',
+  notHeard: 'સંભળાયું નહીં. માઇક દબાવીને ફરી બોલો.', micBlocked: 'ફોનના સેટિંગમાં FARM AI ને માઇક્રોફોનની મંજૂરી આપો.',
+  voiceMissing: 'આ ફોન સાંભળી શકતો નથી. Google એપ ઇન્સ્ટોલ કે અપડેટ કરો, અથવા પ્રશ્ન લખો.', addVoice: 'તમારા ફોનમાં આ ભાષાનો અવાજ નથી. ઉમેરવા અહીં દબાવો.',
 };
 
 const hi: Record<StringKey, string> = {
@@ -242,7 +248,10 @@ const hi: Record<StringKey, string> = {
   aiCheck: 'AI ने फोटो देखी', noteCheck: 'आपके लिखे से, फोटो से नहीं', notIdentified: 'पहचान नहीं हुई', oldSample: 'पुराना नमूना, असली नहीं',
   noAlerts: 'कोई सूचना नहीं', markRead: 'ठीक है', language: 'भाषा', areaUnit: 'ज़मीन का माप', serverUrl: 'सर्वर पता (सिर्फ मदद के लिए)', serverSaved: 'सेव हुआ। ऐप बंद करके फिर खोलें।',
   reminderTitle: 'आज का खेती का काम', rainTomorrow: 'कल बारिश। अपना काम देखें।', heatTomorrow: 'कल बहुत गर्मी। जल्दी पानी दें।',
-  askPlaceholder: 'आज का काम, बारिश, खाद के बारे में पूछें...', listening: 'सुन रहे हैं...',
+  listening: 'अब बोलें...', tapAndSpeak: 'दबाएं और बोलें', thinking: 'थोड़ा रुकें...', orType: 'या यहां लिखें', send: 'भेजें', close: 'बंद करें', readAloud: 'पढ़कर सुनाएं',
+  youCanAsk: 'आप पूछ सकते हैं:', askWork: 'आज क्या काम है?', askRain: 'क्या बारिश होगी?', askPrice: 'आज मंडी का भाव क्या है?',
+  notHeard: 'सुनाई नहीं दिया। माइक दबाकर फिर बोलें।', micBlocked: 'फोन की सेटिंग में FARM AI को माइक्रोफोन की अनुमति दें।',
+  voiceMissing: 'यह फोन सुन नहीं सकता। Google ऐप इंस्टॉल या अपडेट करें, या सवाल लिखें।', addVoice: 'आपके फोन में इस भाषा की आवाज़ नहीं है। जोड़ने के लिए यहां दबाएं।',
 };
 
 export const STRINGS: Record<Language, Record<StringKey, string>> = { en, gu, hi };
