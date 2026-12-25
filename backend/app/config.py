@@ -29,7 +29,8 @@ class Settings(BaseSettings):
     SUPABASE_BUCKET: str = "farm-photos"
 
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-flash-latest"
+    # Tried in this order. The light models answer in seconds; the biggest free ones are often overloaded.
+    GEMINI_MODELS: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
 
     DATA_GOV_IN_API_KEY: str = ""
     PUBLIC_WEB_BASE_URL: str = "http://localhost:5173"

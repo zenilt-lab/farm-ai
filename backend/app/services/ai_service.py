@@ -33,10 +33,6 @@ async def call_structured_ai(
     """Optional Gemini structured JSON call. Returns None when unconfigured or unreachable."""
     if not settings.GEMINI_API_KEY:
         return None
-    endpoint = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{settings.GEMINI_MODEL}:generateContent"
-    )
     parts: list[dict[str, Any]] = [{"text": prompt}]
     if image_bytes:
         parts.append(
@@ -51,16 +47,25 @@ async def call_structured_ai(
         "contents": [{"parts": parts}],
         "generationConfig": {"response_mime_type": "application/json", "temperature": 0.2},
     }
-    try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(endpoint, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY})
-            resp.raise_for_status()
-            body = resp.json()
-        text = body["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(text)
-    except Exception as exc:
-        logger.warning("Gemini request failed (%s): %s", settings.GEMINI_MODEL, exc)
-        return None
+    for model in filter(None, (m.strip() for m in settings.GEMINI_MODELS.split(","))):
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                resp = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    json=payload,
+                    headers={"x-goog-api-key": settings.GEMINI_API_KEY},
+                )
+                resp.raise_for_status()
+                body = resp.json()
+            answer = json.loads("".join(p.get("text", "") for p in body["candidates"][0]["content"]["parts"]))
+            if isinstance(answer, dict):
+                return answer
+            logger.warning("Gemini %s gave an answer of the wrong kind", model)
+        except httpx.HTTPStatusError as exc:
+            logger.warning("Gemini %s refused: %s", model, exc.response.status_code)
+        except Exception as exc:
+            logger.warning("Gemini %s failed: %s", model, type(exc).__name__)
+    return None
 
 
 _SOIL_LIMITS = {
@@ -157,6 +162,56 @@ _LEAF_NOT_IDENTIFIED = {
 }
 
 
+# Common problems without a checked treatment in treatments.json. The app says the name and sends the farmer
+# to an expert, instead of forcing the photo onto the nearest disease it can treat.
+_OTHER_PROBLEMS: dict[str, dict[str, Any]] = {
+    "late_blight": {"crops": ["tomato"], "en": "Late blight", "gu": "પાછોતરો સુકારો (લેટ બ્લાઈટ)", "hi": "पछेती झुलसा (लेट ब्लाइट)"},
+    "leaf_curl_virus": {"crops": ["tomato", "cotton"], "en": "Leaf curl virus", "gu": "પાન કોકડાવાનો વાયરસ", "hi": "पत्ती मरोड़ वायरस"},
+    "bacterial_spot": {"crops": ["tomato", "cotton"], "en": "Bacterial leaf spot", "gu": "બેક્ટેરિયાથી થતા પાનનાં ટપકાં", "hi": "जीवाणु पत्ती धब्बा"},
+    "leaf_mold": {"crops": ["tomato"], "en": "Leaf mold", "gu": "પાનની ફૂગ (લીફ મોલ્ડ)", "hi": "पत्ती फफूंद (लीफ मोल्ड)"},
+    "brown_rust": {"crops": ["wheat"], "en": "Brown (leaf) rust", "gu": "બદામી ગેરુ", "hi": "भूरा रतुआ"},
+    "black_rust": {"crops": ["wheat"], "en": "Black (stem) rust", "gu": "કાળો ગેરુ", "hi": "काला रतुआ"},
+    "powdery_mildew": {"crops": ["wheat", "tomato", "cotton", "groundnut"], "en": "Powdery mildew", "gu": "ભૂકી છારો", "hi": "चूर्णिल आसिता"},
+    "groundnut_rust": {"crops": ["groundnut"], "en": "Groundnut rust", "gu": "મગફળીનો ગેરુ", "hi": "मूंगफली का रतुआ"},
+    "leaf_miner": {"crops": ["tomato", "groundnut", "cotton"], "en": "Leaf miner", "gu": "પાન કોરીયું", "hi": "पत्ती सुरंगक"},
+    "spider_mites": {"crops": ["tomato", "cotton", "groundnut"], "en": "Spider mites", "gu": "પાન કથીરી", "hi": "मकड़ी (माइट)"},
+    "nutrient_shortage": {"crops": ["wheat", "tomato", "cotton", "groundnut"], "en": "Shortage of plant food", "gu": "પોષક તત્ત્વની ખામી", "hi": "पोषक तत्व की कमी"},
+}
+_LEAF_MAYBE = {
+    "name": {"en": "Maybe: {problem}", "gu": "કદાચ: {problem}", "hi": "शायद: {problem}"},
+    "advice": {
+        "en": "This looks like {problem}, but we are not sure. Do not spray yet. Show the leaf to your agriculture officer today.",
+        "gu": "આ {problem} જેવું લાગે છે, પણ ખાતરી નથી. હમણાં છંટકાવ ન કરો. આજે જ પાન તમારા ખેતીવાડી અધિકારીને બતાવો.",
+        "hi": "यह {problem} जैसा लगता है, पर पक्का नहीं है। अभी छिड़काव न करें। आज ही पत्ती अपने कृषि अधिकारी को दिखाएं।",
+    },
+}
+
+# Measured on 25 labelled tomato photos: every free model named only about half correctly, often while "95% sure".
+# So a photo result is always a "maybe", and never leads to a chemical.
+_COMPARE_FIRST = {
+    "en": "Look for this: {symptoms} The photo check is often wrong. If it does not match, do nothing yet. Ask your agriculture officer before using any chemical.",
+    "gu": "આ નિશાની જુઓ: {symptoms} ફોટો તપાસ ઘણી વાર ખોટી પડે છે. મેળ ન ખાય તો હમણાં કંઈ ન કરો. કોઈ પણ રાસાયણિક દવા પહેલાં ખેતીવાડી અધિકારીને પૂછો.",
+    "hi": "यह निशानी देखें: {symptoms} फोटो जांच कई बार गलत होती है। मेल न खाए तो अभी कुछ न करें। कोई भी रासायनिक दवा से पहले कृषि अधिकारी से पूछें।",
+}
+_NO_PROBLEM_SEEN = {
+    "name": {"en": "No clear problem seen", "gu": "કોઈ ચોખ્ખી તકલીફ દેખાતી નથી", "hi": "कोई साफ समस्या नहीं दिखी"},
+    "advice": {
+        "en": "The photo check can miss a disease. If the plant looks sick to you, show the leaf to your agriculture officer.",
+        "gu": "ફોટો તપાસમાં રોગ ચૂકી જવાય છે. છોડ તમને બીમાર લાગે તો પાન ખેતીવાડી અધિકારીને બતાવો.",
+        "hi": "फोटो जांच में रोग छूट सकता है। पौधा आपको बीमार लगे तो पत्ती कृषि अधिकारी को दिखाएं।",
+    },
+}
+
+_LEAF_CHECK_BUSY = {
+    "name": {"en": "Photo not checked", "gu": "ફોટો તપાસાયો નથી", "hi": "फोटो की जांच नहीं हुई"},
+    "advice": {
+        "en": "The photo check is busy now. Your photo is fine. Try again after some time, or write what you see.",
+        "gu": "ફોટો તપાસ અત્યારે વ્યસ્ત છે. તમારો ફોટો બરાબર છે. થોડી વાર પછી ફરી પ્રયત્ન કરો, અથવા શું દેખાય છે તે લખો.",
+        "hi": "फोटो जांच अभी व्यस्त है। आपकी फोटो ठीक है। कुछ देर बाद फिर कोशिश करें, या जो दिखे वह लिखें।",
+    },
+}
+
+
 def _match_farmer_note(crop_id: str, farmer_note: str) -> Optional[dict[str, Any]]:
     """Best keyword match from the farmer's own words. Never concludes that a leaf is healthy."""
     note = (farmer_note or "").lower()
@@ -182,23 +237,37 @@ async def diagnose_leaf(
     match: Optional[dict[str, Any]] = None
     confidence = 0.0
     data_label = "NOT_IDENTIFIED"
+    not_found = _LEAF_NOT_IDENTIFIED
+    problem: Optional[str] = None  # named by the photo check, but without a checked treatment
 
     if image_bytes:
+        others = {k: v["en"] for k, v in _OTHER_PROBLEMS.items() if crop_id in v["crops"]}
         prompt = (
-            f"You are an Indian agronomist assistant inspecting a {crop_id} leaf photo. "
+            f"You are an Indian plant doctor inspecting a photo of a {crop_id} plant. "
             f"Farmer note: {json.dumps(farmer_note, ensure_ascii=False)}. "
-            f"Pick the id that matches the photo from {[*options, 'unknown']}. "
-            "Use 'unknown' if the photo is not a leaf, is unclear, or fits none of them. "
-            'Return JSON: {"disease_id": "...", "confidence": 0.0-1.0}.'
+            "First write what is really visible: spots (shape, rings, colour, dry or water-soaked), powder, insects, curling. "
+            f"Then pick one id from {[*options, *others, 'unknown']}. "
+            f"What they look like: {json.dumps({k: [t['name']['en'], t['symptoms']['en']] for k, t in options.items()} | others)}. "
+            "Choose insects only if you can see insects, honeydew or their damage. "
+            "An evenly green leaf without spots or insects is healthy, even if it is slightly bent or shiny. "
+            "Use 'unknown' if the photo is not this crop, is unclear, or shows something not in the list. A wrong name makes the farmer buy the wrong spray. "
+            'Return JSON: {"seen": "...", "disease_id": "...", "confidence": 0.0-1.0}.'
         )
         res = await call_structured_ai(prompt, image_bytes=image_bytes, mime_type=mime_type)
+        if res is None and settings.GEMINI_API_KEY:
+            not_found = _LEAF_CHECK_BUSY  # do not blame the farmer's photo
         if isinstance(res, dict):
             score = _number_in_range(res.get("confidence"), 0, 1) or 0.0
             candidate = options.get(str(res.get("disease_id")))
-            if candidate and score >= _MIN_LEAF_CONFIDENCE:
+            if candidate and candidate["id"] == "healthy_leaf":
+                not_found = _NO_PROBLEM_SEEN  # what the farmer wrote still counts more
+            elif candidate and score >= _MIN_LEAF_CONFIDENCE:
                 match, confidence, data_label = candidate, round(score, 2), "LIVE_AI"
+            elif res.get("disease_id") in others and score >= _MIN_LEAF_CONFIDENCE:
+                problem = _OTHER_PROBLEMS[res["disease_id"]][language]
+                not_found = {part: {language: text[language].format(problem=problem)} for part, text in _LEAF_MAYBE.items()}
 
-    if match is None:
+    if match is None and problem is None:
         match = _match_farmer_note(crop_id, farmer_note)
         if match:
             data_label = "NOTE_MATCH"
@@ -206,22 +275,29 @@ async def diagnose_leaf(
     if match is None:
         return {
             "disease_id": "unknown",
-            "disease_name": _LEAF_NOT_IDENTIFIED["name"][language],
+            "disease_name": not_found["name"][language],
             "severity": "Unknown",
             "confidence": 0.0,
-            "symptoms": _LEAF_NOT_IDENTIFIED["advice"][language],
+            "symptoms": not_found["advice"][language],
             "organic_options": [],
             "inorganic_options": [],
             "data_label": data_label,
         }
+    name = match["name"].get(language, match["name"]["en"])
+    symptoms = match["symptoms"].get(language, match["symptoms"]["en"])
+    chemicals = match["inorganic_fallback"]
+    if data_label == "LIVE_AI":
+        chemicals = []
+        name = _LEAF_MAYBE["name"][language].format(problem=name)
+        symptoms = _COMPARE_FIRST[language].format(symptoms=symptoms)
     return {
         "disease_id": match["id"],
-        "disease_name": match["name"].get(language, match["name"]["en"]),
+        "disease_name": name,
         "severity": match["severity"],
         "confidence": confidence,
-        "symptoms": match["symptoms"].get(language, match["symptoms"]["en"]),
+        "symptoms": symptoms,
         "organic_options": match["organic_first"],
-        "inorganic_options": match["inorganic_fallback"],
+        "inorganic_options": chemicals,
         "data_label": data_label,
     }
 

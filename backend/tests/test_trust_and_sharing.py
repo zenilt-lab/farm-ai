@@ -2,6 +2,9 @@
 
 from datetime import datetime, timedelta
 
+import asyncio
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -89,6 +92,49 @@ def test_leaf_ai_answer_must_be_confident(client, monkeypatch, answer, expected)
     _, headers, farm_id = demo(client)
     fake_ai(monkeypatch, answer)
     assert leaf_check(client, headers, farm_id)["disease_id"] == expected
+
+
+def test_leaf_photo_result_is_only_a_maybe(client, monkeypatch):
+    _, headers, farm_id = demo(client)
+    fake_ai(monkeypatch, {"disease_id": "early_blight", "confidence": 0.99})
+    check = leaf_check(client, headers, farm_id)
+    assert check["disease_name"].startswith("Maybe: ") and "often wrong" in check["symptoms"]
+    assert check["organic_options"] and check["inorganic_options"] == []
+    assert leaf_check(client, headers, farm_id, language="gu")["disease_name"].startswith("કદાચ: ")
+
+    # a known disease without a checked treatment: its name, but no treatment
+    fake_ai(monkeypatch, {"disease_id": "late_blight", "confidence": 0.9})
+    check = leaf_check(client, headers, farm_id, note="brown ring")
+    assert check["disease_name"] == "Maybe: Late blight" and check["organic_options"] == []
+    assert client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers).status_code == 400
+
+    fake_ai(monkeypatch, {"disease_id": "healthy_leaf", "confidence": 1})
+    assert leaf_check(client, headers, farm_id)["disease_name"] == "No clear problem seen"
+    assert leaf_check(client, headers, farm_id, note="yellow orange stripe", crop="wheat")["disease_id"] == "yellow_rust"
+
+
+def test_busy_photo_check_does_not_blame_the_photo(client, monkeypatch):
+    _, headers, farm_id = demo(client)
+    fake_ai(monkeypatch, None)
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    check = leaf_check(client, headers, farm_id)
+    assert check["disease_name"] == "Photo not checked" and "Your photo is fine" in check["symptoms"]
+
+
+def test_second_model_answers_when_the_first_is_busy(monkeypatch):
+    asked = []
+
+    def answer(request):
+        asked.append(str(request.url))
+        if len(asked) == 1:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(ai_service.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(answer), **k))
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    assert asyncio.run(ai_service.call_structured_ai("hi")) == {"ok": 1}
+    assert len(asked) == 2 and asked[0] != asked[1] and "test-key" not in "".join(asked)
 
 
 def test_unread_soil_card_returns_no_numbers(client):

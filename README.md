@@ -93,7 +93,7 @@ npm run dev
 |---|---|
 | `DATABASE_URL` | SQLite (`./data/farmai.db`), for local use only. **Required on Render** (Supabase Session Pooler URL), because Render's free disk is wiped on every restart. |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Photos are kept in the database online, and on the local disk in development. Set these to use a public Supabase bucket named `farm-photos` instead. |
-| `GEMINI_API_KEY` | Photos are not read. The farmer types soil values, and leaf problems are matched only from the farmer's description. The assistant answers from saved farm data. |
+| `GEMINI_API_KEY` | Free key from Google AI Studio. Without it, photos are not read. With it, the app reads Soil Health Card photos, answers questions, and suggests what a leaf problem may be. In our test with 25 labelled tomato photos the free models named only about half correctly, so a leaf result is always a "maybe" and never leads to a chemical. |
 | `DATA_GOV_IN_API_KEY` | Free key from data.gov.in. Without it, market prices are samples and are labelled so. With it, the app shows the government's daily prices for markets within about 200 km, updated every 3 hours. |
 
 ---
