@@ -40,7 +40,9 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
   const own = plans.map((p) => p.crop_id);
   const cropIds = Object.keys(CROP_NAMES).sort((a, b) => Number(own.includes(b)) - Number(own.includes(a))); // the farmer's crops first
   const income = est?.income_range_inr;
-  const live = est?.mandis[0]?.is_sample === false;
+  const best = est?.local_mandis[0];
+  const far = est?.far_mandi;
+  const live = best?.is_sample === false;
 
   return (
     <div className="space-y-4">
@@ -50,33 +52,37 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
 
       {est && income && (
         <>
-          <section className="rounded-2xl bg-farm-primary-dark p-5 text-white">
-            <div className="text-base">{t('youMayGet')}</div>
-            <div className="text-3xl font-extrabold">{money(income.net_expected)}</div>
-            <div className="mt-1 text-base">{t('badSeason')}: {money(income.net_low)}</div>
-            <div className="text-base">{t('goodSeason')}: {money(income.net_high)}</div>
-            <div className="mt-3 border-t border-white/25 pt-3 text-base">
-              <div>{t('harvestAmount')}: <b>{weight(est.yield_qtl_range.low, false)}–{weight(est.yield_qtl_range.high)}</b></div>
-              <div>{t('cost')}: <b>{money(est.cost_estimate_inr)}</b></div>
-            </div>
-            <div className="mt-2 text-sm text-green-100">{t('estimateOnly')}</div>
-          </section>
-
           <section className="space-y-3">
+            <h2 className="text-xl font-extrabold">{t('whereToSell')}</h2>
+            {best && (
+              <div className="rounded-2xl border-2 border-farm-primary bg-white p-4">
+                <div className="text-base">{t('sellHere')}</div>
+                <div className="text-2xl font-extrabold text-farm-primary">{best.mandi_name}</div>
+                <div className="text-base">{t('youGet')} <b>{price(best.net_price_inr_per_qtl)}</b> {t('afterTransport')}</div>
+              </div>
+            )}
+            {far && (
+              <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
+                <div className="text-base font-bold text-amber-900">{t('farPaysMore')}</div>
+                <div className="text-xl font-extrabold">{far.mandi_name}</div>
+                <div className="text-base text-farm-muted">{far.district}, ~{far.distance_km} {t('km')}, {day(far.price_date)}</div>
+                <div className="mt-1 text-base">
+                  {t('youGet')} <b>{price(far.net_price_inr_per_qtl)}</b> {t('afterTransport')}
+                </div>
+                <div className="text-base">{t('moreForHarvest', { money: money(Math.round((far.gain_inr_per_qtl * est.yield_qtl_range.expected) / 100) * 100) })}</div>
+                <div className="mt-2 text-base font-semibold text-amber-900">{t('callFirst')}</div>
+              </div>
+            )}
             <div>
               <div className="mb-1 text-sm font-semibold text-farm-muted">{t('priceIn')}</div>
               <Choices value={weightUnit} onChange={setWeightUnit} options={UNITS.map((u) => ({ value: u, label: t(u) }))} />
             </div>
-            <div className={`rounded-xl px-4 py-3 text-base ${live ? 'bg-green-100 text-farm-primary-dark' : 'bg-amber-100 text-amber-900'}`}>
-              <b>{t(live ? 'livePrice' : 'samplePrice')}.</b> {t(live ? 'liveBody' : 'sampleBody')}
-              {est.mandis.every((m) => m.distance_km > FAR_KM) && <> {t('farAway')}</>}
-            </div>
-            {est.mandis.map((m, i) => (
+            <h3 className="text-lg font-bold">{t('nearMarkets')}</h3>
+            {est.local_mandis.map((m, i) => (
               <div key={m.id} className={`farm-card p-4 ${i === 0 ? 'border-2 border-farm-primary' : ''}`}>
-                {i === 0 && <div className="text-sm font-bold text-farm-primary">★ {t('bestMarket')}</div>}
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-lg font-bold">{m.mandi_name}</div>
+                    <div className="text-lg font-bold">{i === 0 && <span className="text-farm-primary">★ </span>}{m.mandi_name}</div>
                     <div className="flex items-center gap-1 text-base text-farm-muted"><MapPin className="h-4 w-4" /> ~{m.distance_km} {t('km')}{live && <>, {day(m.price_date)}</>}</div>
                   </div>
                   <div className="text-right">
@@ -89,7 +95,24 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
                 </div>
               </div>
             ))}
+            <div className={`rounded-xl px-4 py-3 text-base ${live ? 'bg-green-100 text-farm-primary-dark' : 'bg-amber-100 text-amber-900'}`}>
+              <b>{t(live ? 'livePrice' : 'samplePrice')}.</b> {t(live ? 'liveBody' : 'sampleBody')}
+              {est.local_mandis.every((m) => m.distance_km > FAR_KM) && <> {t('farAway')}</>}
+            </div>
           </section>
+
+          <section className="rounded-2xl bg-farm-primary-dark p-5 text-white">
+            <div className="text-base">{t('youMayGet')}</div>
+            <div className="text-3xl font-extrabold">{money(income.net_expected)}</div>
+            <div className="mt-1 text-base">{t('badSeason')}: {money(income.net_low)}</div>
+            <div className="text-base">{t('goodSeason')}: {money(income.net_high)}</div>
+            <div className="mt-3 border-t border-white/25 pt-3 text-base">
+              <div>{t('harvestAmount')}: <b>{weight(est.yield_qtl_range.low, false)}–{weight(est.yield_qtl_range.high)}</b></div>
+              <div>{t('cost')}: <b>{money(est.cost_estimate_inr)}</b></div>
+            </div>
+            <div className="mt-2 text-sm text-green-100">{t('estimateOnly')}</div>
+          </section>
+
         </>
       )}
     </div>

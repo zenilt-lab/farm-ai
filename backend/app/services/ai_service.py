@@ -33,6 +33,7 @@ async def call_structured_ai(
     image_bytes: Optional[bytes] = None,
     mime_type: str = "image/jpeg",
     models: Optional[str] = None,
+    seconds: float = 12.0,
 ) -> Optional[dict[str, Any]]:
     """Optional Gemini structured JSON call. Returns None when unconfigured or unreachable."""
     if not settings.GEMINI_API_KEY:
@@ -53,7 +54,7 @@ async def call_structured_ai(
     }
     for model in filter(None, (m.strip() for m in (models or settings.GEMINI_MODELS).split(","))):
         try:
-            async with httpx.AsyncClient(timeout=12.0) as client:
+            async with httpx.AsyncClient(timeout=seconds) as client:
                 resp = await client.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                     json=payload,
@@ -344,7 +345,7 @@ async def answer_farm_question(
             f"{ {'gu': 'simple spoken Gujarati', 'hi': 'simple spoken Hindi', 'en': 'simple English'}[language] }. "
             "The answer is read aloud: at most 3 short sentences, easy village words, no lists, symbols or English terms. "
             "Use only the farm facts below. Never invent an amount, price, date or medicine; if the facts do not have it, say so. "
-            "Say prices for one quintal, and say when a price is only a sample. "
+            "Say prices for one quintal, and say when a price is only a sample. If they ask a price without naming the crop, ask which crop. "
             "Never name a chemical for a sick plant: tell the farmer to take a leaf photo in the app or ask the agriculture officer. "
             "The question was heard by a phone, so a word may be slightly wrong. "
             f"Farm Context: {json.dumps(context, default=str)}\n"
@@ -364,17 +365,7 @@ async def answer_farm_question(
     plan_summary = context.get("active_plan_summary", {})
     crop_name = plan_summary.get("crop_name", "")
 
-    if context.get("market_prices_best_first") and any(k in msg_l for k in ["price", "market", "mandi", "sell", "ભાવ", "બજાર", "भाव", "मंडी"]):
-        best = context["market_prices_best_first"][0]
-        price = f"₹{indian_number(best['price_inr_per_quintal'])}"
-        sample = best["is_sample_not_real"]
-        if language == "gu":
-            reply = f"{best['crop']}: {best['market']} માં એક ક્વિન્ટલનો ભાવ {price} છે." + (" આ નમૂનાનો ભાવ છે, સાચો નથી." if sample else "")
-        elif language == "hi":
-            reply = f"{best['crop']}: {best['market']} में एक क्विंटल का भाव {price} है।" + (" यह नमूना भाव है, असली नहीं।" if sample else "")
-        else:
-            reply = f"{best['crop']}: the price at {best['market']} is {price} for one quintal." + (" This is a sample, not a real price." if sample else "")
-    elif any(k in msg_l for k in ["weather", "rain", "water", "temp", "વરસાદ", "હવામાન", "પાણી", "बारिश", "मौसम", "पानी"]):
+    if any(k in msg_l for k in ["weather", "rain", "water", "temp", "વરસાદ", "હવામાન", "પાણી", "बारिश", "मौसम", "पानी"]):
         if language == "gu":
             reply = f"હાલમાં {farm_name} નું તાપમાન લગભગ {temp}°C છે. વરસાદની આગાહી હોય તો છંટકાવ અને પિયત રોકો."
         elif language == "hi":

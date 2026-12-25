@@ -7,7 +7,7 @@ import pytest
 from app.config import settings
 from app.database import SessionLocal
 from app.models import MandiPrice
-from app.services import market_service
+from app.services import market_service, price_talk
 from app.services.formatting import today_in_india
 from app.services.places import locate_market
 from tests.test_farmer_basics import API, client, demo  # noqa: F401
@@ -97,6 +97,83 @@ def test_saved_prices_show_at_once_and_update_behind(client, government, monkeyp
             return
         time.sleep(0.05)
     raise AssertionError("the new price never arrived")
+
+
+
+def ask(client, headers, farm_id, message, language="en", asked=None):
+    body = {"farm_id": farm_id, "message": message, "language": language, "asked": asked}
+    res = client.post(f"{API}/assistant/ask", json=body, headers=headers)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+def market_day(far_price, far_days_ago=0):
+    """Three markets near the demo farm in Gondal, and one far away in Palanpur"""
+    today = today_in_india()
+    return [
+        record("Gondal APMC", 7000, today, "Cotton"), record("Rajkot APMC", 7300, today, "Cotton"),
+        record("Jetpur APMC", 6900, today, "Cotton"),
+        record("Palanpur APMC", far_price, today - timedelta(days=far_days_ago), "Cotton", district="Banaskantha"),
+    ]
+
+
+@pytest.mark.parametrize("price, days_ago, shown", [(8500, 0, True), (7600, 0, False), (20000, 0, False), (8500, 4, False)])
+def test_far_market_only_if_it_pays_clearly_more(client, government, price, days_ago, shown):
+    _, headers, farm_id = demo(client)
+    government.records = market_day(price, days_ago)
+    est = sell(client, headers, farm_id, "cotton")
+    assert [m["mandi_name"] for m in est["local_mandis"]] == ["Rajkot APMC", "Gondal APMC", "Jetpur APMC"]
+    far = est["far_mandi"]
+    assert (far is not None) == shown
+    if shown:
+        assert far["gain_inr_per_qtl"] == far["net_price_inr_per_qtl"] - est["local_mandis"][0]["net_price_inr_per_qtl"] > 300
+    reply = ask(client, headers, farm_id, "Where should I sell cotton?")["reply"]
+    assert reply.startswith("Sell Cotton at Rajkot") and ("Palanpur" in reply) == shown
+
+
+def test_helper_asks_which_crop_then_answers_from_the_farm(client, government):
+    _, headers, farm_id = demo(client)
+    government.records = market_day(7000)
+    for question, language, answer in (
+        ("What is the price?", "en", "Cotton"), ("ભાવ શું છે?", "gu", "કપાસ"), ("भाव क्या है?", "hi", "कपास"),
+        ("ક્યાં વેચું?", "gu", "કપાસ"), ("कहां बेचूं?", "hi", "कपास"),
+    ):
+        first = ask(client, headers, farm_id, question, language)
+        assert len(first["choices"]) == 4 and answer in " ".join(first["choices"]) and "₹" not in first["reply"]
+        second = ask(client, headers, farm_id, answer, language, first["asked"])
+        assert "Rajkot" in second["reply"] and "₹" in second["reply"] and "choices" not in second
+    # an older app sends only the crop name
+    assert "₹7,300" in ask(client, headers, farm_id, "cotton")["reply"]
+    # the farmer may change the subject instead
+    assert "°C" in ask(client, headers, farm_id, "Will it rain?", asked={"wants": "price"})["reply"]
+    for other in ("What is the price of urea?", "ભાવનગર માં વરસાદ આવશે?", "Where is the cotton leaf disease from?"):
+        assert "choices" not in ask(client, headers, farm_id, other) and "₹" not in ask(client, headers, farm_id, other)["reply"]
+
+
+def test_helper_uses_the_place_the_farmer_names(client, government, monkeypatch):
+    _, headers, farm_id = demo(client)
+    government.records = market_day(7000)
+    heard = {}
+
+    async def understand(prompt, seconds):
+        return heard
+
+    monkeypatch.setattr(price_talk, "call_structured_ai", understand)
+    heard.update(wants="price", crop=None, place="Palanpoor")
+    first = ask(client, headers, farm_id, "What is the price in Palanpur?")
+    assert first["asked"] == {"wants": "price", "place": "Palanpoor"}
+    assert "Palanpur: ₹7,000" in ask(client, headers, farm_id, "Cotton", asked=first["asked"])["reply"]
+    heard.update(crop="cotton", place="Delhi")
+    reply = ask(client, headers, farm_id, "price of kotan in Delhi")["reply"]
+    assert "no Cotton price from Delhi" in reply and "Rajkot ₹7,300" in reply
+    heard.update(crop="another", place=None)
+    assert ask(client, headers, farm_id, "price of onion")["reply"].startswith("I only have prices for")
+
+
+def test_road_goes_around_the_gulf():
+    rajkot, mumbai, gondal = (22.30, 70.80), (19.08, 72.88), (21.96, 70.80)
+    assert 650 < market_service.road_km(rajkot, mumbai) == market_service.road_km(mumbai, rajkot) < 800
+    assert 40 < market_service.road_km(rajkot, gondal) < 60
 
 
 def test_market_places():

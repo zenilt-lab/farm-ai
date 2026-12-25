@@ -198,7 +198,7 @@ def test_profit_is_the_same_on_the_crop_and_sell_pages(client):
     assert risks == sorted(risks)
 
 
-def test_helper_answers_the_three_suggested_questions(client):
+def test_helper_answers_the_suggested_questions(client):
     _, headers, farm_id = demo(client)
 
     def ask(message, language):
@@ -208,9 +208,10 @@ def test_helper_answers_the_three_suggested_questions(client):
     assert "પાણી આપો" in ask("આજે શું કામ છે?", "gu")
     assert "पानी दें" in ask("आज क्या काम है?", "hi")
     for question, language, word in (
-        ("What is the market price today?", "en", "for one quintal"),
-        ("આજે બજાર ભાવ શું છે?", "gu", "ક્વિન્ટલ"),
-        ("आज मंडी का भाव क्या है?", "hi", "क्विंटल"),
+        ("What is the market price today?", "en", "Which crop"),
+        ("આજે બજાર ભાવ શું છે?", "gu", "કયા પાકનો"),
+        ("आज मंडी का भाव क्या है?", "hi", "किस फसल का"),
+        ("कपास कहां बेचें?", "hi", "क्विंटल"),
     ):
         assert word in ask(question, language)
     assert "°C" in ask("વરસાદ આવશે?", "gu")

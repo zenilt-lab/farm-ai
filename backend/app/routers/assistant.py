@@ -9,6 +9,7 @@ from app.security import get_current_user
 from app.services.ai_service import answer_farm_question
 from app.services.formatting import today_in_india
 from app.services.market_service import markets_for
+from app.services.price_talk import talk_about_prices
 from app.services.rules_engine import load_crop
 from app.services.weather_moves import current_plans
 
@@ -26,6 +27,10 @@ async def ask_assistant(
         raise HTTPException(status_code=404, detail="Farm not found.")
 
     lang = payload.language
+    price_answer = await talk_about_prices(db, farm, payload.message, lang, payload.asked and payload.asked.model_dump())
+    if price_answer:
+        return {**price_answer, "data_label": "SAVED_PRICES", "language": lang}
+
     today = today_in_india()
     plans = current_plans(db, farm.id)
     names = {p.id: load_crop(p.crop_id)["name"][lang] for p in plans}

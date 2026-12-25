@@ -321,10 +321,17 @@ class LeafCheckOut(BaseModel):
 
 
 # --- Assistant ---
+class AskedBefore(BaseModel):
+    """What the helper asked back last time, sent again with the farmer's answer"""
+    wants: str = Field(default="price", pattern="^(price|sell)$")
+    place: Optional[str] = Field(default=None, max_length=60)
+
+
 class AssistantRequest(BaseModel):
     farm_id: int
     message: str = Field(..., min_length=1, max_length=1000)
     language: str = Field(default="en", pattern="^(en|gu|hi)$")
+    asked: Optional[AskedBefore] = None
 
 
 # --- Alerts ---

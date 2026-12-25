@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Send, Volume2, X } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { useI18n } from '../i18n';
-import type { Language } from '../types';
+import type { AssistantReply, Language } from '../types';
 import { installVoice, listen, speak, stopListening, stopSpeaking, VoiceError } from '../voice';
 
 interface Message {
   from: 'farmer' | 'app';
   text: string;
+  choices?: string[];
 }
 
 const LANGUAGES: [Language, string][] = [['gu', 'ગુજરાતી'], ['hi', 'हिन्दी'], ['en', 'English']];
@@ -19,6 +20,7 @@ export function VoiceDrawer({ onClose, farmId }: { onClose: () => void; farmId: 
   const [state, setState] = useState<'ready' | 'listening' | 'thinking'>('ready');
   const [noVoice, setNoVoice] = useState(false);
   const open = useRef(true);
+  const asked = useRef<AssistantReply['asked']>(undefined);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,9 +40,9 @@ export function VoiceDrawer({ onClose, farmId }: { onClose: () => void; farmId: 
       .then((spoken) => setNoVoice(!spoken))
       .catch(() => setNoVoice(true));
 
-  const reply = (text: string) => {
+  const reply = (text: string, choices?: string[]) => {
     if (!open.current) return; // closed while waiting: stay silent
-    setMessages((all) => [...all, { from: 'app', text }]);
+    setMessages((all) => [...all, { from: 'app', text, choices }]);
     void say(text);
   };
 
@@ -52,7 +54,9 @@ export function VoiceDrawer({ onClose, farmId }: { onClose: () => void; farmId: 
     setMessages((all) => [...all, { from: 'farmer', text: message }]);
     setState('thinking');
     try {
-      reply((await api.post<{ reply: string }>('/assistant/ask', { farm_id: farmId, message, language: lang })).reply);
+      const answer = await api.post<AssistantReply>('/assistant/ask', { farm_id: farmId, message, language: lang, asked: asked.current });
+      asked.current = answer.asked;
+      reply(answer.reply, answer.choices);
     } catch (e) {
       reply(t(e instanceof ApiError ? 'tryAgain' : 'noSignal'));
     } finally {
@@ -105,7 +109,7 @@ export function VoiceDrawer({ onClose, farmId }: { onClose: () => void; farmId: 
           {messages.length === 0 && (
             <>
               <p className="py-1 text-lg font-bold">{t('youCanAsk')}</p>
-              {(['askWork', 'askRain', 'askPrice'] as const).map((key) => (
+              {(['askWork', 'askRain', 'askPrice', 'askSell'] as const).map((key) => (
                 <button
                   key={key}
                   type="button"
@@ -129,6 +133,20 @@ export function VoiceDrawer({ onClose, farmId }: { onClose: () => void; farmId: 
                 </button>
               </div>
             )
+          )}
+          {state === 'ready' && messages[messages.length - 1]?.choices && (
+            <div className="grid grid-cols-2 gap-2">
+              {messages[messages.length - 1].choices!.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  onClick={() => void ask(choice)}
+                  className="min-h-[48px] rounded-2xl border-2 border-farm-primary bg-white px-3 text-lg font-bold text-farm-primary"
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
           )}
           {noVoice && (
             <button type="button" onClick={installVoice} className="w-full rounded-2xl bg-amber-100 px-4 py-3 text-left text-base text-amber-900">

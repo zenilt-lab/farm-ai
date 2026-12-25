@@ -34,6 +34,12 @@ RETRY_SECONDS = 10 * 60
 KEEP_DAYS = 7  # a market that did not report today still shows its last price, with the date
 NEAR_KM = 200
 SHOWN_MARKETS = 6
+LOCAL_MARKETS = 3  # the nearest ones, which the farmer knows
+FAR_KM = {"tomato": 250}  # it spoils on the way
+DEFAULT_FAR_KM = 600
+WORTH_GOING = 1.05  # the transport cost is rough, so a small gain far away means nothing
+TOO_GOOD = 1.4  # such a price is another quality, or a mistake
+FAR_PRICE_DAYS = 2
 
 DEFAULT_MANDIS = [
     # Wheat
@@ -73,10 +79,28 @@ def rent_for(farm: Farm, area_ha: float) -> float:
     return farm.rent_inr * min(1.0, area_ha / farm.area_ha) if farm.area_ha else farm.rent_inr
 
 
+def _straight_km(a: tuple, b: tuple) -> float:
+    return haversine_m(*a, *b) / 1000
+
+
+def road_km(a: tuple, b: tuple) -> int:
+    """Rough road distance. There is no road across the gulfs of Gujarat, only around them."""
+    straight = _straight_km(a, b)
+    for corner, one_side, other_side in (
+        # Khambhat: Saurashtra to south Gujarat and Mumbai
+        ((22.55, 72.40), lambda p: p[0] < 22.4 and 68.8 < p[1] < 72.4, lambda p: p[0] < 22.4 and p[1] >= 72.4),
+        # Kutch: Bhuj to Jamnagar
+        ((23.15, 70.75), lambda p: p[0] >= 22.75 and 68 < p[1] < 70.6, lambda p: p[0] < 22.75 and 68.8 < p[1] < 70.6),
+    ):
+        if (one_side(a) and other_side(b)) or (one_side(b) and other_side(a)):
+            straight = max(straight, _straight_km(a, corner) + _straight_km(corner, b))
+    return round(straight * ROAD_FACTOR)
+
+
 def _distance_and_transport(row: MandiPrice, farm: Farm) -> tuple[int, int]:
     """Rough road distance in km, and a rough cost to carry one quintal that far."""
     lat, lon = (row.latitude, row.longitude) if row.latitude is not None else MANDI_LOCATIONS[row.mandi_name]
-    km = round(haversine_m(farm.latitude, farm.longitude, lat, lon) / 1000 * ROAD_FACTOR)
+    km = road_km((farm.latitude, farm.longitude), (lat, lon))
     return km, round(25 + 1.15 * km)
 
 
@@ -185,8 +209,8 @@ def _refresh_in_background() -> None:
         refresh_live_prices(db)
 
 
-def markets_for(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
-    """Markets near this farm, the best price after transport first. Samples only if there is no real price."""
+def _all_markets(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
+    """Every market with a price this week, as seen from this farm. Samples only if there is no real price."""
     seed_mandi_prices(db)
     oldest = today_in_india() - timedelta(days=KEEP_DAYS)
     if db.query(MandiPrice.id).filter(MandiPrice.is_sample.is_(False), MandiPrice.price_date >= oldest).first():
@@ -220,11 +244,41 @@ def markets_for(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
                 "is_sample": r.is_sample,
             }
         )
-    if latest:  # nobody drives across India for a better price
+    return mandis
+
+
+def markets_for(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
+    """Markets near this farm, the best price after transport first."""
+    mandis = _all_markets(db, crop_id, farm)
+    if mandis and not mandis[0]["is_sample"]:  # nobody drives across India for a better price
         near = [m for m in mandis if m["distance_km"] <= NEAR_KM]
         mandis = near or sorted(mandis, key=lambda m: m["distance_km"])[:3]
     mandis.sort(key=lambda m: m["net_price_inr_per_qtl"], reverse=True)
     return mandis[:SHOWN_MARKETS]
+
+
+def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
+    """The nearest markets, the best price after transport first, and one farther market if it pays clearly more."""
+    everywhere = sorted(_all_markets(db, crop_id, farm), key=lambda m: m["distance_km"])
+    local = sorted(everywhere[:LOCAL_MARKETS], key=lambda m: m["net_price_inr_per_qtl"], reverse=True)
+    far = None
+    if local and not local[0]["is_sample"]:
+        best = local[0]["net_price_inr_per_qtl"]
+        usual = median(m["modal_price_inr_per_qtl"] for m in local)
+        newest = max(m["price_date"] for m in everywhere)
+        oldest = str(date.fromisoformat(newest) - timedelta(days=FAR_PRICE_DAYS))
+        worth = [
+            m
+            for m in everywhere[LOCAL_MARKETS:]
+            if m["distance_km"] <= FAR_KM.get(crop_id, DEFAULT_FAR_KM)
+            and m["net_price_inr_per_qtl"] >= best * WORTH_GOING
+            and m["modal_price_inr_per_qtl"] <= usual * TOO_GOOD
+            and m["price_date"] >= oldest
+        ]
+        if worth:
+            far = max(worth, key=lambda m: m["net_price_inr_per_qtl"])
+            far = {**far, "gain_inr_per_qtl": far["net_price_inr_per_qtl"] - best}
+    return {"local": local, "far": far, "all": everywhere}
 
 
 def income_price(crop: dict[str, Any], mandis: list[dict[str, Any]]) -> float:
@@ -243,6 +297,7 @@ def estimate_harvest_and_mandis(db: Session, crop_id: str, area_ha: float, farm:
     cost_est = round(crop["cost_estimate_inr_per_ha"]["total"] * area_ha + rent_for(farm, area_ha))
 
     mandis = markets_for(db, crop_id, farm)
+    compared = compare_markets(db, crop_id, farm)
     net_price = income_price(crop, mandis)  # the crop page uses it too, so both pages agree
 
     y_low = round(y["low"] * area_ha, 1)
@@ -267,4 +322,6 @@ def estimate_harvest_and_mandis(db: Session, crop_id: str, area_ha: float, farm:
             "net_high": round(y_high * net_price - cost_est),
         },
         "mandis": mandis,
+        "local_mandis": compared["local"],
+        "far_mandi": compared["far"],
     }

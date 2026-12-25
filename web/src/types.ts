@@ -255,6 +255,17 @@ export interface HarvestEstimate {
     net_high: number;
   };
   mandis: MandiRow[];
+  /** The nearest ones, the best price after transport first */
+  local_mandis: MandiRow[];
+  /** Farther away, only when it pays clearly more */
+  far_mandi: (MandiRow & { gain_inr_per_qtl: number }) | null;
+}
+
+export interface AssistantReply {
+  reply: string;
+  /** Set when the helper asks something back. It is sent again with the answer. */
+  asked?: { wants: 'price' | 'sell'; place: string | null };
+  choices?: string[];
 }
 
 export interface AlertItem {
