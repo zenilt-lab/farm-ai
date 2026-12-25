@@ -1,0 +1,301 @@
+{
+  "crop_id": "wheat",
+  "name": {
+    "en": "Wheat",
+    "gu": "ઘઉં",
+    "hi": "गेहूं"
+  },
+  "season": "Rabi",
+  "duration_days": 120,
+  "suitable_soil_types": ["loamy", "clay_loam", "black_cotton", "alluvial"],
+  "optimal_ph": [6.0, 7.5],
+  "water_need_mm": 450,
+  "water_level": "Medium",
+  "irrigation_count": 6,
+  "temp_range_c": [12, 26],
+  "heat_stress_threshold_c": 34,
+  "risk_base": "Low",
+  "source": "ICAR-IIWBR Karnal & AAU Anand Rabi Wheat Package of Practices",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 125,
+  "seed_rate_note": "Use certified GW-496 / Lok-1 / HI-1544 seed; treat with Trichoderma viride 4 g/kg before sowing.",
+  "has_nursery": false,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 120,
+    "p": 60,
+    "k": 40,
+    "fym_tonnes": 10
+  },
+  "yield_qtl_per_ha": {
+    "low": 34,
+    "expected": 44,
+    "high": 54
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 5500,
+    "seed": 5200,
+    "fertilizer": 6800,
+    "irrigation": 4500,
+    "labour_and_harvest": 14000,
+    "organic_protection": 2500,
+    "total": 38500,
+    "note": "Estimate only based on regional input averages; actual prices vary by district."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 2425,
+  "market_note": "Sample reference benchmark (Rabi MSP 2025-26 style estimate); verify today's mandi rate before selling.",
+  "schedule": [
+    {
+      "day_offset": -12,
+      "category": "land_preparation",
+      "title": {
+        "en": "Deep ploughing & levelling",
+        "gu": "ઊંડી ખેડ અને જમીન સમતળ કરવી",
+        "hi": "गहरी जुताई और समतलीकरण"
+      },
+      "description": {
+        "en": "Plough 15-20 cm deep twice and level the plot so irrigation water spreads evenly.",
+        "gu": "15-20 સે.મી. ઊંડી બે ખેડ કરીને ખેતર સમતળ કરો જેથી પાણી સરખું ફેલાય.",
+        "hi": "15-20 सेमी गहरी दो जुताई करें और खेत समतल करें ताकि पानी समान रूप से फैले।"
+      },
+      "quantity_rule": {
+        "type": "fym",
+        "per_ha": 10000,
+        "unit": "kg",
+        "label": "Well-decomposed FYM / Compost"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "AAU Anand Soil Preparation Guidelines"
+    },
+    {
+      "day_offset": -2,
+      "category": "seed_quantity",
+      "title": {
+        "en": "Prepare & treat certified wheat seed",
+        "gu": "પ્રમાણિત ઘઉંનું બિયારણ તૈયાર અને પટ આપવો",
+        "hi": "प्रमाणित गेहूं बीज तैयार व उपचारित करें"
+      },
+      "description": {
+        "en": "Clean seed and mix with Trichoderma viride (4 g/kg seed) in shade to prevent soil-borne wilt.",
+        "gu": "બિયારણ સાફ કરી છાંયડામાં ટ્રાયકોડર્મા વિરિડી (4 ગ્રામ/કિલો) નો પટ આપો.",
+        "hi": "बीज साफ करें और छाया में ट्राइकोडर्मा विरिडी (4 ग्राम/किग्रा) से उपचारित करें।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 125,
+        "unit": "kg",
+        "label": "Certified Wheat Seed"
+      },
+      "weather_sensitive": [],
+      "source": "ICAR-IIWBR Seed Rate Advisory"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Basal fertilizer application (before sowing)",
+        "gu": "પાયાનું ખાતર આપવું (વાવણી પહેલાં)",
+        "hi": "आधार खाद डालना (बुवाई से पहले)"
+      },
+      "description": {
+        "en": "Apply 50% Nitrogen, 100% Phosphorus and 100% Potash adjusted to your Soil Health Card.",
+        "gu": "સોઇલ હેલ્થ કાર્ડ મુજબ 50% નાઇટ્રોજન, 100% ફોસ્ફરસ અને 100% પોટાશ પાયામાં આપો.",
+        "hi": "मृदा स्वास्थ्य कार्ड अनुसार 50% नाइट्रोजन, 100% फास्फोरस और 100% पोटाश डालें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 0.5,
+        "p_fraction": 1.0,
+        "k_fraction": 1.0
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR Balanced Fertilization Rule"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Line sowing at 20-22.5 cm spacing",
+        "gu": "20-22.5 સે.મી. અંતરે ચાસમાં વાવણી",
+        "hi": "20-22.5 सेमी कतार में बुवाई"
+      },
+      "description": {
+        "en": "Sow seed 4-5 cm deep with seed drill in moist soil.",
+        "gu": "ભેજવાળી જમીનમાં ઓરણીથી 4-5 સે.મી. ઊંડે વાવણી કરો.",
+        "hi": "नमी वाली मिट्टी में सीड ड्रिल से 4-5 सेमी गहरा बोएं।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "20-22.5 cm row-to-row spacing"
+      },
+      "weather_sensitive": ["rain", "heat"],
+      "source": "AAU Anand Wheat Package"
+    },
+    {
+      "day_offset": 21,
+      "category": "watering",
+      "title": {
+        "en": "1st Critical Irrigation — CRI Stage",
+        "gu": "પહેલું મહત્વનું પિયત — મુકુટ મૂળ અવસ્થા (CRI)",
+        "hi": "पहली मुख्य सिंचाई — सीआरआई अवस्था"
+      },
+      "description": {
+        "en": "Most critical watering stage. Do not miss this irrigation even if soil looks slightly moist.",
+        "gu": "સૌથી મહત્વનું પિયત. છોડના મૂળ બનવા માટે સમયસર પાણી આપો.",
+        "hi": "सबसे महत्वपूर्ण सिंचाई। जड़ विकास के लिए समय पर पानी दें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 65,
+        "label": "Light uniform irrigation (~65 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR Critical Irrigation Stages for Wheat"
+    },
+    {
+      "day_offset": 23,
+      "category": "fertilizer",
+      "title": {
+        "en": "1st Nitrogen Top Dressing (after CRI irrigation)",
+        "gu": "પહેલો યુરિયા હપ્તો (પિયત બાદ)",
+        "hi": "पहली यूरिया टॉप ड्रेसिंग (सिंचाई बाद)"
+      },
+      "description": {
+        "en": "Broadcast 25% of adjusted Nitrogen evenly when soil is moist (vapsa condition).",
+        "gu": "જમીન વરાપમાં હોય ત્યારે બાકીના 25% નાઇટ્રોજનનો હપ્તો સરખો છાંટો.",
+        "hi": "मिट्टी में नमी रहने पर 25% नाइट्रोजन की दूसरी खुराक समान रूप से डालें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.25
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-IIWBR Nitrogen Split Rule"
+    },
+    {
+      "day_offset": 40,
+      "category": "watering",
+      "title": {
+        "en": "2nd Irrigation — Tillering Stage",
+        "gu": "બીજું પિયત — ફૂટની અવસ્થા",
+        "hi": "दूसरी सिंचाई — कल्ले निकलने की अवस्था"
+      },
+      "description": {
+        "en": "Supports healthy side-tillers for higher grain count.",
+        "gu": "વધુ ફૂટ અને સારી દાણાની સંખ્યા માટે પિયત આપો.",
+        "hi": "अधिक कल्लों और मजबूत वृद्धि के लिए सिंचाई करें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 65,
+        "label": "Irrigation (~65 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR Wheat Irrigation Schedule"
+    },
+    {
+      "day_offset": 45,
+      "category": "fertilizer",
+      "title": {
+        "en": "2nd Nitrogen Top Dressing (Final N split)",
+        "gu": "બીજો અને છેલ્લો યુરિયા હપ્તો",
+        "hi": "दूसरी और अंतिम यूरिया टॉप ड्रेसिंग"
+      },
+      "description": {
+        "en": "Apply final 25% Nitrogen split. Avoid excess urea to prevent lodging and rust.",
+        "gu": "છેલ્લો 25% નાઇટ્રોજન આપો. વધુ યુરિયાથી છોડ નમી શકે છે.",
+        "hi": "अंतिम 25% नाइट्रोजन दें। अधिक यूरिया से फसल गिर सकती है।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.25
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-IIWBR Nitrogen Split Rule"
+    },
+    {
+      "day_offset": 55,
+      "category": "spraying",
+      "title": {
+        "en": "Preventive Organic Neem Oil Spray",
+        "gu": "બચાવ માટે ઓર્ગેનિક લીમડાના તેલનો છંટકાવ",
+        "hi": "बचाव हेतु जैविक नीम तेल छिड़काव"
+      },
+      "description": {
+        "en": "Preventive spray for aphids and sucking pests. Spray early morning or late evening.",
+        "gu": "મોલોમશી અને ચૂસિયા જીવાત સામે રક્ષણ માટે સવારે અથવા સાંજે છંટકાવ કરો.",
+        "hi": "माहूं और रस चूसक कीटों से बचाव हेतु सुबह या शाम छिड़काव करें।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm (3 ml/L water)"
+      },
+      "weather_sensitive": ["rain", "heat"],
+      "source": "National Centre for Organic & Natural Farming (NCONF)"
+    },
+    {
+      "day_offset": 65,
+      "category": "watering",
+      "title": {
+        "en": "3rd Irrigation — Jointing Stage",
+        "gu": "ત્રીજું પિયત — ગાંઠ બનવાની અવસ્થા",
+        "hi": "तीसरी सिंचाई — गांठ बनने की अवस्था"
+      },
+      "description": {
+        "en": "Keep root zone uniformly moist during stem elongation.",
+        "gu": "છોડની ઊંચાઈ વધવાના સમયે ભેજ જાળવો.",
+        "hi": "तने के विकास के दौरान नमी बनाए रखें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 75,
+        "label": "Irrigation (~75 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR Wheat Irrigation Schedule"
+    },
+    {
+      "day_offset": 85,
+      "category": "watering",
+      "title": {
+        "en": "4th Irrigation — Flowering Stage",
+        "gu": "ચોથું પિયત — ફૂલ આવવાની અવસ્થા",
+        "hi": "चौथी सिंचाई — फूल आने की अवस्था"
+      },
+      "description": {
+        "en": "Crucial for pollination and ear-head development. Irrigate calmly to prevent lodging.",
+        "gu": "ઊંબીમાં દાણા ભરાવાની શરૂઆત માટે હળવું પિયત આપો.",
+        "hi": "परागकण व बाली विकास के लिए शांत हवा में सिंचाई करें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 75,
+        "label": "Irrigation (~75 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR Wheat Irrigation Schedule"
+    },
+    {
+      "day_offset": 100,
+      "category": "watering",
+      "title": {
+        "en": "5th Irrigation — Milking & Grain Filling",
+        "gu": "પાંચમું પિયત — દૂધિયા દાણાની અવસ્થા",
+        "hi": "पांचवीं सिंचाई — दुग्धावस्था व दाना भराव"
+      },
+      "description": {
+        "en": "Prevents shrivelled grain, especially if daytime temperature climbs above 30°C.",
+        "gu": "ગરમીમાં દાણા ચીમળાઈ ન જાય તે માટે પિયત આપો.",
+        "hi": "गर्मी में दाने सिकुड़ने से बचाने के लिए सिंचाई करें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 70,
+        "label": "Irrigation (~70 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "AAU Anand Wheat Advisory"
+    }
+  ]
+}

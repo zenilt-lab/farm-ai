@@ -1,0 +1,217 @@
+{
+  "crop_id": "cotton",
+  "name": {
+    "en": "Cotton",
+    "gu": "કપાસ",
+    "hi": "कपास"
+  },
+  "season": "Kharif",
+  "duration_days": 165,
+  "suitable_soil_types": ["black_cotton", "clay_loam", "loamy"],
+  "optimal_ph": [6.0, 8.2],
+  "water_need_mm": 650,
+  "water_level": "High",
+  "irrigation_count": 7,
+  "temp_range_c": [21, 35],
+  "heat_stress_threshold_c": 39,
+  "risk_base": "Medium",
+  "source": "ICAR-CICR Nagpur & NAU Surat Cotton Package of Practices",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 2.5,
+  "seed_rate_note": "Bt Cotton hybrid packet rate (~2.25-2.5 kg/ha, approx 5 packets/ha).",
+  "has_nursery": false,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 160,
+    "p": 80,
+    "k": 60,
+    "fym_tonnes": 10
+  },
+  "yield_qtl_per_ha": {
+    "low": 16,
+    "expected": 22,
+    "high": 28
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 6500,
+    "seed": 4500,
+    "fertilizer": 9800,
+    "irrigation": 6500,
+    "labour_and_harvest": 24000,
+    "organic_protection": 5500,
+    "total": 56800,
+    "note": "Estimate only; picking cost increases with higher yields."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 7121,
+  "market_note": "Sample reference benchmark (Medium staple MSP style estimate); check live APMC rates.",
+  "schedule": [
+    {
+      "day_offset": -14,
+      "category": "land_preparation",
+      "title": {
+        "en": "Deep summer ploughing & FYM incorporation",
+        "gu": "ઊંડી ખેડ અને છાણિયું ખાતર ભેળવવું",
+        "hi": "गहरी जुताई और गोबर खाद मिलाना"
+      },
+      "description": {
+        "en": "Helps destroy hidden pink bollworm pupae and improves moisture retention.",
+        "gu": "ગુલાબી ઈયળના કોશેટા નાશ થાય છે અને જમીનની ભેજ શક્તિ વધે છે.",
+        "hi": "गुलाबी सुंडी के प्यूपा नष्ट होते हैं और नमी टिकती है।"
+      },
+      "quantity_rule": {
+        "type": "fym",
+        "per_ha": 10000,
+        "unit": "kg",
+        "label": "Well-rotted FYM"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-CICR Pink Bollworm Management"
+    },
+    {
+      "day_offset": -1,
+      "category": "seed_quantity",
+      "title": {
+        "en": "Prepare certified cotton seed + refuge border",
+        "gu": "પ્રમાણિત કપાસ બિયારણ અને રીફ્યુજ પાક તૈયાર રાખવો",
+        "hi": "प्रमाणित कपास बीज तैयार रखें"
+      },
+      "description": {
+        "en": "Plan 1-2 rows of non-Bt refuge/marigold trap crop around plot boundary.",
+        "gu": "ખેતરની કિનારે રીફ્યુજ અથવા ગલગોટાના છોડ વાવો.",
+        "hi": "खेत की मेड़ पर ट्रैप फसल/गेंदा लगाएं।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 2.5,
+        "unit": "kg",
+        "label": "Certified Hybrid Cotton Seed"
+      },
+      "weather_sensitive": [],
+      "source": "ICAR-CICR"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Basal fertilizer dose",
+        "gu": "પાયાનું ખાતર આપવું",
+        "hi": "आधार खाद डालना"
+      },
+      "description": {
+        "en": "Apply 25% N, 100% P and 50% K as basal based on your Soil Health Card.",
+        "gu": "સોઇલ કાર્ડ મુજબ 25% નાઇટ્રોજન, 100% ફોસ્ફરસ અને 50% પોટાશ આપો.",
+        "hi": "मृदा कार्ड अनुसार 25% N, 100% P और 50% K आधार में दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 0.25,
+        "p_fraction": 1.0,
+        "k_fraction": 0.5
+      },
+      "weather_sensitive": ["rain"],
+      "source": "NAU Surat Cotton Package"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Dibbling at 120 x 45 cm spacing",
+        "gu": "120 x 45 સે.મી. અંતરે થાણા મૂકવા",
+        "hi": "120 x 45 सेमी दूरी पर बुवाई"
+      },
+      "description": {
+        "en": "Wider spacing improves airflow and lowers whitefly & fungal pressure.",
+        "gu": "યોગ્ય અંતરથી હવા ઉજાસ સારી રહે અને જીવાત ઓછી થાય.",
+        "hi": "उचित दूरी से हवा का संचार अच्छा रहता है और कीट कम होते हैं।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "120 cm row x 45 cm plant"
+      },
+      "weather_sensitive": ["rain", "heat"],
+      "source": "NAU Surat"
+    },
+    {
+      "day_offset": 30,
+      "category": "fertilizer",
+      "title": {
+        "en": "1st Nitrogen Top Dressing",
+        "gu": "પહેલો નાઇટ્રોજન (યુરિયા) હપ્તો",
+        "hi": "पहली नाइट्रोजन टॉप ड्रेसिंग"
+      },
+      "description": {
+        "en": "Apply 35% of adjusted N near root zone after weeding.",
+        "gu": "નિંદામણ બાદ 35% નાઇટ્રોજન છોડની આસપાસ આપો.",
+        "hi": "निराई के बाद 35% नाइट्रोजन जड़ों के पास दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.35
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-CICR"
+    },
+    {
+      "day_offset": 45,
+      "category": "spraying",
+      "title": {
+        "en": "Install pheromone traps + Neem Oil spray",
+        "gu": "ફેરોમોન ટ્રેપ ગોઠવો અને લીમડાના તેલનો છંટકાવ",
+        "hi": "फेरोमोन ट्रैप लगाएं व नीम तेल छिड़कें"
+      },
+      "description": {
+        "en": "Put 5 pheromone traps/ha to monitor pink bollworm + spray 5% NSKE or Neem oil.",
+        "gu": "હેક્ટરે 5 ફેરોમોન ટ્રેપ લગાવો અને ઓર્ગેનિક લીમડાનો છંટકાવ કરો.",
+        "hi": "प्रति हेक्टेयर 5 फेरोमोन ट्रैप लगाएं व नीम तेल छिड़कें।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm + 5 pheromone traps/ha"
+      },
+      "weather_sensitive": ["rain", "heat"],
+      "source": "ICAR-CICR IPM Module"
+    },
+    {
+      "day_offset": 60,
+      "category": "fertilizer",
+      "title": {
+        "en": "2nd Nitrogen Top Dressing (Squaring/Flowering)",
+        "gu": "બીજો નાઇટ્રોજન હપ્તો (ફૂલ-ભમરી અવસ્થા)",
+        "hi": "दूसरी नाइट्रोजन खुराक (फूल अवस्था)"
+      },
+      "description": {
+        "en": "Apply final 40% N split in moist soil before flowering peak.",
+        "gu": "ભેજવાળી જમીનમાં બાકી 40% નાઇટ્રોજન આપો.",
+        "hi": "नमी रहने पर शेष 40% नाइट्रोजन डालें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.4
+      },
+      "weather_sensitive": ["rain"],
+      "source": "NAU Surat"
+    },
+    {
+      "day_offset": 75,
+      "category": "watering",
+      "title": {
+        "en": "Boll development critical irrigation",
+        "gu": "જીંડવા વિકાસ માટે મહત્વનું પિયત",
+        "hi": "टिंडे विकास हेतु मुख्य सिंचाई"
+      },
+      "description": {
+        "en": "Prefer drip irrigation if available to save up to 40% water.",
+        "gu": "ડ્રિપ પદ્ધતિ હોય તો તેનો ઉપયોગ કરો, 40% પાણી બચે.",
+        "hi": "ड्रिप सिंचाई हो तो उपयोग करें, 40% पानी की बचत होती है।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 75,
+        "label": "Irrigation (~75 mm; drip recommended)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR Water Management"
+    }
+  ]
+}

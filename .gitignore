@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Env & secrets
+.env
+*.local
+*.jks
+*.keystore
+
+# Builds
+web/dist/
+web/android/
+web/ios/
+*.apk
+*.aab
+
+# Local data & uploads
+backend/data/
+backend/uploads/
+*.db
+*.sqlite3
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
+.agents/

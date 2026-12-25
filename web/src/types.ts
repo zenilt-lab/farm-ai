@@ -1,0 +1,237 @@
+export type Language = 'en' | 'gu' | 'hi';
+export type AreaUnit = 'bigha' | 'acre' | 'ha';
+
+export interface User {
+  id: number;
+  name: string;
+  phone: string;
+  language: Language;
+  area_unit: AreaUnit;
+  is_demo: boolean;
+}
+
+export interface Plot {
+  id: number;
+  farm_id: number;
+  name: string;
+  boundary_geojson: [number, number][];
+  area_ha: number;
+  farming_method: string;
+  current_crop_id: string | null;
+  notes: string;
+}
+
+export interface Landmark {
+  id: number;
+  farm_id: number;
+  kind: 'well' | 'borewell' | 'tank' | 'shed' | 'pump' | 'gate';
+  label: string;
+  latitude: number;
+  longitude: number;
+  photo_url: string | null;
+  notes: string;
+}
+
+export interface EnvForecastDay {
+  date: string;
+  temp_max_c: number | null;
+  temp_min_c: number | null;
+  rain_mm: number;
+  et0_mm: number | null;
+}
+
+export interface EnvSnapshot {
+  data_label: 'LIVE' | 'SIMULATED';
+  source: string;
+  fetched_at: string;
+  elevation_m: number | null;
+  current: {
+    temp_c: number | null;
+    humidity_pct: number | null;
+    rain_mm: number;
+    wind_kmh: number | null;
+  };
+  forecast_5d: EnvForecastDay[];
+  soil_surface_hint: string;
+  water_table_hint: string;
+}
+
+export interface Farm {
+  id: number;
+  user_id: number;
+  name: string;
+  village: string;
+  district: string;
+  state: string;
+  latitude: number;
+  longitude: number;
+  boundary_geojson: [number, number][];
+  mapping_method: string;
+  area_ha: number;
+  perimeter_m: number;
+  soil_type: string;
+  water_source: string;
+  water_availability: string;
+  elevation_m: number | null;
+  land_plan_photo_url: string | null;
+  env_snapshot: EnvSnapshot | Record<string, never>;
+  env_updated_at: string | null;
+  plots: Plot[];
+  landmarks: Landmark[];
+}
+
+export interface SoilTest {
+  id: number;
+  farm_id: number;
+  plot_id: number | null;
+  tested_on: string;
+  source: string;
+  ph: number;
+  ec: number | null;
+  organic_carbon: number | null;
+  nitrogen_kg_ha: number;
+  phosphorus_kg_ha: number;
+  potassium_kg_ha: number;
+  zinc_ppm: number | null;
+  iron_ppm: number | null;
+  sulphur_ppm: number | null;
+  soil_texture: string;
+  card_photo_url: string | null;
+  notes: string;
+}
+
+export interface CropRec {
+  crop_id: string;
+  name: { en: string; gu: string; hi: string };
+  season: string;
+  duration_days: number;
+  score: number;
+  water_needed_mm: number;
+  water_liters_total_estimate: number;
+  water_level: string;
+  irrigation_count: number;
+  risk_level: string;
+  yield_qtl_range: { low: number; expected: number; high: number };
+  cost_estimate_inr: number;
+  profit_range_inr: { low: number; expected: number; high: number };
+  reference_price_inr_per_qtl: number;
+  market_note: string;
+  is_estimate: boolean;
+  rule_source: string;
+  reasons: string[];
+  simple_explanation: string;
+}
+
+export interface PlanTask {
+  id: number;
+  plan_id: number;
+  due_date: string;
+  original_date: string;
+  category: string;
+  title: string;
+  title_i18n: Record<string, string>;
+  description: string;
+  description_i18n: Record<string, string>;
+  quantity_text: string;
+  quantity_breakdown: Record<string, number | string>;
+  rule_source: string;
+  status: 'pending' | 'done' | 'skipped';
+  moved_reason: string | null;
+  priority: 'normal' | 'urgent';
+  is_organic: boolean;
+  weather_sensitive: string[];
+  proof_photo_url: string | null;
+  completed_at: string | null;
+  completed_by: string | null;
+}
+
+export interface SeasonPlan {
+  id: number;
+  farm_id: number;
+  plot_id: number | null;
+  crop_id: string;
+  crop_name: string;
+  sowing_date: string;
+  area_ha: number;
+  soil_test_id: number | null;
+  farming_method: string;
+  rule_source: string;
+  quantities_summary: {
+    seed_kg: number;
+    fym_kg: number;
+    water_needed_mm: number;
+    quantities_from_ai: boolean;
+    npk: {
+      ratings: { n: string; p: string; k: string };
+      bags: { urea_45kg: number; dap_50kg: number; mop_50kg: number };
+      adjustment_note: string;
+    };
+  };
+  share_token: string;
+  status: string;
+  tasks: PlanTask[];
+}
+
+export interface LeafCheck {
+  id: number;
+  farm_id: number;
+  crop_id: string;
+  photo_url: string | null;
+  farmer_note: string;
+  disease_id: string;
+  disease_name: string;
+  severity: string;
+  confidence: number;
+  symptoms: string;
+  organic_options: { name: string; dose: string; timing: string; source: string }[];
+  inorganic_options: { name: string; dose: string; safety_note: string; source: string }[];
+  data_label: string;
+  created_at: string;
+}
+
+export interface MandiRow {
+  id: number;
+  mandi_name: string;
+  district: string;
+  distance_km: number;
+  modal_price_inr_per_qtl: number;
+  min_price_inr_per_qtl: number;
+  max_price_inr_per_qtl: number;
+  transport_cost_per_qtl: number;
+  net_price_inr_per_qtl: number;
+  price_date: string;
+  source: string;
+  is_sample: boolean;
+}
+
+export interface HarvestEstimate {
+  crop_id: string;
+  crop_name: { en: string; gu: string; hi: string };
+  area_ha: number;
+  is_estimate: boolean;
+  disclaimer: string;
+  yield_qtl_range: { low: number; expected: number; high: number };
+  cost_estimate_inr: number;
+  best_mandi: MandiRow | null;
+  income_range_inr: {
+    gross_low: number;
+    gross_expected: number;
+    gross_high: number;
+    net_low: number;
+    net_expected: number;
+    net_high: number;
+  };
+  mandis: MandiRow[];
+}
+
+export interface AlertItem {
+  id: number;
+  farm_id: number;
+  kind: string;
+  severity: 'info' | 'warning' | 'urgent';
+  title: string;
+  message: string;
+  whatsapp_preview: string;
+  read: boolean;
+  created_at: string;
+}

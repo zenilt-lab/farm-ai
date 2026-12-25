@@ -1,0 +1,219 @@
+{
+  "crop_id": "groundnut",
+  "name": {
+    "en": "Groundnut",
+    "gu": "મગફળી",
+    "hi": "मूंगफली"
+  },
+  "season": "Kharif",
+  "duration_days": 115,
+  "suitable_soil_types": ["sandy_loam", "loamy", "black_cotton", "red_soil"],
+  "optimal_ph": [6.0, 7.2],
+  "water_need_mm": 420,
+  "water_level": "Low",
+  "irrigation_count": 4,
+  "temp_range_c": [22, 33],
+  "heat_stress_threshold_c": 38,
+  "risk_base": "Low",
+  "source": "ICAR-DGR Junagadh & JAU Saurashtra Groundnut Package",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 100,
+  "seed_rate_note": "Kernel seed rate for bunch type (GG-20 / GJG-9); treat with Rhizobium + PSB + Trichoderma.",
+  "has_nursery": false,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 25,
+    "p": 50,
+    "k": 40,
+    "fym_tonnes": 8
+  },
+  "yield_qtl_per_ha": {
+    "low": 18,
+    "expected": 24,
+    "high": 30
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 5000,
+    "seed": 11000,
+    "fertilizer": 5200,
+    "irrigation": 3200,
+    "labour_and_harvest": 16500,
+    "organic_protection": 3000,
+    "total": 43900,
+    "note": "Estimate only; pod picking labour varies by district."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 6783,
+  "market_note": "Sample reference benchmark (MSP style estimate); check live Gondal/Rajkot mandi prices.",
+  "schedule": [
+    {
+      "day_offset": -10,
+      "category": "land_preparation",
+      "title": {
+        "en": "Plough, harrow & mix FYM",
+        "gu": "ખેડ, રાપ અને છાણિયું ખાતર ભેળવવું",
+        "hi": "जुताई और गोबर खाद मिलाना"
+      },
+      "description": {
+        "en": "Keep soil loose for easy pegging and pod formation.",
+        "gu": "સૂયા સરળતાથી જમીનમાં ઉતરે તે માટે જમીન ભરભરી બનાવો.",
+        "hi": "सुइयां आसानी से जमीन में जाने हेतु मिट्टी भुरभुरी बनाएं।"
+      },
+      "quantity_rule": {
+        "type": "fym",
+        "per_ha": 8000,
+        "unit": "kg",
+        "label": "FYM / Well-rotted Compost"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "JAU Junagadh Groundnut Package"
+    },
+    {
+      "day_offset": -1,
+      "category": "seed_quantity",
+      "title": {
+        "en": "Bio-treat groundnut kernels",
+        "gu": "મગફળીના દાણાને જૈવિક પટ આપવો",
+        "hi": "मूंगफली बीजों का जैविक उपचार"
+      },
+      "description": {
+        "en": "Treat with Trichoderma viride (4 g/kg) then Rhizobium culture (5 g/kg) in shade.",
+        "gu": "છાંયડામાં ટ્રાયકોડર્મા (4 ગ્રામ/કિલો) અને રાઇઝોબિયમ કલ્ચરનો પટ આપો.",
+        "hi": "छाया में ट्राइकोडर्मा व राइजोबियम से बीज उपचार करें।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 100,
+        "unit": "kg",
+        "label": "Certified Groundnut Kernels"
+      },
+      "weather_sensitive": [],
+      "source": "ICAR-DGR Junagadh"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Full basal fertilizer + Sulphur source",
+        "gu": "પાયાનું ખાતર અને સલ્ફર (જિપ્સમ) આપવું",
+        "hi": "आधार खाद व जिप्सम डालें"
+      },
+      "description": {
+        "en": "Groundnut fixes nitrogen; apply full basal dose based on your Soil Health Card.",
+        "gu": "મગફળી નાઇટ્રોજન સ્થિર કરે છે; સોઇલ કાર્ડ મુજબ પાયાનું ખાતર આપો.",
+        "hi": "मृदा कार्ड के अनुसार पूरा आधार खाद बुवाई से पहले दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 1.0,
+        "p_fraction": 1.0,
+        "k_fraction": 1.0
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-DGR Balanced Nutrition"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Sow at 30 x 10 cm (Bunch) or 45 x 10 cm (Semi-spreading)",
+        "gu": "30 x 10 સે.મી. અંતરે વાવણી",
+        "hi": "30 x 10 सेमी दूरी पर बुवाई"
+      },
+      "description": {
+        "en": "Maintain 4-5 cm depth in moist seedbed.",
+        "gu": "ભેજવાળી જમીનમાં 4-5 સે.મી. ઊંડે વાવણી કરો.",
+        "hi": "नमी वाली मिट्टी में 4-5 सेमी गहरा बोएं।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "30 cm row x 10 cm plant spacing"
+      },
+      "weather_sensitive": ["rain", "heat"],
+      "source": "JAU Junagadh"
+    },
+    {
+      "day_offset": 25,
+      "category": "watering",
+      "title": {
+        "en": "Flowering stage irrigation (if no rain)",
+        "gu": "ફૂલ આવવાની અવસ્થાએ પિયત (વરસાદ ન હોય તો)",
+        "hi": "फूल आने पर सिंचाई (वर्षा न हो तो)"
+      },
+      "description": {
+        "en": "Ensure good soil moisture at early flowering; skip if rainfall exceeded 20 mm.",
+        "gu": "20 મીમી થી વધુ વરસાદ થયો હોય તો પિયત ટાળો.",
+        "hi": "20 मिमी से अधिक बारिश हो तो सिंचाई न करें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Supplemental irrigation (~60 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-DGR Water Management"
+    },
+    {
+      "day_offset": 38,
+      "category": "spraying",
+      "title": {
+        "en": "Organic Neem Oil spray (preventive tikka/thrips)",
+        "gu": "ટીક્કા/થ્રિપ્સ બચાવ માટે લીમડાના તેલનો છંટકાવ",
+        "hi": "टिक्का/थ्रिप्स बचाव हेतु नीम तेल छिड़काव"
+      },
+      "description": {
+        "en": "Controls sucking pests early without harming beneficial bees.",
+        "gu": "મધમાખી અને મિત્ર કીટકોને નુકસાન વગર ચૂસિયા જીવાત નિયંત્રણ.",
+        "hi": "मित्र कीटों को नुकसान पहुंचाए बिना कीट नियंत्रण।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm (3 ml/L)"
+      },
+      "weather_sensitive": ["rain", "heat"],
+      "source": "NCONF Organic Package"
+    },
+    {
+      "day_offset": 45,
+      "category": "watering",
+      "title": {
+        "en": "Pegging stage critical irrigation",
+        "gu": "સૂયા બેસવાની અવસ્થાએ મહત્વનું પિયત",
+        "hi": "सुई (पेगिंग) अवस्था की मुख्य सिंचाई"
+      },
+      "description": {
+        "en": "Moist topsoil helps pegs penetrate easily to form pods.",
+        "gu": "સૂયા સરળતાથી જમીનમાં ઉતરી દાણા બને તે માટે ભેજ રાખો.",
+        "hi": "पेगिंग आसानी से हो इसके लिए ऊपरी मिट्टी में नमी रखें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 65,
+        "label": "Critical irrigation (~65 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-DGR Junagadh"
+    },
+    {
+      "day_offset": 75,
+      "category": "watering",
+      "title": {
+        "en": "Pod filling stage irrigation",
+        "gu": "દાણા ભરાવાની અવસ્થાએ પિયત",
+        "hi": "फली भराव अवस्था पर सिंचाई"
+      },
+      "description": {
+        "en": "Ensures plump pods and higher oil percentage.",
+        "gu": "ભરેલા દાણા અને વધુ તેલની ટકાવારી માટે જરૂરી પિયત.",
+        "hi": "मोटे दाने व अधिक तेल प्रतिशत हेतु आवश्यक सिंचाई।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 65,
+        "label": "Pod-fill irrigation (~65 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "JAU Junagadh"
+    }
+  ]
+}

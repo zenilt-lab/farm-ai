@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #15803D;
+  --color-primary-dark: #14532D;
+  --color-secondary: #22C55E;
+  --color-accent: #A16207;
+  --color-bg: #F0FDF4;
+  --color-border: #BBF7D0;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html, body {
+  background-color: var(--color-bg);
+  color: var(--color-primary-dark);
+  font-family: 'Inter', 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pt-safe { padding-top: var(--safe-top); }
+.pb-safe { padding-bottom: var(--safe-bottom); }
+
+/* Leaflet controls match organic theme */
+.leaflet-container {
+  font-family: inherit;
+  border-radius: 1rem;
+  z-index: 1;
+}
+
+.farm-card {
+  @apply bg-white border border-farm-border rounded-card shadow-soft;
+}
+
+.farm-btn-primary {
+  @apply bg-farm-primary hover:bg-farm-primary-dark active:scale-[0.98] text-white font-semibold rounded-2xl px-4 py-3 min-h-[48px] transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+}
+
+.farm-btn-secondary {
+  @apply bg-white hover:bg-green-50 active:scale-[0.98] text-farm-primary-dark border border-farm-border font-semibold rounded-2xl px-4 py-3 min-h-[48px] transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60;
+}
+
+.farm-btn-accent {
+  @apply bg-farm-accent hover:bg-amber-800 active:scale-[0.98] text-white font-semibold rounded-2xl px-4 py-3 min-h-[48px] transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer;
+}
+
+.farm-input {
+  @apply w-full rounded-xl border border-green-200 bg-white px-3.5 py-2.5 min-h-[46px] text-farm-primary-dark placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-farm-primary/40 focus:border-farm-primary transition;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

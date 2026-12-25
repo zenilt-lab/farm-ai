@@ -1,0 +1,290 @@
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any, Optional
+from pydantic import BaseModel, Field
+
+
+# --- Auth ---
+class UserRegister(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    phone: str = Field(..., min_length=6, max_length=32)
+    password: str = Field(..., min_length=4, max_length=100)
+    language: str = Field(default="en", pattern="^(en|gu|hi)$")
+    area_unit: str = Field(default="bigha", pattern="^(bigha|acre|ha)$")
+
+
+class UserLogin(BaseModel):
+    phone: str
+    password: str
+
+
+class UserPrefsUpdate(BaseModel):
+    language: Optional[str] = Field(default=None, pattern="^(en|gu|hi)$")
+    area_unit: Optional[str] = Field(default=None, pattern="^(bigha|acre|ha)$")
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+
+
+class UserOut(BaseModel):
+    id: int
+    name: str
+    phone: str
+    language: str
+    area_unit: str
+    is_demo: bool
+
+    model_config = {"from_attributes": True}
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+# --- Farm, Plot, Landmark ---
+class FarmCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=150)
+    village: str = ""
+    district: str = ""
+    state: str = "Gujarat"
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    boundary_geojson: list[list[float]] = Field(default_factory=list)
+    mapping_method: str = Field(default="manual")
+    soil_type: str = "loamy"
+    water_source: str = "borewell"
+    water_availability: str = "medium"
+
+
+class FarmUpdate(BaseModel):
+    name: Optional[str] = None
+    village: Optional[str] = None
+    district: Optional[str] = None
+    state: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    boundary_geojson: Optional[list[list[float]]] = None
+    mapping_method: Optional[str] = None
+    soil_type: Optional[str] = None
+    water_source: Optional[str] = None
+    water_availability: Optional[str] = None
+
+
+class PlotCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    boundary_geojson: list[list[float]] = Field(default_factory=list)
+    area_ha: Optional[float] = None
+    farming_method: str = "drip"
+    current_crop_id: Optional[str] = None
+    notes: str = ""
+
+
+class PlotOut(BaseModel):
+    id: int
+    farm_id: int
+    name: str
+    boundary_geojson: list[list[float]]
+    area_ha: float
+    farming_method: str
+    current_crop_id: Optional[str]
+    notes: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class LandmarkCreate(BaseModel):
+    kind: str = Field(..., pattern="^(well|borewell|tank|shed|pump|gate)$")
+    label: str = Field(..., min_length=1, max_length=120)
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    notes: str = ""
+
+
+class LandmarkOut(BaseModel):
+    id: int
+    farm_id: int
+    kind: str
+    label: str
+    latitude: float
+    longitude: float
+    photo_url: Optional[str]
+    notes: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class FarmOut(BaseModel):
+    id: int
+    user_id: int
+    name: str
+    village: str
+    district: str
+    state: str
+    latitude: float
+    longitude: float
+    boundary_geojson: list[list[float]]
+    mapping_method: str
+    area_ha: float
+    perimeter_m: float
+    soil_type: str
+    water_source: str
+    water_availability: str
+    elevation_m: Optional[float]
+    land_plan_photo_url: Optional[str]
+    env_snapshot: dict[str, Any]
+    env_updated_at: Optional[datetime]
+    plots: list[PlotOut] = Field(default_factory=list)
+    landmarks: list[LandmarkOut] = Field(default_factory=list)
+
+    model_config = {"from_attributes": True}
+
+
+# --- Soil Test ---
+class SoilTestCreate(BaseModel):
+    plot_id: Optional[int] = None
+    tested_on: date = Field(default_factory=date.today)
+    source: str = "manual"
+    ph: float = Field(..., ge=3.5, le=10.5)
+    ec: Optional[float] = Field(default=None, ge=0, le=20)
+    organic_carbon: Optional[float] = Field(default=None, ge=0, le=5)
+    nitrogen_kg_ha: float = Field(..., ge=0, le=1200)
+    phosphorus_kg_ha: float = Field(..., ge=0, le=500)
+    potassium_kg_ha: float = Field(..., ge=0, le=1500)
+    zinc_ppm: Optional[float] = Field(default=None, ge=0, le=50)
+    iron_ppm: Optional[float] = Field(default=None, ge=0, le=100)
+    sulphur_ppm: Optional[float] = Field(default=None, ge=0, le=100)
+    soil_texture: str = "loamy"
+    card_photo_url: Optional[str] = None
+    notes: str = ""
+
+
+class SoilTestOut(BaseModel):
+    id: int
+    farm_id: int
+    plot_id: Optional[int]
+    tested_on: date
+    source: str
+    ph: float
+    ec: Optional[float]
+    organic_carbon: Optional[float]
+    nitrogen_kg_ha: float
+    phosphorus_kg_ha: float
+    potassium_kg_ha: float
+    zinc_ppm: Optional[float]
+    iron_ppm: Optional[float]
+    sulphur_ppm: Optional[float]
+    soil_texture: str
+    card_photo_url: Optional[str]
+    notes: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# --- Plans & Tasks ---
+class SeasonPlanCreate(BaseModel):
+    crop_id: str
+    plot_id: Optional[int] = None
+    sowing_date: date = Field(default_factory=date.today)
+    area_ha: Optional[float] = Field(default=None, gt=0)
+    farming_method: str = "drip"
+    soil_test_id: Optional[int] = None
+
+
+class PlanTaskOut(BaseModel):
+    id: int
+    plan_id: int
+    due_date: date
+    original_date: date
+    category: str
+    title: str
+    title_i18n: dict[str, Any]
+    description: str
+    description_i18n: dict[str, Any]
+    quantity_text: str
+    quantity_breakdown: dict[str, Any]
+    rule_source: str
+    status: str
+    moved_reason: Optional[str]
+    priority: str
+    is_organic: bool
+    weather_sensitive: list[str]
+    proof_photo_url: Optional[str]
+    completed_at: Optional[datetime]
+    completed_by: Optional[str]
+
+    model_config = {"from_attributes": True}
+
+
+class SeasonPlanOut(BaseModel):
+    id: int
+    farm_id: int
+    plot_id: Optional[int]
+    crop_id: str
+    crop_name: str
+    sowing_date: date
+    area_ha: float
+    soil_test_id: Optional[int]
+    farming_method: str
+    rule_source: str
+    quantities_summary: dict[str, Any]
+    share_token: str
+    status: str
+    created_at: datetime
+    tasks: list[PlanTaskOut] = Field(default_factory=list)
+
+    model_config = {"from_attributes": True}
+
+
+class PivotRequest(BaseModel):
+    event_type: str = Field(..., pattern="^(rain|heat|disease|auto_weather)$")
+    rain_mm: float = 25.0
+    max_temp_c: float = 39.0
+    disease_name: str = ""
+    shift_days: int = Field(default=2, ge=1, le=7)
+
+
+# --- Health ---
+class LeafCheckOut(BaseModel):
+    id: int
+    farm_id: int
+    plot_id: Optional[int]
+    crop_id: str
+    photo_url: Optional[str]
+    farmer_note: str
+    disease_id: str
+    disease_name: str
+    severity: str
+    confidence: float
+    symptoms: str
+    organic_options: list[dict[str, Any]]
+    inorganic_options: list[dict[str, Any]]
+    data_label: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# --- Assistant ---
+class AssistantRequest(BaseModel):
+    farm_id: int
+    message: str = Field(..., min_length=1, max_length=1000)
+    language: str = Field(default="en", pattern="^(en|gu|hi)$")
+
+
+# --- Alerts ---
+class AlertOut(BaseModel):
+    id: int
+    farm_id: int
+    kind: str
+    severity: str
+    title: str
+    message: str
+    whatsapp_preview: str
+    read: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

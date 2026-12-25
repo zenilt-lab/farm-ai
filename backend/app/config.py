@@ -1,0 +1,46 @@
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    APP_NAME: str = "FARM AI API"
+    APP_VERSION: str = "1.0.0"
+    API_V1_PREFIX: str = "/api/v1"
+
+    DATABASE_URL: str = "sqlite:///./data/farmai.db"
+    DB_POOL_SIZE: int = 2
+    DB_MAX_OVERFLOW: int = 3
+
+    REDIS_URL: str = ""
+
+    JWT_SECRET_KEY: str = "dev-secret-change-in-production-farmai-2026-minimum-32"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 60 * 24 * 7
+
+    ALLOWED_ORIGINS: str = "*"
+    UPLOAD_DIR: str = "./uploads"
+    MAX_UPLOAD_MB: int = 10
+
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+
+    DATA_GOV_IN_API_KEY: str = ""
+    PUBLIC_WEB_BASE_URL: str = "http://localhost:5173"
+
+    @property
+    def upload_path(self) -> Path:
+        p = Path(self.UPLOAD_DIR)
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    @property
+    def origins_list(self) -> list[str]:
+        raw = (self.ALLOWED_ORIGINS or "*").strip()
+        if raw == "*":
+            return ["*"]
+        return [o.strip() for o in raw.split(",") if o.strip()]
+
+
+settings = Settings()

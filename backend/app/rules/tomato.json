@@ -1,0 +1,217 @@
+{
+  "crop_id": "tomato",
+  "name": {
+    "en": "Tomato",
+    "gu": "ટામેટા",
+    "hi": "टमाटर"
+  },
+  "season": "Rabi / Year-round (Polyhouse)",
+  "duration_days": 110,
+  "suitable_soil_types": ["loamy", "sandy_loam", "red_soil", "clay_loam"],
+  "optimal_ph": [6.0, 7.0],
+  "water_need_mm": 520,
+  "water_level": "Medium",
+  "irrigation_count": 10,
+  "temp_range_c": [18, 29],
+  "heat_stress_threshold_c": 33,
+  "risk_base": "High",
+  "source": "ICAR-IIHR Bengaluru Vegetable Package of Practices",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 0.4,
+  "seed_rate_note": "Hybrid tomato seed rate 350-400 g/ha raised in nursery pro-trays.",
+  "has_nursery": true,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 150,
+    "p": 80,
+    "k": 100,
+    "fym_tonnes": 20
+  },
+  "yield_qtl_per_ha": {
+    "low": 220,
+    "expected": 320,
+    "high": 450
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 8000,
+    "seed": 12000,
+    "fertilizer": 14000,
+    "irrigation": 9500,
+    "labour_and_harvest": 48000,
+    "organic_protection": 9000,
+    "total": 100500,
+    "note": "High investment & high return estimate; market prices fluctuate sharply."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 950,
+  "market_note": "Sample volatile vegetable modal price estimate; tomato has NO MSP — check live mandi daily.",
+  "schedule": [
+    {
+      "day_offset": -25,
+      "category": "nursery",
+      "title": {
+        "en": "Sow hybrid seeds in nursery pro-trays",
+        "gu": "નર્સરી પ્રો-ટ્રેમાં ટામેટાના બીજ વાવવા",
+        "hi": "नर्सरी प्रो-ट्रे में बीज बुवाई"
+      },
+      "description": {
+        "en": "Use sterilized cocopeat + Trichoderma in net-covered nursery for 25 days.",
+        "gu": "કોકોપીટ અને ટ્રાયકોડર્મા સાથે નેટ નીચે 25 દિવસ ધરુ ઉછેરો.",
+        "hi": "कोकोपीट व ट्राइकोडर्मा के साथ नेट के नीचे 25 दिन पौध तैयार करें।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 0.4,
+        "unit": "kg",
+        "label": "Hybrid Tomato Seed (for nursery)"
+      },
+      "weather_sensitive": ["heat"],
+      "source": "ICAR-IIHR Nursery Guidelines"
+    },
+    {
+      "day_offset": -10,
+      "category": "land_preparation",
+      "title": {
+        "en": "Raised beds + FYM + Drip lateral setup",
+        "gu": "ગાદી ક્યારા, છાણિયું ખાતર અને ડ્રિપ ગોઠવવી",
+        "hi": "उठी हुई क्यारियां, खाद व ड्रिप लगाना"
+      },
+      "description": {
+        "en": "Prepare 1 m wide raised beds and apply basal compost for healthy drainage.",
+        "gu": "પાણીના નિકાલ માટે 1 મીટર પહોળા ગાદી ક્યારા બનાવો.",
+        "hi": "जल निकासी के लिए 1 मीटर चौड़ी उठी हुई क्यारियां बनाएं।"
+      },
+      "quantity_rule": {
+        "type": "fym",
+        "per_ha": 20000,
+        "unit": "kg",
+        "label": "FYM / Vermicompost"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Basal fertilizer before transplanting",
+        "gu": "રોપણી પહેલાં પાયાનું ખાતર",
+        "hi": "रोपाई से पहले आधार खाद"
+      },
+      "description": {
+        "en": "Apply 30% N, 100% P and 50% K adjusted to Soil Health Card.",
+        "gu": "સોઇલ કાર્ડ મુજબ 30% N, 100% P અને 50% K આપો.",
+        "hi": "मृदा कार्ड अनुसार 30% N, 100% P व 50% K दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 0.3,
+        "p_fraction": 1.0,
+        "k_fraction": 0.5
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Transplant 25-day seedlings in evening",
+        "gu": "25 દિવસના ધરુની સાંજે રોપણી કરવી",
+        "hi": "25 दिन की पौध की शाम को रोपाई"
+      },
+      "description": {
+        "en": "Transplant at 60 x 45 cm spacing after 4 PM to minimize transplant shock.",
+        "gu": "સાંજે 4 વાગ્યા પછી 60 x 45 સે.મી. અંતરે રોપણી કરો.",
+        "hi": "शाम 4 बजे के बाद 60 x 45 सेमी दूरी पर रोपाई करें।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "60 cm row x 45 cm plant"
+      },
+      "weather_sensitive": ["heat"],
+      "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 14,
+      "category": "spraying",
+      "title": {
+        "en": "Yellow sticky traps + Neem Oil preventive spray",
+        "gu": "પીળા ચીકણા પિંજરા અને લીમડાના તેલનો છંટકાવ",
+        "hi": "पीले स्टिकी ट्रैप व नीम तेल छिड़काव"
+      },
+      "description": {
+        "en": "Prevents whitefly (leaf curl virus vector) organically.",
+        "gu": "સફેદમાખી અને પાન વળવાના રોગ સામે ઓર્ગેનિક રક્ષણ.",
+        "hi": "सफेद मक्खी (पत्ता मरोड़ रोग वाहक) से जैविक बचाव।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm + 20 yellow sticky traps/ha"
+      },
+      "weather_sensitive": ["rain", "heat"],
+      "source": "NCONF Organic IPM"
+    },
+    {
+      "day_offset": 25,
+      "category": "fertilizer",
+      "title": {
+        "en": "1st Nitrogen Top Dressing + Staking",
+        "gu": "પહેલો નાઇટ્રોજન હપ્તો અને ટેકા બાંધવા",
+        "hi": "पहली यूरिया खुराक व सहारा देना"
+      },
+      "description": {
+        "en": "Apply 35% N and tie plants to bamboo/wire stakes.",
+        "gu": "35% નાઇટ્રોજન આપીને છોડને વાંસ/તારનો ટેકો આપો.",
+        "hi": "35% N डालकर पौधों को बांस का सहारा दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.35
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 45,
+      "category": "fertilizer",
+      "title": {
+        "en": "2nd Nitrogen Top Dressing (Fruit set)",
+        "gu": "બીજો નાઇટ્રોજન હપ્તો (ફળ બેસવાની અવસ્થા)",
+        "hi": "दूसरी नाइट्रोजन खुराक (फल बनना)"
+      },
+      "description": {
+        "en": "Apply final 35% N to sustain heavy fruit set.",
+        "gu": "ફળ સારા બને તે માટે બાકી 35% નાઇટ્રોજન આપો.",
+        "hi": "बेहतर फल बनने के लिए शेष 35% N दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.35
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 50,
+      "category": "watering",
+      "title": {
+        "en": "Uniform fruit-set irrigation",
+        "gu": "ફળ બેસવા માટે નિયમિત પિયત",
+        "hi": "फल विकास हेतु नियमित सिंचाई"
+      },
+      "description": {
+        "en": "Avoid alternating wet/dry cycles to prevent fruit cracking & blossom-end rot.",
+        "gu": "ફળ ફાટતા અટકાવવા નિયમિત હળવું પાણી આપો.",
+        "hi": "फल फटने से बचाने हेतु समान नमी बनाए रखें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Gentle drip/furrow irrigation (~50 mm)"
+      },
+      "weather_sensitive": ["rain"],
+      "source": "ICAR-IIHR"
+    }
+  ]
+}

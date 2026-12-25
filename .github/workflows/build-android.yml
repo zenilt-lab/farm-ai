@@ -1,0 +1,96 @@
+name: Build FARM AI Android APK (Capacitor)
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Production Backend API URL (e.g. https://api.farmai.app/api/v1)"
+        required: false
+        default: "http://10.0.2.2:8000/api/v1"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install web dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check web app
+        run: npm run typecheck
+
+      - name: Build production web bundle
+        env:
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || 'http://10.0.2.2:8000/api/v1' }}
+        run: npm run build
+
+      - name: Add Capacitor Android platform (if missing)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Ensure Android GPS, Camera, Mic & Internet permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+          perms = [
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_COARSE_LOCATION',
+              'android.permission.ACCESS_FINE_LOCATION',
+              'android.permission.CAMERA',
+              'android.permission.RECORD_AUDIO',
+          ]
+          inject = []
+          for perm in perms:
+              line = f'<uses-permission android:name="{perm}" />'
+              if perm not in txt:
+                  inject.append(f"    {line}")
+          if inject:
+              txt = txt.replace("<application", "\n".join(inject) + "\n\n    <application", 1)
+          if 'android:usesCleartextTraffic' not in txt:
+              txt = txt.replace('<application', '<application\n        android:usesCleartextTraffic="true"', 1)
+          p.write_text(txt, encoding="utf-8")
+          PY
+
+      - name: Sync web bundle & Capacitor plugins
+        run: npx cap sync android
+
+      - name: Build Debug APK with Gradle
+        working-directory: web/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload FARM AI APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: farm-ai-debug-apk
+          path: web/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

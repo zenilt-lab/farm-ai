@@ -1,0 +1,18 @@
+{
+  "name": "FARM AI",
+  "short_name": "FARM AI",
+  "description": "Smart farm mapping, verified-rule season planner, organic-first leaf doctor & voice helper.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F0FDF4",
+  "theme_color": "#15803D",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
