@@ -20,7 +20,7 @@ A new farmer is taken through six steps, one question at a time. The menu appear
 After that:
 
 - **Home**: today's work (do it, take a photo, tap Done) and the weather in four parts of the day.
-- **Weather alerts**: the forecast is checked every 6 hours for each farm while the app is open. If rain or heat affects a job, the farmer is told and can change the dates with one tap. Phone reminders are set for work, rain and heat.
+- **Weather alerts**: the forecast is checked every 6 hours for each farm, also while the app is closed (Android decides the exact time and needs internet). The app warns about storms, heavy rain, rain on a ripe crop, frost, strong wind and heat, and says what to do. Rain is called likely only when two of three separate forecasts agree. A small table shows good days for spraying, watering and cutting, and jobs can be moved with one tap. The danger rules are in `web/src/dangers.ts`; the background check is `web/src/background.ts`.
 - **Season**: five stages, what to buy, all jobs, and a no-login link for family or workers.
 - **Leaf**: natural steps first. A chemical or fertilizer is the last choice, with the days to wait and the officer to ask.
 - **Sell**: income range and nearby markets after transport cost, in kg, quintal or ton. Prices come from data.gov.in when its key is set; otherwise they are labelled samples. Market positions come from [GeoNames](https://www.geonames.org) (CC BY 4.0) and are approximate.
