@@ -14,7 +14,8 @@ import { MapFarmPage } from './pages/MapFarmPage';
 import { SeasonPlanPage } from './pages/SeasonPlanPage';
 import { SharedTasksPage } from './pages/SharedTasksPage';
 import { SoilWaterPage } from './pages/SoilWaterPage';
-import type { AlertItem, Farm, SeasonPlan, User } from './types';
+import { needsFreshForecast, refreshForecast } from './weather';
+import type { AlertItem, EnvSnapshot, Farm, SeasonPlan, User } from './types';
 
 function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [farm, setFarm] = useState<Farm | null>(() => cacheLoad<Farm>('active_farm'));
@@ -36,6 +37,11 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
         setPlan(activePlan);
         if (activePlan) cacheSave('active_plan', activePlan);
         setAlerts(alertList);
+        if (needsFreshForecast(active.env_snapshot as EnvSnapshot)) {
+          const env = await refreshForecast(active.id);
+          setFarm((f) => (f?.id === active.id ? { ...f, env_snapshot: env } : f));
+          cacheSave('active_farm', { ...active, env_snapshot: env });
+        }
       }
     } catch {
       // Keep cached data available in low-signal rural fields

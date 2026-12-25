@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Farm, Landmark, Plot, User
-from app.schemas import FarmCreate, FarmOut, FarmUpdate, LandmarkCreate, LandmarkOut, PlotCreate, PlotOut
+from app.schemas import FarmCreate, FarmOut, FarmUpdate, ForecastIn, LandmarkCreate, LandmarkOut, PlotCreate, PlotOut
 from app.security import get_current_user
 from app.services.geometry import calculate_polygon_metrics, centroid
 from app.services.storage import save_photo
-from app.services.weather_service import fetch_farm_environment
+from app.services.weather_service import build_live_snapshot, fetch_farm_environment
 
 router = APIRouter(prefix="/farms", tags=["Farms"])
 
@@ -22,6 +22,14 @@ def _owned_farm(db: Session, farm_id: int, user_id: int) -> Farm:
     if not farm:
         raise HTTPException(status_code=404, detail="Farm not found.")
     return farm
+
+
+def _save_environment(db: Session, farm: Farm, env: dict) -> dict:
+    farm.env_snapshot = env
+    farm.elevation_m = env.get("elevation_m")
+    farm.env_updated_at = datetime.utcnow()
+    db.commit()
+    return env
 
 
 @router.get("", response_model=list[FarmOut])
@@ -124,11 +132,21 @@ async def get_farm_environment(
     if not refresh and farm.env_snapshot and farm.env_snapshot.get("forecast_5d"):
         return farm.env_snapshot
     env = await fetch_farm_environment(farm.latitude, farm.longitude)
-    farm.env_snapshot = env
-    farm.elevation_m = env.get("elevation_m")
-    farm.env_updated_at = datetime.utcnow()
-    db.commit()
-    return env
+    if env["data_label"] != "LIVE" and (farm.env_snapshot or {}).get("data_label") == "LIVE":
+        return farm.env_snapshot  # an older real forecast (shown with its time) beats a sample one
+    return _save_environment(db, farm, env)
+
+
+@router.post("/{farm_id}/environment")
+def save_farm_environment(
+    farm_id: int,
+    payload: ForecastIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Saves a forecast the phone fetched itself, because Open-Meteo rate-limits shared server addresses."""
+    farm = _owned_farm(db, farm_id, current_user.id)
+    return _save_environment(db, farm, build_live_snapshot(payload.model_dump(mode="json")))
 
 
 @router.post("/{farm_id}/plots", response_model=PlotOut, status_code=201)

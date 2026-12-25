@@ -1,10 +1,14 @@
 """Results must be real or say they are not, and one visitor must never see another's data."""
 
+from datetime import date, datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
+from app.database import SessionLocal
 from app.main import app
+from app.models import Farm
 from app.services import ai_service, storage
 
 API = "/api/v1"
@@ -148,3 +152,37 @@ def test_sample_forecast_never_moves_tasks(client):
     assert (res["event_type"], res["moved_count"]) == ("none", 0)
     after = client.get(f"{API}/farms/{farm_id}/plans", headers=headers).json()[0]
     assert [t["due_date"] for t in after["tasks"]] == [t["due_date"] for t in plan["tasks"]]
+
+
+def forecast(rain):
+    days = [str(date.today() + timedelta(days=i)) for i in range(5)]
+    return {
+        "elevation": 135,
+        "current": {"time": "x", "temperature_2m": 25.2, "relative_humidity_2m": 40, "precipitation": 0, "wind_speed_10m": 8},
+        "daily": {"time": days, "temperature_2m_max": [29] * 5, "temperature_2m_min": [14] * 5,
+                  "precipitation_sum": [0, 0, rain, 0, 0], "et0_fao_evapotranspiration": [4] * 5},
+    }
+
+
+def test_forecast_from_phone_is_saved_and_drives_auto_weather(client):
+    _, headers, farm_id = demo(client)
+    plan = client.get(f"{API}/farms/{farm_id}/plans", headers=headers).json()[0]
+    env_url, pivot_url = f"{API}/farms/{farm_id}/environment", f"{API}/plans/{plan['id']}/pivot"
+    for rain, event in ((0, "none"), (30, "rain")):
+        saved = client.post(env_url, json=forecast(rain), headers=headers).json()
+        assert saved["data_label"] == "LIVE" and saved["forecast_5d"][2]["rain_mm"] == rain
+        assert client.get(env_url, headers=headers).json() == saved
+        assert client.post(pivot_url, json={"event_type": "auto_weather"}, headers=headers).json()["event_type"] == event
+
+    with SessionLocal() as db:
+        db.get(Farm, farm_id).env_updated_at = datetime.utcnow() - timedelta(days=2)
+        db.commit()
+    assert client.post(pivot_url, json={"event_type": "auto_weather"}, headers=headers).json()["event_type"] == "none"
+
+
+def test_forecast_is_validated_and_private(client):
+    _, headers, farm_id = demo(client)
+    _, other_headers, _ = demo(client)
+    env_url = f"{API}/farms/{farm_id}/environment"
+    assert client.post(env_url, json={"current": {}, "daily": {}}, headers=headers).status_code == 422
+    assert client.post(env_url, json=forecast(0), headers=other_headers).status_code == 404

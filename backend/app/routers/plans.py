@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -125,11 +125,12 @@ def trigger_pivot(
     if event_type == "auto_weather":
         farm = db.query(Farm).filter(Farm.id == plan.farm_id).first()
         env = (farm.env_snapshot or {}) if farm else {}
-        if env.get("data_label") != "LIVE":
+        is_fresh = farm and farm.env_updated_at and datetime.utcnow() - farm.env_updated_at < timedelta(hours=24)
+        if env.get("data_label") != "LIVE" or not is_fresh:
             return {
                 "event_type": "none",
                 "moved_count": 0,
-                "message": "No live forecast yet, so no tasks were moved. Refresh the weather on the Soil & Water page, then try again.",
+                "message": "No fresh live forecast, so no tasks were moved. Refresh the weather on the Soil & Water page, then try again.",
             }
         fc = env.get("forecast_5d", [])
         heavy_rain = next((d for d in fc if (d.get("rain_mm") or 0) >= 8), None)

@@ -15,6 +15,7 @@ import { api, getAssetUrl, shareLink } from '../api';
 import { DataBadge, EmptyState, SectionHeader } from '../components/ui';
 import { PageReveal, StaggerCard } from '../components/MotionPrimitives';
 import { useI18n } from '../i18n';
+import { refreshForecast } from '../weather';
 import type { PlanTask, SeasonPlan } from '../types';
 
 export function SeasonPlanPage({
@@ -48,6 +49,10 @@ export function SeasonPlanPage({
     setBusy(true);
     setPivotMsg('');
     try {
+      if (event_type === 'auto_weather') {
+        // If this fails, the server refuses to move tasks on an old or sample forecast and says why
+        await refreshForecast(plan.farm_id).catch(() => undefined);
+      }
       const res = await api.post<any>(`/plans/${plan.id}/pivot`, {
         event_type,
         rain_mm: 24,

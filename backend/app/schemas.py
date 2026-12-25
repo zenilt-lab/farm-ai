@@ -142,6 +142,28 @@ class FarmOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+# --- Weather (the parts of an Open-Meteo response we use) ---
+class ForecastCurrentIn(BaseModel):
+    temperature_2m: Optional[float] = Field(default=None, ge=-60, le=65)
+    relative_humidity_2m: Optional[float] = Field(default=None, ge=0, le=100)
+    precipitation: Optional[float] = Field(default=0.0, ge=0, le=500)
+    wind_speed_10m: Optional[float] = Field(default=None, ge=0, le=500)
+
+
+class ForecastDailyIn(BaseModel):
+    time: list[date] = Field(..., min_length=1, max_length=16)
+    temperature_2m_max: list[Optional[float]] = Field(..., max_length=16)
+    temperature_2m_min: list[Optional[float]] = Field(..., max_length=16)
+    precipitation_sum: list[Optional[float]] = Field(..., max_length=16)
+    et0_fao_evapotranspiration: list[Optional[float]] = Field(default_factory=list, max_length=16)
+
+
+class ForecastIn(BaseModel):
+    elevation: Optional[float] = None
+    current: ForecastCurrentIn
+    daily: ForecastDailyIn
+
+
 # --- Soil Test ---
 class SoilTestCreate(BaseModel):
     plot_id: Optional[int] = None

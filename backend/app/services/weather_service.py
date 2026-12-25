@@ -13,6 +13,45 @@ import httpx
 logger = logging.getLogger("uvicorn.error")
 
 
+def build_live_snapshot(data: dict[str, Any]) -> dict[str, Any]:
+    """Turns an Open-Meteo forecast response into the snapshot saved on a farm."""
+    cur = data.get("current", {})
+    daily = data.get("daily", {})
+    forecast = []
+    dates = daily.get("time", [])
+    tmax = daily.get("temperature_2m_max", [])
+    tmin = daily.get("temperature_2m_min", [])
+    rain = daily.get("precipitation_sum", [])
+    et0 = daily.get("et0_fao_evapotranspiration", [])
+
+    for i in range(min(5, len(dates))):
+        forecast.append(
+            {
+                "date": dates[i],
+                "temp_max_c": tmax[i] if i < len(tmax) else None,
+                "temp_min_c": tmin[i] if i < len(tmin) else None,
+                "rain_mm": rain[i] if i < len(rain) else 0.0,
+                "et0_mm": et0[i] if i < len(et0) else None,
+            }
+        )
+
+    return {
+        "data_label": "LIVE",
+        "source": "Open-Meteo Weather & FAO ET0 API (free live feed)",
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "elevation_m": data.get("elevation"),
+        "current": {
+            "temp_c": cur.get("temperature_2m"),
+            "humidity_pct": cur.get("relative_humidity_2m"),
+            "rain_mm": cur.get("precipitation", 0.0),
+            "wind_kmh": cur.get("wind_speed_10m"),
+        },
+        "forecast_5d": forecast,
+        "soil_surface_hint": "Estimated regional alluvial / black-cotton / loamy profile — confirm with Soil Health Card.",
+        "water_table_hint": "Check nearest borewell/open-well seasonal depth; satellite cannot directly measure deep aquifer level.",
+    }
+
+
 async def fetch_farm_environment(lat: float, lon: float) -> dict[str, Any]:
     now_iso = datetime.now(timezone.utc).isoformat()
     url = "https://api.open-meteo.com/v1/forecast"
@@ -31,41 +70,7 @@ async def fetch_farm_environment(lat: float, lon: float) -> dict[str, Any]:
             resp.raise_for_status()
             data = resp.json()
 
-        cur = data.get("current", {})
-        daily = data.get("daily", {})
-        forecast = []
-        dates = daily.get("time", [])
-        tmax = daily.get("temperature_2m_max", [])
-        tmin = daily.get("temperature_2m_min", [])
-        rain = daily.get("precipitation_sum", [])
-        et0 = daily.get("et0_fao_evapotranspiration", [])
-
-        for i in range(min(5, len(dates))):
-            forecast.append(
-                {
-                    "date": dates[i],
-                    "temp_max_c": tmax[i] if i < len(tmax) else None,
-                    "temp_min_c": tmin[i] if i < len(tmin) else None,
-                    "rain_mm": rain[i] if i < len(rain) else 0.0,
-                    "et0_mm": et0[i] if i < len(et0) else None,
-                }
-            )
-
-        return {
-            "data_label": "LIVE",
-            "source": "Open-Meteo Weather & FAO ET0 API (free live feed)",
-            "fetched_at": now_iso,
-            "elevation_m": data.get("elevation"),
-            "current": {
-                "temp_c": cur.get("temperature_2m"),
-                "humidity_pct": cur.get("relative_humidity_2m"),
-                "rain_mm": cur.get("precipitation", 0.0),
-                "wind_kmh": cur.get("wind_speed_10m"),
-            },
-            "forecast_5d": forecast,
-            "soil_surface_hint": "Estimated regional alluvial / black-cotton / loamy profile — confirm with Soil Health Card.",
-            "water_table_hint": "Check nearest borewell/open-well seasonal depth; satellite cannot directly measure deep aquifer level.",
-        }
+        return build_live_snapshot(data)
     except Exception as exc:
         reason = exc.response.text[:200] if isinstance(exc, httpx.HTTPStatusError) else ""
         logger.warning("Open-Meteo request failed: %r %s", exc, reason)

@@ -3,6 +3,7 @@ import { Camera, CloudRain, Droplets, FlaskConical, RefreshCw } from 'lucide-rea
 import { api } from '../api';
 import { DataBadge, EmptyState, SectionHeader } from '../components/ui';
 import { PageReveal } from '../components/MotionPrimitives';
+import { needsFreshForecast, refreshForecast } from '../weather';
 import type { EnvSnapshot, Farm, SoilTest } from '../types';
 
 export function SoilWaterPage({
@@ -26,17 +27,24 @@ export function SoilWaterPage({
   const [scanMsg, setScanMsg] = useState('');
   const [cardWasRead, setCardWasRead] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [weatherMsg, setWeatherMsg] = useState('');
 
   const loadAll = async (refreshWeather = false) => {
     if (!farm) return;
     const [soilRows, envData] = await Promise.all([
       api.get<SoilTest[]>(`/farms/${farm.id}/soil-tests`),
-      api.get<EnvSnapshot>(`/farms/${farm.id}/environment${refreshWeather ? '?refresh=true' : ''}`),
+      api.get<EnvSnapshot>(`/farms/${farm.id}/environment`),
     ]);
     setTests(soilRows);
     setEnv(envData);
-    if (refreshWeather) {
-      onFarmUpdated(await api.get<Farm>(`/farms/${farm.id}`));
+    if (refreshWeather || needsFreshForecast(envData)) {
+      try {
+        setEnv(await refreshForecast(farm.id));
+        onFarmUpdated(await api.get<Farm>(`/farms/${farm.id}`));
+        setWeatherMsg('');
+      } catch (e: any) {
+        setWeatherMsg(e?.message || 'Live weather is not available right now.');
+      }
     }
   };
 
@@ -121,6 +129,10 @@ export function SoilWaterPage({
           </button>
         }
       />
+
+      {weatherMsg && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{weatherMsg}</div>
+      )}
 
       {/* Weather & Water Source Card */}
       {env && (
