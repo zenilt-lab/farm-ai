@@ -124,7 +124,14 @@ def trigger_pivot(
     max_temp_c = payload.max_temp_c
     if event_type == "auto_weather":
         farm = db.query(Farm).filter(Farm.id == plan.farm_id).first()
-        fc = (farm.env_snapshot or {}).get("forecast_5d", []) if farm else []
+        env = (farm.env_snapshot or {}) if farm else {}
+        if env.get("data_label") != "LIVE":
+            return {
+                "event_type": "none",
+                "moved_count": 0,
+                "message": "No live forecast yet, so no tasks were moved. Refresh the weather on the Soil & Water page, then try again.",
+            }
+        fc = env.get("forecast_5d", [])
         heavy_rain = next((d for d in fc if (d.get("rain_mm") or 0) >= 8), None)
         hot_day = next((d for d in fc if (d.get("temp_max_c") or 0) >= 36), None)
         if heavy_rain:

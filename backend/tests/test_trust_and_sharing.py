@@ -139,3 +139,12 @@ def test_online_photos_are_kept_in_the_database(client, monkeypatch):
     photo = client.get(check["photo_url"])
     assert photo.content == b"photo-bytes" and photo.headers["content-type"] == "image/jpeg"
     assert client.get("/photos/leaves/missing.jpg").status_code == 404
+
+
+def test_sample_forecast_never_moves_tasks(client):
+    _, headers, farm_id = demo(client)
+    plan = client.get(f"{API}/farms/{farm_id}/plans", headers=headers).json()[0]
+    res = client.post(f"{API}/plans/{plan['id']}/pivot", json={"event_type": "auto_weather"}, headers=headers).json()
+    assert (res["event_type"], res["moved_count"]) == ("none", 0)
+    after = client.get(f"{API}/farms/{farm_id}/plans", headers=headers).json()[0]
+    assert [t["due_date"] for t in after["tasks"]] == [t["due_date"] for t in plan["tasks"]]

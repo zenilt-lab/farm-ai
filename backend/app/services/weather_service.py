@@ -5,9 +5,12 @@ Gracefully falls back to clearly-labelled seasonal estimated data if offline/san
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 import httpx
+
+logger = logging.getLogger("uvicorn.error")
 
 
 async def fetch_farm_environment(lat: float, lon: float) -> dict[str, Any]:
@@ -63,7 +66,9 @@ async def fetch_farm_environment(lat: float, lon: float) -> dict[str, Any]:
             "soil_surface_hint": "Estimated regional alluvial / black-cotton / loamy profile — confirm with Soil Health Card.",
             "water_table_hint": "Check nearest borewell/open-well seasonal depth; satellite cannot directly measure deep aquifer level.",
         }
-    except Exception:
+    except Exception as exc:
+        reason = exc.response.text[:200] if isinstance(exc, httpx.HTTPStatusError) else ""
+        logger.warning("Open-Meteo request failed: %r %s", exc, reason)
         # Clearly labelled fallback when offline or blocked by network policy
         today = date.today()
         fallback_forecast = [
