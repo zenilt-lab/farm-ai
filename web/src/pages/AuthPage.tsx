@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ShieldCheck, Sparkles, Sprout } from 'lucide-react';
-import { api, setToken } from '../api';
+import { ArrowRight, Settings2, ShieldCheck, Sparkles, Sprout } from 'lucide-react';
+import { api, getApiBase, setToken } from '../api';
 import { useI18n } from '../i18n';
 import type { Language, User } from '../types';
 
@@ -13,6 +13,17 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showServer, setShowServer] = useState(false);
+  const [serverUrl, setServerUrl] = useState(getApiBase());
+  const [savedNotice, setSavedNotice] = useState('');
+
+  const saveServerUrl = () => {
+    const cleaned = serverUrl.trim().replace(/\/+$/, '');
+    localStorage.setItem('farmai_api_base', cleaned);
+    setServerUrl(cleaned);
+    setError('');
+    setSavedNotice('Server URL saved! Now tap Try Demo Farmer.');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +36,9 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
       setToken(res.access_token);
       onAuth(res.user);
     } catch (err: any) {
-      setError(err?.message || 'Unable to sign in. Check API connection.');
+      const msg = err?.message || 'Unable to sign in. Check API connection.';
+      setError(msg);
+      if (/fetch|network|connect/i.test(msg)) setShowServer(true);
     } finally {
       setBusy(false);
     }
@@ -33,13 +46,16 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
 
   const handleDemo = async () => {
     setError('');
+    setSavedNotice('');
     setBusy(true);
     try {
       const res = await api.post<{ access_token: string; user: User }>('/auth/demo');
       setToken(res.access_token);
       onAuth(res.user);
     } catch (err: any) {
-      setError(err?.message || 'Could not reach backend API. Is it running?');
+      const msg = err?.message || 'Could not reach backend API. Is it running?';
+      setError(msg);
+      if (/fetch|network|connect/i.test(msg)) setShowServer(true);
     } finally {
       setBusy(false);
     }
@@ -152,6 +168,44 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
             <span className="inline-flex items-center gap-1">
               <Sprout className="h-3.5 w-3.5 text-farm-primary" /> Organic First
             </span>
+          </div>
+
+          <div className="mt-3 border-t border-green-100 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowServer((s) => !s)}
+              className="mx-auto flex items-center gap-1.5 text-[11px] font-semibold text-farm-muted hover:text-farm-primary"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              {showServer ? 'Hide Server URL' : 'Server URL (for real phone)'}
+            </button>
+            {showServer && (
+              <div className="mt-2 space-y-2 rounded-xl bg-green-50/70 p-2.5">
+                <p className="text-[11px] text-farm-muted">
+                  On a real Android phone (same Wi-Fi), enter your Mac IP:
+                  <br />
+                  <code className="font-semibold text-farm-primary-dark">http://YOUR_MAC_IP:8000/api/v1</code>
+                </p>
+                <div className="flex gap-1.5">
+                  <input
+                    value={serverUrl}
+                    onChange={(e) => setServerUrl(e.target.value)}
+                    placeholder="http://192.168.1.5:8000/api/v1"
+                    className="farm-input flex-1 text-xs min-h-[40px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={saveServerUrl}
+                    className="rounded-xl bg-farm-primary px-3 text-xs font-bold text-white"
+                  >
+                    Save
+                  </button>
+                </div>
+                {savedNotice && (
+                  <div className="text-[11px] font-semibold text-farm-primary">{savedNotice}</div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </motion.div>
