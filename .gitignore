@@ -21,6 +21,7 @@ web/ios/
 # Local data & uploads
 backend/data/
 backend/uploads/
+backend/models/
 *.db
 *.sqlite3
 

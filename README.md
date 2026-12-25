@@ -94,7 +94,7 @@ npm run dev
 |---|---|
 | `DATABASE_URL` | SQLite (`./data/farmai.db`), for local use only. **Required on Render** (Supabase Session Pooler URL), because Render's free disk is wiped on every restart. |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Photos are kept in the database online, and on the local disk in development. Set these to use a public Supabase bucket named `farm-photos` instead. |
-| `GEMINI_API_KEY` | Free key from Google AI Studio. Without it, photos are not read. With it, the app reads Soil Health Card photos, answers questions, and suggests what a leaf problem may be. In our test with 25 labelled tomato photos the free models named only about half correctly, so a leaf result is always a "maybe" and never leads to a chemical. |
+| `GEMINI_API_KEY` | Free key from Google AI Studio. Without it, photos are not read. With it, the app reads Soil Health Card photos, answers questions, and suggests what a leaf problem may be. On 91 field photos of tomato, cotton, groundnut and wheat it named about half correctly, so a leaf result is always a "maybe" and never leads to a chemical. Tomato photos also get a second check (see below). |
 | `DATA_GOV_IN_API_KEY` | Free key from data.gov.in. Without it, market prices are samples and are labelled so. With it, the app shows the government's daily prices for markets within about 200 km, updated every 3 hours. |
 
 ---
@@ -102,6 +102,7 @@ npm run dev
 ## Important Planning Improvements Applied
 
 - **Single Capacitor Web Codebase** instead of maintaining separate React Native + Next.js apps (faster delivery & seamless GitHub Actions APK builds).
+- **Second check for tomato leaves**: a free, already trained model runs on our own server, next to Gemini. On 66 tomato field photos the two agreed 28 times and were right 24 times; when they differ, the app shows both names and no treatment. Model: [ixrbhii/tomato-disease-convnext](https://huggingface.co/ixrbhii/tomato-disease-convnext), "Multi-crop disease models, IXR (agritechixr)", trained on [LeafNet](https://huggingface.co/datasets/enalis/LeafNet), both CC BY 4.0; converted to ONNX and made smaller. The Docker build downloads it from this repository's `leaf-model-1` release. For local use, save it as `backend/models/tomato-leaf.onnx`.
 - **Budget-Friendly Free APIs First**: Esri World Imagery + Leaflet + OpenStreetMap Nominatim + Open-Meteo FAO ET₀ keep monthly cost at **\$0** until you need premium NDVI (Planet/Sentinel Hub) or paid field boundary ML APIs.
 - **Farmer-Native Units**: Converts metric backend units (ha, kg/ha) into **Bigha / Acre** and **45 kg Urea / 50 kg DAP / 50 kg MOP bags**.
 - **Offline Rural Caching**: Caches active farm & season plan locally so farmers can check tasks even with weak field signal.

@@ -12,7 +12,7 @@ from app.config import settings
 from app.database import SessionLocal
 from app.main import app
 from app.models import Farm
-from app.services import ai_service, storage
+from app.services import ai_service, leaf_model, storage
 from app.services.formatting import today_in_india
 
 API = "/api/v1"
@@ -108,9 +108,36 @@ def test_leaf_photo_result_is_only_a_maybe(client, monkeypatch):
     assert check["disease_name"] == "Maybe: Late blight" and check["organic_options"] == []
     assert client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers).status_code == 400
 
+    fake_ai(monkeypatch, {"disease_id": "jassids", "confidence": 0.9})
+    assert leaf_check(client, headers, farm_id, crop="cotton")["disease_name"] == "Maybe: Jassids (leaf hoppers)"
+    assert leaf_check(client, headers, farm_id, crop="wheat")["disease_id"] == "unknown"  # not a wheat problem
+
     fake_ai(monkeypatch, {"disease_id": "healthy_leaf", "confidence": 1})
     assert leaf_check(client, headers, farm_id)["disease_name"] == "No clear problem seen"
     assert leaf_check(client, headers, farm_id, note="yellow orange stripe", crop="wheat")["disease_id"] == "yellow_rust"
+
+
+def test_second_leaf_check_agrees_or_shows_both_names(client, monkeypatch):
+    _, headers, farm_id = demo(client)
+    fake_ai(monkeypatch, {"disease_id": "early_blight", "confidence": 0.9})
+    monkeypatch.setattr(ai_service, "second_opinion", lambda crop, photo: "early_blight")
+    check = leaf_check(client, headers, farm_id)
+    assert check["symptoms"].startswith("Two checks gave the same answer.") and check["organic_options"]
+
+    monkeypatch.setattr(ai_service, "second_opinion", lambda crop, photo: "late_blight")
+    check = leaf_check(client, headers, farm_id)
+    assert check["disease_name"] == "Maybe: Early Blight / Leaf Spot or Late blight"
+    assert check["organic_options"] == check["inorganic_options"] == []
+    assert "અથવા" in leaf_check(client, headers, farm_id, language="gu")["disease_name"]
+    assert client.post(f"{API}/leaf-checks/{check['id']}/add-treatment-task", headers=headers).status_code == 400
+
+
+def test_second_leaf_check_never_breaks_the_first(tmp_path, monkeypatch):
+    assert leaf_model.second_opinion("wheat", b"x") is None
+    broken = tmp_path / "broken.onnx"
+    broken.write_bytes(b"not a model")
+    monkeypatch.setattr(leaf_model, "MODEL_FILE", broken)
+    assert leaf_model.second_opinion("tomato", b"not a photo") is None
 
 
 def test_busy_photo_check_does_not_blame_the_photo(client, monkeypatch):

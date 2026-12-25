@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     # Tried in this order. The light models answer in seconds; the biggest free ones are often overloaded.
     GEMINI_MODELS: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+    GEMINI_LEAF_MODELS: str = "gemini-3.1-flash-lite,gemini-3.5-flash-lite"  # best order in our leaf photo test
 
     DATA_GOV_IN_API_KEY: str = ""
     PUBLIC_WEB_BASE_URL: str = "http://localhost:5173"

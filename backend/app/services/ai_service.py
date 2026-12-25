@@ -12,6 +12,7 @@ and the assistant answers from the farmer's own saved data.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import logging
@@ -20,6 +21,7 @@ import httpx
 
 from app.config import settings
 from app.services.formatting import indian_number, litres_text
+from app.services.leaf_model import second_opinion
 from app.services.rules_engine import load_treatments
 
 logger = logging.getLogger("uvicorn.error")
@@ -29,6 +31,7 @@ async def call_structured_ai(
     prompt: str,
     image_bytes: Optional[bytes] = None,
     mime_type: str = "image/jpeg",
+    models: Optional[str] = None,
 ) -> Optional[dict[str, Any]]:
     """Optional Gemini structured JSON call. Returns None when unconfigured or unreachable."""
     if not settings.GEMINI_API_KEY:
@@ -47,7 +50,7 @@ async def call_structured_ai(
         "contents": [{"parts": parts}],
         "generationConfig": {"response_mime_type": "application/json", "temperature": 0.2},
     }
-    for model in filter(None, (m.strip() for m in settings.GEMINI_MODELS.split(","))):
+    for model in filter(None, (m.strip() for m in (models or settings.GEMINI_MODELS).split(","))):
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
                 resp = await client.post(
@@ -165,17 +168,23 @@ _LEAF_NOT_IDENTIFIED = {
 # Common problems without a checked treatment in treatments.json. The app says the name and sends the farmer
 # to an expert, instead of forcing the photo onto the nearest disease it can treat.
 _OTHER_PROBLEMS: dict[str, dict[str, Any]] = {
-    "late_blight": {"crops": ["tomato"], "en": "Late blight", "gu": "પાછોતરો સુકારો (લેટ બ્લાઈટ)", "hi": "पछेती झुलसा (लेट ब्लाइट)"},
-    "leaf_curl_virus": {"crops": ["tomato", "cotton"], "en": "Leaf curl virus", "gu": "પાન કોકડાવાનો વાયરસ", "hi": "पत्ती मरोड़ वायरस"},
-    "bacterial_spot": {"crops": ["tomato", "cotton"], "en": "Bacterial leaf spot", "gu": "બેક્ટેરિયાથી થતા પાનનાં ટપકાં", "hi": "जीवाणु पत्ती धब्बा"},
-    "leaf_mold": {"crops": ["tomato"], "en": "Leaf mold", "gu": "પાનની ફૂગ (લીફ મોલ્ડ)", "hi": "पत्ती फफूंद (लीफ मोल्ड)"},
-    "brown_rust": {"crops": ["wheat"], "en": "Brown (leaf) rust", "gu": "બદામી ગેરુ", "hi": "भूरा रतुआ"},
-    "black_rust": {"crops": ["wheat"], "en": "Black (stem) rust", "gu": "કાળો ગેરુ", "hi": "काला रतुआ"},
-    "powdery_mildew": {"crops": ["wheat", "tomato", "cotton", "groundnut"], "en": "Powdery mildew", "gu": "ભૂકી છારો", "hi": "चूर्णिल आसिता"},
-    "groundnut_rust": {"crops": ["groundnut"], "en": "Groundnut rust", "gu": "મગફળીનો ગેરુ", "hi": "मूंगफली का रतुआ"},
-    "leaf_miner": {"crops": ["tomato", "groundnut", "cotton"], "en": "Leaf miner", "gu": "પાન કોરીયું", "hi": "पत्ती सुरंगक"},
-    "spider_mites": {"crops": ["tomato", "cotton", "groundnut"], "en": "Spider mites", "gu": "પાન કથીરી", "hi": "मकड़ी (माइट)"},
-    "nutrient_shortage": {"crops": ["wheat", "tomato", "cotton", "groundnut"], "en": "Shortage of plant food", "gu": "પોષક તત્ત્વની ખામી", "hi": "पोषक तत्व की कमी"},
+    "late_blight": {"crops": ["tomato"], "look": "large water-soaked grey-brown patches", "en": "Late blight", "gu": "પાછોતરો સુકારો (લેટ બ્લાઈટ)", "hi": "पछेती झुलसा (लेट ब्लाइट)"},
+    "leaf_curl_virus": {"crops": ["tomato", "cotton"], "look": "leaves curled up, small, thick or yellow veins", "en": "Leaf curl virus", "gu": "પાન કોકડાવાનો વાયરસ", "hi": "पत्ती मरोड़ वायरस"},
+    "bacterial_spot": {"crops": ["tomato", "cotton"], "look": "small dark greasy spots, or angular water-soaked spots between the veins", "en": "Bacterial leaf spot", "gu": "બેક્ટેરિયાથી થતા પાનનાં ટપકાં", "hi": "जीवाणु पत्ती धब्बा"},
+    "leaf_mold": {"crops": ["tomato"], "look": "yellow patches above, olive mould below", "en": "Leaf mold", "gu": "પાનની ફૂગ (લીફ મોલ્ડ)", "hi": "पत्ती फफूंद (लीफ मोल्ड)"},
+    "brown_rust": {"crops": ["wheat"], "look": "scattered round orange-brown pustules", "en": "Brown (leaf) rust", "gu": "બદામી ગેરુ", "hi": "भूरा रतुआ"},
+    "black_rust": {"crops": ["wheat"], "look": "long dark brown pustules, also on the stem", "en": "Black (stem) rust", "gu": "કાળો ગેરુ", "hi": "काला रतुआ"},
+    "powdery_mildew": {"crops": ["wheat", "tomato", "cotton", "groundnut"], "look": "white powder", "en": "Powdery mildew", "gu": "ભૂકી છારો", "hi": "चूर्णिल आसिता"},
+    "groundnut_rust": {"crops": ["groundnut"], "look": "many tiny orange-brown pustules, mostly below the leaf", "en": "Groundnut rust", "gu": "મગફળીનો ગેરુ", "hi": "मूंगफली का रतुआ"},
+    "leaf_miner": {"crops": ["tomato", "groundnut", "cotton"], "look": "winding white lines or folded leaflets", "en": "Leaf miner", "gu": "પાન કોરીયું", "hi": "पत्ती सुरंगक"},
+    "spider_mites": {"crops": ["tomato", "cotton", "groundnut"], "look": "fine yellow dots and webbing", "en": "Spider mites", "gu": "પાન કથીરી", "hi": "मकड़ी (माइट)"},
+    "nutrient_shortage": {"crops": ["wheat", "tomato", "cotton", "groundnut"], "look": "yellowing without powder or spots", "en": "Shortage of plant food", "gu": "પોષક તત્ત્વની ખામી", "hi": "पोषक तत्व की कमी"},
+    "septoria": {"crops": ["tomato", "wheat"], "look": "many small spots with a grey centre, or long tan blotches with tiny black dots", "en": "Septoria leaf spot", "gu": "સેપ્ટોરિયા પાનનાં ટપકાં", "hi": "सेप्टोरिया पत्ती धब्बा"},
+    "mosaic_virus": {"crops": ["tomato"], "look": "light and dark green patches, twisted leaf", "en": "Mosaic virus", "gu": "મોઝેક વાયરસ", "hi": "मोज़ेक वायरस"},
+    "jassids": {"crops": ["cotton"], "look": "leaf edges yellow, then bronze or red, curling down", "en": "Jassids (leaf hoppers)", "gu": "લીલા તડતડીયા (જેસિડ)", "hi": "हरा फुदका (जैसिड)"},
+    "leaf_reddening": {"crops": ["cotton"], "look": "the whole leaf turns red or purple", "en": "Leaf reddening", "gu": "પાન લાલ થવાં", "hi": "पत्तियां लाल होना"},
+    "herbicide_damage": {"crops": ["cotton"], "look": "new leaves narrow and stretched like fingers", "en": "Weed-killer damage", "gu": "નીંદણનાશક દવાથી નુકસાન", "hi": "खरपतवारनाशक से नुकसान"},
+    "rosette_virus": {"crops": ["groundnut"], "look": "short bushy plant with pale, patchy leaves", "en": "Rosette virus", "gu": "રોઝેટ વાયરસ", "hi": "रोज़ेट वायरस"},
 }
 _LEAF_MAYBE = {
     "name": {"en": "Maybe: {problem}", "gu": "કદાચ: {problem}", "hi": "शायद: {problem}"},
@@ -186,8 +195,20 @@ _LEAF_MAYBE = {
     },
 }
 
-# Measured on 25 labelled tomato photos: every free model named only about half correctly, often while "95% sure".
-# So a photo result is always a "maybe", and never leads to a chemical.
+# Measured on 66 tomato field photos (Dec 2026): when both checks gave the same name it was right 24 of 28 times.
+# When they differed, one of the two names was right 27 of 38 times. One check alone is right a little over half the time,
+# on every crop. So a photo result is always a "maybe", and never leads to a chemical.
+_CHECKS_AGREE = {
+    "en": "Two checks gave the same answer.",
+    "gu": "બે તપાસમાં એક જ જવાબ આવ્યો.",
+    "hi": "दो जांचों में एक ही जवाब आया।",
+}
+_EITHER = {"en": "{} or {}", "gu": "{} અથવા {}", "hi": "{} या {}"}
+_CHECKS_DIFFER = {
+    "en": "Two checks gave different answers: {problem}. Do not spray yet. Take one more close photo in daylight, or show the leaf to your agriculture officer.",
+    "gu": "બે તપાસમાં જુદા જવાબ આવ્યા: {problem}. હમણાં છંટકાવ ન કરો. દિવસના અજવાળામાં નજીકથી બીજો ફોટો લો, અથવા પાન તમારા ખેતીવાડી અધિકારીને બતાવો.",
+    "hi": "दो जांचों में अलग जवाब आए: {problem}। अभी छिड़काव न करें। दिन की रोशनी में पास से एक और फोटो लें, या पत्ती अपने कृषि अधिकारी को दिखाएं।",
+}
 _COMPARE_FIRST = {
     "en": "Look for this: {symptoms} The photo check is often wrong. If it does not match, do nothing yet. Ask your agriculture officer before using any chemical.",
     "gu": "આ નિશાની જુઓ: {symptoms} ફોટો તપાસ ઘણી વાર ખોટી પડે છે. મેળ ન ખાય તો હમણાં કંઈ ન કરો. કોઈ પણ રાસાયણિક દવા પહેલાં ખેતીવાડી અધિકારીને પૂછો.",
@@ -238,10 +259,11 @@ async def diagnose_leaf(
     confidence = 0.0
     data_label = "NOT_IDENTIFIED"
     not_found = _LEAF_NOT_IDENTIFIED
+    agreed = False  # both photo checks gave the same name
     problem: Optional[str] = None  # named by the photo check, but without a checked treatment
 
     if image_bytes:
-        others = {k: v["en"] for k, v in _OTHER_PROBLEMS.items() if crop_id in v["crops"]}
+        others = {k: [v["en"], v["look"]] for k, v in _OTHER_PROBLEMS.items() if crop_id in v["crops"]}
         prompt = (
             f"You are an Indian plant doctor inspecting a photo of a {crop_id} plant. "
             f"Farmer note: {json.dumps(farmer_note, ensure_ascii=False)}. "
@@ -253,19 +275,34 @@ async def diagnose_leaf(
             "Use 'unknown' if the photo is not this crop, is unclear, or shows something not in the list. A wrong name makes the farmer buy the wrong spray. "
             'Return JSON: {"seen": "...", "disease_id": "...", "confidence": 0.0-1.0}.'
         )
-        res = await call_structured_ai(prompt, image_bytes=image_bytes, mime_type=mime_type)
+        res, second = await asyncio.gather(
+            call_structured_ai(prompt, image_bytes=image_bytes, mime_type=mime_type, models=settings.GEMINI_LEAF_MODELS),
+            asyncio.to_thread(second_opinion, crop_id, image_bytes),
+        )
         if res is None and settings.GEMINI_API_KEY:
             not_found = _LEAF_CHECK_BUSY  # do not blame the farmer's photo
         if isinstance(res, dict):
             score = _number_in_range(res.get("confidence"), 0, 1) or 0.0
             candidate = options.get(str(res.get("disease_id")))
+            first = candidate["id"] if candidate else res.get("disease_id") if res.get("disease_id") in others else None
+            agreed = first is not None and first == second
             if candidate and candidate["id"] == "healthy_leaf":
                 not_found = _NO_PROBLEM_SEEN  # what the farmer wrote still counts more
+            elif first and score >= _MIN_LEAF_CONFIDENCE and second not in (None, first, "healthy_leaf"):
+                # two different names: say both, and offer no treatment
+                names = [options[i]["name"][language] if i in options else _OTHER_PROBLEMS[i][language] for i in (first, second)]
+                problem = _EITHER[language].format(*names)
+                not_found = {
+                    "name": {language: _LEAF_MAYBE["name"][language].format(problem=problem)},
+                    "advice": {language: _CHECKS_DIFFER[language].format(problem=problem)},
+                }
             elif candidate and score >= _MIN_LEAF_CONFIDENCE:
                 match, confidence, data_label = candidate, round(score, 2), "LIVE_AI"
             elif res.get("disease_id") in others and score >= _MIN_LEAF_CONFIDENCE:
                 problem = _OTHER_PROBLEMS[res["disease_id"]][language]
                 not_found = {part: {language: text[language].format(problem=problem)} for part, text in _LEAF_MAYBE.items()}
+                if agreed:
+                    not_found["advice"][language] = f"{_CHECKS_AGREE[language]} {not_found['advice'][language]}"
 
     if match is None and problem is None:
         match = _match_farmer_note(crop_id, farmer_note)
@@ -290,6 +327,8 @@ async def diagnose_leaf(
         chemicals = []
         name = _LEAF_MAYBE["name"][language].format(problem=name)
         symptoms = _COMPARE_FIRST[language].format(symptoms=symptoms)
+        if agreed:
+            symptoms = f"{_CHECKS_AGREE[language]} {symptoms}"
     return {
         "disease_id": match["id"],
         "disease_name": name,
