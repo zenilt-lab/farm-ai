@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { api } from '../api';
+import { BACK, goBack, useBack } from '../back';
 import { farmBody, farmForm, OwnerFields } from '../components/FarmFields';
 import { LandCheck, saveWater } from '../components/LandCheck';
 import { useI18n } from '../i18n';
@@ -34,6 +35,7 @@ export function SetupPage({
   const [water, setWater] = useState<NearbyWater[]>([]);
   const [landKnown, setLandKnown] = useState(false);
   const step = STEPS[index];
+  useBack(BACK.page, index > 0, () => { setFailed(false); setIndex(index - 1); window.scrollTo(0, 0); });
 
   const next = async (answers: object = {}) => {
     setBusy(true);
@@ -60,8 +62,8 @@ export function SetupPage({
     <div className="space-y-4">
       <div>
         <div className="flex min-h-[44px] items-center gap-2 text-base font-semibold text-farm-muted">
-          {index > 1 && (
-            <button type="button" onClick={() => setIndex(index - 1)} aria-label={t('back')} className="-ml-2 p-2.5">
+          {index > 0 && (
+            <button type="button" onClick={goBack} aria-label={t('back')} className="-ml-2 p-2.5">
               <ArrowLeft className="h-6 w-6" />
             </button>
           )}
@@ -75,7 +77,7 @@ export function SetupPage({
 
       {failed && <p role="alert" className="rounded-xl bg-amber-100 p-4 text-base">{t('tryAgain')}</p>}
 
-      {step === FARM && <MapFarmPage farm={farm} onSaved={(f) => { onSaved(f); setIndex(1); }} onDeleted={() => undefined} />}
+      {step === FARM && <MapFarmPage farm={farm} onKeepBorder={() => setIndex(1)} onSaved={(f) => { onSaved(f); setIndex(1); }} onDeleted={() => undefined} />}
       {step === OWNER && (
         <>
           <OwnerFields form={form} onChange={setForm} />

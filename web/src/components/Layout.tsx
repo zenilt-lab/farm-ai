@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Bell, CalendarCheck2, ChevronDown, Home, Leaf, Map, Mic, Store } from 'lucide-react';
+import { ArrowLeft, Bell, CalendarCheck2, ChevronDown, Home, Leaf, Map, Mic, Store } from 'lucide-react';
+import { BACK, goBack, useBack } from '../back';
 import { useI18n } from '../i18n';
 import type { Farm, Language, User } from '../types';
 import { VoiceDrawer } from './VoiceDrawer';
@@ -22,6 +23,7 @@ export function Layout({
   const { lang, setLang, t } = useI18n();
   const [voiceOpen, setVoiceOpen] = useState(false);
   const { pathname } = useLocation();
+  useBack(BACK.overlay, voiceOpen, () => setVoiceOpen(false));
   const adding = pathname === '/new';
   const title = adding ? t('newFarm') : pathname === '/farms' || !farm ? t('appName') : farm.name;
 
@@ -39,8 +41,13 @@ export function Layout({
     <div className="min-h-screen bg-farm-bg pb-28">
       <header className="sticky top-0 z-[1000] border-b border-farm-border bg-white pt-safe">
         <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-2">
+          {pathname !== '/' && (
+            <button type="button" onClick={goBack} aria-label={t('back')} className="-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-green-100">
+              <ArrowLeft className="h-7 w-7" />
+            </button>
+          )}
           <Link to="/farms" aria-label={t('myFarms')} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2">
-            <img src="/icon.svg" alt="" className="h-9 w-9 rounded-xl" />
+            {pathname === '/' && <img src="/icon.svg" alt="" className="h-9 w-9 rounded-xl" />}
             <span className="min-w-0">
               <span className="flex items-center gap-1 text-lg font-extrabold leading-tight">
                 <span className="truncate">{title}</span> <ChevronDown className="h-5 w-5 shrink-0" />

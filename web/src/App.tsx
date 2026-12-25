@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { api, ApiError, cacheLoad, cacheSave, clearSession, getToken, loadUser, saveUser, WAKING_EVENT } from './api';
+import { BACK, PhoneBackButton, useBack } from './back';
 import { Layout } from './components/Layout';
 import { WeatherWarning } from './components/Weather';
 import { I18nProvider, useI18n } from './i18n';
@@ -43,6 +44,7 @@ function WakingNotice() {
 function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void }) {
   const { lang, t } = useI18n();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [farms, setFarms] = useState<Farm[]>(() => cacheLoad<Farm[]>('farms') ?? []);
   const [plans, setPlans] = useState<Record<number, SeasonPlan[]>>(() => cacheLoad('plans') ?? {});
   const [farmId, setFarmId] = useState<number | null>(() => cacheLoad<number>(ACTIVE_FARM));
@@ -164,6 +166,8 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
 
   const settingUp = !!farm && plans[farm.id]?.length === 0;
   const mustChoose = !farm || (farms.length > 1 && !chosen);
+  // From the home page of one farm, back leads to the list of farms
+  useBack(BACK.farm, pathname === '/' && farms.length > 1 && chosen, () => setChosen(false));
   const warning = <WeatherWarning moves={moves} onAccept={acceptMoves} />;
   const farmList = <FarmsPage farms={farms} plans={plans} onChoose={(id) => { chooseFarm(id); navigate('/'); }} />;
 
@@ -221,6 +225,7 @@ export default function App() {
       <I18nProvider>
         <WakingNotice />
         <BrowserRouter>
+          <PhoneBackButton />
           <Routes>
             {/* Public no-login read-only route for shared family/worker checklists */}
             <Route path="/share/:token" element={<SharedTasksPage />} />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Settings2, ShieldCheck, Sparkles, Sprout } from 'lucide-react';
+import { BACK, useBack } from '../back';
 import { api, ApiError, getApiBase, saveSession } from '../api';
 import { useI18n } from '../i18n';
 import type { Language, User } from '../types';
@@ -8,6 +9,7 @@ import type { Language, User } from '../types';
 export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
   const { lang, setLang, t } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  useBack(BACK.page, mode === 'register', () => setMode('login'));
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');

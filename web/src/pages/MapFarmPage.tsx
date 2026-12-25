@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Footprints, Grid2x2Plus, Hand, MapPin, MapPinPlus, PencilRuler, Trash2, Undo2, Waves } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
+import { BACK, useBack } from '../back';
 import { FarmMap } from '../components/FarmMap';
 import { CornerPanel } from '../components/CornerPanel';
 import { PlaceSearch } from '../components/PlaceSearch';
@@ -48,6 +49,7 @@ async function findPlaceName([lat, lon]: LatLng) {
 export function MapFarmPage({
   farm,
   guidedNext,
+  onKeepBorder,
   onSaved,
   onDeleted,
 }: {
@@ -55,13 +57,15 @@ export function MapFarmPage({
   farm: Farm | null;
   /** Set in the plots step of the guided start: shows only the plots, then this button */
   guidedNext?: React.ReactNode;
+  /** Set in the first step of the guided start: opens on drawing the border, and this leaves an existing one as it is */
+  onKeepBorder?: () => void;
   onSaved: (f: Farm) => void;
   onDeleted: () => void;
 }) {
   const { t, formatArea } = useI18n();
   const hasBorder = (farm?.boundary_geojson.length ?? 0) >= 3;
   const [target, setTarget] = useState<Target>('farm');
-  const [step, setStep] = useState<Step>(hasBorder ? 'view' : 'choose');
+  const [step, setStep] = useState<Step>(hasBorder && !onKeepBorder ? 'view' : 'choose');
   const [draft, setDraft] = useState<LatLng[]>([]);
   const [track, setTrack] = useState<LatLng[]>([]);
   const [fit, setFit] = useState<LatLng[] | undefined>(() =>
@@ -133,8 +137,22 @@ export function MapFarmPage({
   const stop = () => {
     setDraft([]);
     setTrack([]);
-    setStep(hasBorder ? 'view' : 'choose');
+    if (hasBorder && onKeepBorder) onKeepBorder();
+    else setStep(hasBorder ? 'view' : 'choose');
   };
+
+  // The step before. A walk or corners marked by GPS stay saved, and continue when the farmer comes back.
+  const canStepBack = step !== 'view' && (step !== 'choose' || (hasBorder && !onKeepBorder));
+  useBack(BACK.part, canStepBack, () => {
+    if (step === 'choose' || step === 'place') return stop();
+    if (step === 'check' && !track.length) return setStep('tap');
+    if ((step === 'check' || (step === 'tap' && draft.length > 0)) && !window.confirm(t('leaveDrawing'))) return;
+    setDraft([]);
+    setTrack([]);
+    setMsg('');
+    setStep('choose');
+  });
+  useBack(BACK.part, step === 'view' && checkingLand, () => setCheckingLand(false));
 
   /** Runs a save, and shows the reason if it fails */
   const run = async (action: () => Promise<void>) => {

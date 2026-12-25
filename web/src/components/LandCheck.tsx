@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, CloudRain, Droplets, LoaderCircle, Pencil, Waves, X } from 'lucide-react';
 import { api } from '../api';
+import { BACK, useBack } from '../back';
 import { distanceM } from '../geo';
 import { useI18n } from '../i18n';
 import { findDistrict, type District, type Soil, type WaterSource } from '../land';
@@ -48,6 +49,7 @@ function GuessCard<K extends StringKey>({
   const { t } = useI18n();
   const [choosing, setChoosing] = useState(false);
   const shown = value ?? guess;
+  useBack(BACK.overlay, choosing, () => setChoosing(false));
 
   const line = (option: K) => {
     const { mark, hint } = look(option);
