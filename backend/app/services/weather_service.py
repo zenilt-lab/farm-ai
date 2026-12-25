@@ -13,6 +13,7 @@ import httpx
 logger = logging.getLogger("uvicorn.error")
 
 
+THUNDER_CODE = 95  # in the weather codes of the World Meteorological Organization
 PARTS_OF_DAY = ("night", "morning", "afternoon", "evening")  # six hours each, from midnight
 
 
@@ -48,6 +49,8 @@ def build_live_snapshot(data: dict[str, Any]) -> dict[str, Any]:
     tmin = daily.get("temperature_2m_min", [])
     rain = daily.get("precipitation_sum", [])
     et0 = daily.get("et0_fao_evapotranspiration", [])
+    gusts, codes = daily.get("wind_gusts_10m_max") or [], daily.get("weather_code") or []
+    by_model, morning_wind = daily.get("rain_by_model") or [], daily.get("morning_wind") or []
 
     for i in range(min(5, len(dates))):
         forecast.append(
@@ -57,6 +60,10 @@ def build_live_snapshot(data: dict[str, Any]) -> dict[str, Any]:
                 "temp_min_c": tmin[i] if i < len(tmin) else None,
                 "rain_mm": rain[i] if i < len(rain) else 0.0,
                 "et0_mm": et0[i] if i < len(et0) else None,
+                "rain_by_model": by_model[i] if i < len(by_model) else None,
+                "gust_kmh": gusts[i] if i < len(gusts) else None,
+                "morning_wind_kmh": morning_wind[i] if i < len(morning_wind) else None,
+                "storm": i < len(codes) and (codes[i] or 0) >= THUNDER_CODE,
             }
         )
 

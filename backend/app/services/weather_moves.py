@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from statistics import median
 from typing import Any, NamedTuple, Optional
 
 from sqlalchemy.orm import Session
@@ -64,6 +65,11 @@ class RiskyDays(NamedTuple):
     heat: dict[date, float]
 
 
+def likely_rain_mm(d: dict[str, Any]) -> float:
+    """The middle of three separate forecasts, so two of them must agree. Else the usual forecast."""
+    return median(d["rain_by_model"]) if d.get("rain_by_model") else d.get("rain_mm") or 0
+
+
 def risky_days(env: dict[str, Any], today: Optional[date] = None) -> RiskyDays:
     today = today or today_in_india()
     rain, heat = {}, {}
@@ -71,8 +77,8 @@ def risky_days(env: dict[str, Any], today: Optional[date] = None) -> RiskyDays:
         day = date.fromisoformat(d["date"])
         if day < today:
             continue
-        if (d.get("rain_mm") or 0) >= HEAVY_RAIN_MM:
-            rain[day] = d["rain_mm"]
+        if likely_rain_mm(d) >= HEAVY_RAIN_MM:
+            rain[day] = likely_rain_mm(d)
         if (d.get("temp_max_c") or 0) >= HOT_DAY_C:
             heat[day] = d["temp_max_c"]
     return RiskyDays(rain, heat)
@@ -132,16 +138,25 @@ def _message(title: str, body: str) -> dict[str, str]:
     return {"title": title, "message": body, "whatsapp_preview": f"🌾 FARM AI — {title}\n{body}".strip()}
 
 
+def _recent_titles(db: Session, farm: Farm) -> set[str]:
+    since = datetime.utcnow() - timedelta(days=7)
+    return {a.title for a in db.query(Alert).filter(Alert.farm_id == farm.id, Alert.created_at >= since)}
+
+
+def save_phone_alerts(db: Session, farm: Farm, alerts: list[dict[str, str]]) -> None:
+    """Keeps the dangers the phone found, each one once."""
+    recent = _recent_titles(db, farm)
+    for title, body in {a["title"]: a["message"] for a in alerts}.items():
+        if title not in recent:
+            db.add(Alert(farm_id=farm.id, kind="weather", severity="warning", **_message(title, body)))
+    db.commit()
+
+
 def record_weather_alerts(db: Session, farm: Farm, lang: str = "en") -> None:
-    """Warns once about the first rainy and the first very hot day ahead."""
+    """For older apps, which do not look for dangers: warns about the first rainy and the first very hot day."""
     days = risky_days(farm.env_snapshot or {})
     text = _TEXT[lang]
-    recent = {
-        a.title
-        for a in db.query(Alert).filter(
-            Alert.farm_id == farm.id, Alert.created_at >= datetime.utcnow() - timedelta(days=7)
-        )
-    }
+    recent = _recent_titles(db, farm)
     for kind, found in (("rain", days.rain), ("heat", days.heat)):
         if not found:
             continue

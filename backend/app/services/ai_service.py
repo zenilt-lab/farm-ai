@@ -345,6 +345,7 @@ async def answer_farm_question(
             f"{ {'gu': 'simple spoken Gujarati', 'hi': 'simple spoken Hindi', 'en': 'simple English'}[language] }. "
             "The answer is read aloud: at most 3 short sentences, easy village words, no lists, symbols or English terms. "
             "Use only the farm facts below. Never invent an amount, price, date or medicine; if the facts do not have it, say so. "
+            "In the weather facts, rain_by_model holds the rain of three separate forecasts: say rain is likely if two or more show 8 mm or more, and possible if one does. "
             "Say prices for one quintal, and say when a price is only a sample. If they ask a price without naming the crop, ask which crop. "
             "Never name a chemical for a sick plant: tell the farmer to take a leaf photo in the app or ask the agriculture officer. "
             "The question was heard by a phone, so a word may be slightly wrong. "

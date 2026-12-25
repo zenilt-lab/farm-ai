@@ -1,3 +1,5 @@
+import type { DayWeather } from './dangers';
+
 export type Language = 'en' | 'gu' | 'hi';
 export type AreaUnit = 'bigha' | 'acre' | 'ha';
 export type WeightUnit = 'kg' | 'qtl' | 'ton';
@@ -33,11 +35,7 @@ export interface Landmark {
   notes: string;
 }
 
-export interface EnvForecastDay {
-  date: string;
-  temp_max_c: number | null;
-  temp_min_c: number | null;
-  rain_mm: number;
+export interface EnvForecastDay extends DayWeather {
   et0_mm: number | null;
 }
 

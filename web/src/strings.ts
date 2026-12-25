@@ -63,7 +63,7 @@ const en = {
   // farming method
   method: 'How will you farm?', drip: 'Drip (uses less water)', flood: 'Flood', sprinkler: 'Sprinkler', organic: 'Organic', natural: 'Natural', polyhouse: 'Polyhouse',
   // weather
-  weather: 'Weather', night: 'Night', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', rain: 'rain', noRain: 'No rain', next5: 'Next 5 days', weatherAt: 'Updated {time}. Checked 4 times a day.', weatherSample: 'Not live weather. Connect to the internet.',
+  weather: 'Weather', night: 'Night', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', rain: 'rain', noRain: 'No rain', next5: 'Next 5 days', noDanger: 'No weather danger for your crop in the next 5 days', goodDays: 'Good days for work', spraying: 'Spraying', watering: 'Watering', cutting: 'Cutting', yes: 'Yes', no: 'No', weatherAt: 'Updated {time}. Checked 4 times a day.', weatherSample: 'Not live weather. Connect to the internet.',
   jobsShouldWait: 'Jobs that should wait: {n}', moveJobs: 'Change the dates', jobsMoved: 'Done. The dates are changed.', movedBecause: 'Date changed',
   // work
   todayTasks: "Today's work", noWork: 'No work today', nextWork: 'Next', comingWork: 'Coming next', allWork: 'Whole season', late: 'Late', takePhoto: 'Take photo', changePhoto: 'New photo', done: 'Done', finished: 'Finished', jobsDone: '{n} of {total} jobs done',
@@ -85,7 +85,7 @@ const en = {
   aiCheck: 'Photo checked by AI', noteCheck: 'From your words, not the photo', notIdentified: 'Not identified', oldSample: 'Old sample, not real',
   // alerts and settings
   noAlerts: 'No alerts', markRead: 'OK', language: 'Language', areaUnit: 'Land measure', serverUrl: 'Server address (for support only)', serverSaved: 'Saved. Close and open the app again.',
-  reminderTitle: "Today's farm work", rainTomorrow: 'Rain tomorrow. Check your work.', heatTomorrow: 'Very hot tomorrow. Water early.',
+  reminderTitle: "Today's farm work",
   // voice
   listening: 'Speak now...', tapAndSpeak: 'Tap and speak', thinking: 'Wait a moment...', orType: 'Or type here', send: 'Send', close: 'Close', readAloud: 'Read aloud',
   youCanAsk: 'You can ask:', askWork: 'What work is there today?', askRain: 'Will it rain?', askPrice: 'What is the market price today?', askSell: 'Where should I sell?', whereToSell: 'Where to sell', sellHere: 'Best near you:', youGet: 'You get about', farPaysMore: 'Farther, but pays more', moreForHarvest: 'About {money} more for your whole harvest.', callFirst: 'Call this market before you go. The price can be for a better quality, and it changes every day.', nearMarkets: 'Markets near your farm',
@@ -153,7 +153,7 @@ const gu: Record<StringKey, string> = {
   open_well: 'ખુલ્લો કૂવો', canal: 'નહેર', farm_pond: 'ખેત તલાવડી', rainfed: 'ફક્ત વરસાદ',
   uploadPlan: 'જમીનના નકશાનો ફોટો ઉમેરો', deleteFarm: 'આ ખેતર કાઢી નાખો', deleteFarmSure: 'આ ખેતર તેના બધા પ્લાન અને ફોટા સાથે કાઢી નાખવું છે? તે પાછું નહીં મળે.', deleteSure: 'કાઢી નાખવું છે?', viewPhoto: 'ફોટો', viewMap: 'રસ્તા', myLocation: 'હું ક્યાં છું તે બતાવો',
   method: 'કેવી રીતે ખેતી કરશો?', drip: 'ટપક (ઓછું પાણી)', flood: 'ધોરિયા પિયત', sprinkler: 'ફુવારા', organic: 'ઓર્ગેનિક', natural: 'પ્રાકૃતિક', polyhouse: 'પોલીહાઉસ',
-  weather: 'હવામાન', night: 'રાત', morning: 'સવાર', afternoon: 'બપોર', evening: 'સાંજ', rain: 'વરસાદ', noRain: 'વરસાદ નથી', next5: 'આગળના 5 દિવસ', weatherAt: '{time} વાગ્યે તપાસ્યું. દિવસમાં 4 વાર તપાસીએ છીએ.', weatherSample: 'આ સાચું હવામાન નથી. ઇન્ટરનેટ ચાલુ કરો.',
+  weather: 'હવામાન', night: 'રાત', morning: 'સવાર', afternoon: 'બપોર', evening: 'સાંજ', rain: 'વરસાદ', noRain: 'વરસાદ નથી', next5: 'આગળના 5 દિવસ', noDanger: 'આવતા 5 દિવસ પાકને હવામાનથી જોખમ નથી', goodDays: 'કામ માટે સારા દિવસો', spraying: 'છંટકાવ', watering: 'પાણી', cutting: 'કાપણી', yes: 'હા', no: 'ના', weatherAt: '{time} વાગ્યે તપાસ્યું. દિવસમાં 4 વાર તપાસીએ છીએ.', weatherSample: 'આ સાચું હવામાન નથી. ઇન્ટરનેટ ચાલુ કરો.',
   jobsShouldWait: '{n} કામ થોડા દિવસ પછી કરો', moveJobs: 'તારીખ બદલો', jobsMoved: 'થઈ ગયું. તારીખ બદલાઈ ગઈ.', movedBecause: 'તારીખ બદલાઈ',
   todayTasks: 'આજનું કામ', noWork: 'આજે કોઈ કામ નથી', nextWork: 'હવે પછી', comingWork: 'હવે પછીનાં કામ', allWork: 'આખી સીઝન', late: 'મોડું', takePhoto: 'ફોટો પાડો', changePhoto: 'નવો ફોટો', done: 'થઈ ગયું', finished: 'પૂરું થયું', jobsDone: '{total} માંથી {n} કામ થયાં',
   noPlan: 'હજી પાક પસંદ કર્યો નથી', noPlanBody: 'પાક પસંદ કરો. દરરોજ શું કરવું તે અમે કહીશું.', pickCrop: 'પાક પસંદ કરો', otherCrop: 'બીજા પ્લોટ માટે પાક પસંદ કરો', shareFamily: 'પરિવાર કે મજૂરને મોકલો', shareOpened: 'કોને મોકલવું તે પસંદ કરો.', linkCopied: 'લિંક કોપી થઈ. WhatsApp માં પેસ્ટ કરો.',
@@ -169,7 +169,7 @@ const gu: Record<StringKey, string> = {
   organicFirst: 'પહેલાં કુદરતી ઉપાય', inorganicFallback: 'દવા કે ખાતર, ફક્ત વધારે બગડે તો', noMedicine: 'અહીં અમે કોઈ દવા કહેતા નથી. વધે તો પાન ખેતીવાડી અધિકારીને બતાવો.', addTreatment: 'આજના કામમાં ઉમેરો',
   aiCheck: 'AI એ ફોટો તપાસ્યો', noteCheck: 'તમારા લખાણ પરથી, ફોટા પરથી નહીં', notIdentified: 'ઓળખાયું નથી', oldSample: 'જૂનો નમૂનો, સાચું નથી',
   noAlerts: 'કોઈ સૂચના નથી', markRead: 'બરાબર', language: 'ભાષા', areaUnit: 'જમીનનું માપ', serverUrl: 'સર્વર સરનામું (ફક્ત મદદ માટે)', serverSaved: 'સેવ થયું. એપ બંધ કરીને ફરી ખોલો.',
-  reminderTitle: 'આજનું ખેતીનું કામ', rainTomorrow: 'આવતીકાલે વરસાદ. તમારું કામ જુઓ.', heatTomorrow: 'આવતીકાલે ખૂબ ગરમી. વહેલું પાણી આપો.',
+  reminderTitle: 'આજનું ખેતીનું કામ',
   listening: 'હવે બોલો...', tapAndSpeak: 'દબાવો અને બોલો', thinking: 'થોડી રાહ જુઓ...', orType: 'અથવા અહીં લખો', send: 'મોકલો', close: 'બંધ કરો', readAloud: 'વાંચી સંભળાવો',
   youCanAsk: 'તમે પૂછી શકો:', askWork: 'આજે શું કામ છે?', askRain: 'વરસાદ આવશે?', askPrice: 'આજે બજાર ભાવ શું છે?', askSell: 'ક્યાં વેચવું?', whereToSell: 'ક્યાં વેચવું', sellHere: 'તમારી નજીક સૌથી સારું:', youGet: 'લગભગ મળે', farPaysMore: 'દૂર છે, પણ વધુ ભાવ', moreForHarvest: 'આખી ઉપજ પર લગભગ {money} વધુ.', callFirst: 'જતાં પહેલાં આ બજારમાં ફોન કરો. ભાવ વધુ સારી ગુણવત્તાનો હોઈ શકે, અને રોજ બદલાય છે.', nearMarkets: 'તમારા ખેતર પાસેના બજાર',
   notHeard: 'સંભળાયું નહીં. માઇક દબાવીને ફરી બોલો.', micBlocked: 'ફોનના સેટિંગમાં FARM AI ને માઇક્રોફોનની મંજૂરી આપો.',
@@ -234,7 +234,7 @@ const hi: Record<StringKey, string> = {
   open_well: 'खुला कुआं', canal: 'नहर', farm_pond: 'खेत तालाब', rainfed: 'सिर्फ बारिश',
   uploadPlan: 'ज़मीन के नक्शे की फोटो जोड़ें', deleteFarm: 'यह खेत हटाएं', deleteFarmSure: 'यह खेत उसके सभी प्लान और फोटो के साथ हटाएं? यह वापस नहीं आएगा।', deleteSure: 'इसे हटाएं?', viewPhoto: 'फोटो', viewMap: 'सड़कें', myLocation: 'मैं कहां हूं दिखाएं',
   method: 'खेती कैसे करेंगे?', drip: 'ड्रिप (कम पानी)', flood: 'नाली सिंचाई', sprinkler: 'फव्वारा', organic: 'जैविक', natural: 'प्राकृतिक', polyhouse: 'पॉलीहाउस',
-  weather: 'मौसम', night: 'रात', morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', rain: 'बारिश', noRain: 'बारिश नहीं', next5: 'अगले 5 दिन', weatherAt: '{time} बजे देखा। दिन में 4 बार देखते हैं।', weatherSample: 'यह असली मौसम नहीं है। इंटरनेट चालू करें।',
+  weather: 'मौसम', night: 'रात', morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', rain: 'बारिश', noRain: 'बारिश नहीं', next5: 'अगले 5 दिन', noDanger: 'अगले 5 दिन फसल को मौसम से खतरा नहीं', goodDays: 'काम के लिए अच्छे दिन', spraying: 'छिड़काव', watering: 'पानी', cutting: 'कटाई', yes: 'हां', no: 'नहीं', weatherAt: '{time} बजे देखा। दिन में 4 बार देखते हैं।', weatherSample: 'यह असली मौसम नहीं है। इंटरनेट चालू करें।',
   jobsShouldWait: '{n} काम कुछ दिन बाद करें', moveJobs: 'तारीख बदलें', jobsMoved: 'हो गया। तारीख बदल गई।', movedBecause: 'तारीख बदली',
   todayTasks: 'आज का काम', noWork: 'आज कोई काम नहीं', nextWork: 'इसके बाद', comingWork: 'आने वाले काम', allWork: 'पूरा सीज़न', late: 'देर हुई', takePhoto: 'फोटो लें', changePhoto: 'नई फोटो', done: 'हो गया', finished: 'पूरा हुआ', jobsDone: '{total} में से {n} काम हुए',
   noPlan: 'अभी फसल नहीं चुनी', noPlanBody: 'फसल चुनें। हर दिन क्या करना है हम बताएंगे।', pickCrop: 'फसल चुनें', otherCrop: 'दूसरे प्लॉट के लिए फसल चुनें', shareFamily: 'परिवार या मज़दूर को भेजें', shareOpened: 'किसे भेजना है चुनें।', linkCopied: 'लिंक कॉपी हुआ। WhatsApp में पेस्ट करें।',
@@ -250,7 +250,7 @@ const hi: Record<StringKey, string> = {
   organicFirst: 'पहले प्राकृतिक उपाय', inorganicFallback: 'दवा या खाद, सिर्फ ज़्यादा बिगड़े तो', noMedicine: 'यहां हम कोई दवा नहीं बताते। बढ़े तो पत्ती कृषि अधिकारी को दिखाएं।', addTreatment: 'आज के काम में जोड़ें',
   aiCheck: 'AI ने फोटो देखी', noteCheck: 'आपके लिखे से, फोटो से नहीं', notIdentified: 'पहचान नहीं हुई', oldSample: 'पुराना नमूना, असली नहीं',
   noAlerts: 'कोई सूचना नहीं', markRead: 'ठीक है', language: 'भाषा', areaUnit: 'ज़मीन का माप', serverUrl: 'सर्वर पता (सिर्फ मदद के लिए)', serverSaved: 'सेव हुआ। ऐप बंद करके फिर खोलें।',
-  reminderTitle: 'आज का खेती का काम', rainTomorrow: 'कल बारिश। अपना काम देखें।', heatTomorrow: 'कल बहुत गर्मी। जल्दी पानी दें।',
+  reminderTitle: 'आज का खेती का काम',
   listening: 'अब बोलें...', tapAndSpeak: 'दबाएं और बोलें', thinking: 'थोड़ा रुकें...', orType: 'या यहां लिखें', send: 'भेजें', close: 'बंद करें', readAloud: 'पढ़कर सुनाएं',
   youCanAsk: 'आप पूछ सकते हैं:', askWork: 'आज क्या काम है?', askRain: 'क्या बारिश होगी?', askPrice: 'आज मंडी का भाव क्या है?', askSell: 'कहां बेचें?', whereToSell: 'कहां बेचें', sellHere: 'आपके पास सबसे अच्छी:', youGet: 'लगभग मिलेगा', farPaysMore: 'दूर है, पर भाव ज़्यादा', moreForHarvest: 'पूरी उपज पर लगभग {money} ज़्यादा।', callFirst: 'जाने से पहले इस मंडी में फोन करें। भाव बेहतर क्वालिटी का हो सकता है, और रोज़ बदलता है।', nearMarkets: 'आपके खेत के पास की मंडियां',
   notHeard: 'सुनाई नहीं दिया। माइक दबाकर फिर बोलें।', micBlocked: 'फोन की सेटिंग में FARM AI को माइक्रोफोन की अनुमति दें।',

@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Store } from 'lucide-react';
 import { comingJobs, dueJobs, JobCard, JobRow } from '../components/Jobs';
 import { stageOf } from '../components/SeasonSteps';
-import { WeatherCard } from '../components/Weather';
+import { DangerCards, WeatherCard } from '../components/Weather';
 import { CROP_NAMES } from '../crops';
 import { useI18n } from '../i18n';
 import type { Farm, PlanTask, SeasonPlan } from '../types';
+import { dangersOf } from '../weather';
 
 /** What to do today, on one farm */
 export function HomePage({
@@ -36,6 +37,7 @@ export function HomePage({
 
   return (
     <div className="space-y-4">
+      <DangerCards dangers={dangersOf(farm, plans)} />
       {warning}
 
       <section className="space-y-3">

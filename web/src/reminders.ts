@@ -1,9 +1,10 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
+import { addDays, dangerText, worthANotice } from './dangers';
 import { localDay } from './i18n';
 import { STRINGS } from './strings';
-import type { EnvSnapshot, Farm, Language, SeasonPlan } from './types';
-import { isHot, isRainy } from './weather';
+import type { Farm, Language, SeasonPlan } from './types';
+import { dangersOf } from './weather';
 
 const DAYS_AHEAD = 7;
 const at = (day: string, hour: number) => new Date(`${day}T${String(hour).padStart(2, '0')}:00`);
@@ -20,13 +21,10 @@ export function buildReminders(farms: Farm[], plans: Record<number, SeasonPlan[]
         list.push({ title: text.reminderTitle + name, body: jobs.map((t) => t.title_i18n[lang] || t.title).join(', '), when: at(localDay(i), 7) });
       }
     }
-    const env = farm.env_snapshot as Partial<EnvSnapshot>;
-    if (env.data_label !== 'LIVE') continue;
-    for (let i = 1; i <= 4; i++) {
-      const day = env.forecast_5d?.find((d) => d.date === localDay(i));
-      if (day && (isRainy(day) || isHot(day))) {
-        list.push({ title: text.weather + name, body: isRainy(day) ? text.rainTomorrow : text.heatTomorrow, when: at(localDay(i - 1), 18) });
-      }
+    for (const danger of (dangersOf(farm, plans[farm.id] ?? []) ?? []).filter(worthANotice)) {
+      const eve = addDays(danger.from, -1);
+      const { title, body } = dangerText(danger, lang, eve);
+      list.push({ title: title + name, body, when: at(eve, 18) });
     }
   }
   return list

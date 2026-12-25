@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Annotated, Any, Optional
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, conlist
 
 LANG_PATTERN = "^(en|gu|hi)$"
 
@@ -180,6 +180,11 @@ class ForecastDailyIn(BaseModel):
     temperature_2m_min: list[Optional[float]] = Field(..., max_length=16)
     precipitation_sum: list[Optional[float]] = Field(..., max_length=16)
     et0_fao_evapotranspiration: list[Optional[float]] = Field(default_factory=list, max_length=16)
+    wind_gusts_10m_max: list[Optional[float]] = Field(default_factory=list, max_length=16)
+    weather_code: list[Optional[int]] = Field(default_factory=list, max_length=16)
+    # Worked out by the phone: rain from three separate forecasts, and the wind when farmers spray
+    rain_by_model: list[Optional[conlist(float, min_length=3, max_length=3)]] = Field(default_factory=list, max_length=16)
+    morning_wind: list[Optional[float]] = Field(default_factory=list, max_length=16)
 
 
 class ForecastHourlyIn(BaseModel):
@@ -189,11 +194,17 @@ class ForecastHourlyIn(BaseModel):
     precipitation_probability: list[Optional[float]] = Field(default_factory=list, max_length=400)
 
 
+class WeatherAlertIn(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+    message: str = Field(..., min_length=1, max_length=500)
+
+
 class ForecastIn(BaseModel):
     elevation: Optional[float] = None
     current: ForecastCurrentIn
     daily: ForecastDailyIn
     hourly: Optional[ForecastHourlyIn] = None
+    alerts: Optional[list[WeatherAlertIn]] = Field(default=None, max_length=12)  # new dangers; older apps send none
 
 
 # --- Soil Test ---

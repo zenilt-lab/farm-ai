@@ -18,7 +18,7 @@ import { SetupPage } from './pages/SetupPage';
 import { SharedTasksPage } from './pages/SharedTasksPage';
 import { SoilWaterPage } from './pages/SoilWaterPage';
 import { scheduleReminders } from './reminders';
-import { needsFreshForecast, refreshForecast } from './weather';
+import { needsFreshForecast, refreshForecast, watchWeather } from './weather';
 import type { AlertItem, Farm, SeasonPlan, User, WeatherMove } from './types';
 
 const ACTIVE_FARM = 'active_farm_id';
@@ -98,8 +98,8 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
   useEffect(() => cacheSave('plans', plans), [plans]);
 
   // Checks every farm's weather four times a day: on opening the app, and while it stays open
-  const latest = useRef({ farms, lang, loadAlerts });
-  latest.current = { farms, lang, loadAlerts };
+  const latest = useRef({ farms, plans, lang, loadAlerts });
+  latest.current = { farms, plans, lang, loadAlerts };
   useEffect(() => {
     if (!loaded || !farms.length) return;
     let busy = false;
@@ -109,7 +109,7 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
       let changed = false;
       for (const f of latest.current.farms.filter((x) => needsFreshForecast(x.env_snapshot))) {
         try {
-          const env = await refreshForecast(f, latest.current.lang);
+          const env = await refreshForecast(f, latest.current.plans[f.id] ?? [], latest.current.lang);
           setFarms((all) => all.map((x) => (x.id === f.id ? { ...x, env_snapshot: env } : x)));
           changed = true;
         } catch {
@@ -130,7 +130,9 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
   }, [loaded, farms.length]);
 
   useEffect(() => {
-    if (loaded) scheduleReminders(farms, plans, lang).catch((e) => console.warn('Reminders were not set', e));
+    if (!loaded) return;
+    scheduleReminders(farms, plans, lang).catch((e) => console.warn('Reminders were not set', e));
+    watchWeather(farms, plans, lang).catch((e) => console.warn('The background weather check was not set', e));
   }, [loaded, farms, plans, lang]);
 
   const chooseFarm = (id: number) => {

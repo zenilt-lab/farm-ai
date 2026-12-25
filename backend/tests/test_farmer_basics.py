@@ -234,3 +234,26 @@ def test_plot_must_be_inside_the_farm(client):
     plot = client.get(f"{API}/farms/{farm['id']}", headers=headers).json()["plots"][0]
     assert client.patch(f"{url}/{plot['id']}", json={"boundary_geojson": SQUARE}, headers=headers).status_code == 400
     assert client.patch(f"{url}/{plot['id']}", json={"name": "East"}, headers=headers).status_code == 200
+
+
+def test_rain_counts_only_when_two_of_three_forecasts_agree(client):
+    _, headers, farm_id = demo(client)
+    env, moves = f"{API}/farms/{farm_id}/environment", f"{API}/farms/{farm_id}/weather-moves"
+    data = {**forecast(30), "alerts": []}
+    for by_model, moved in (([30, 0, 1], False), ([30, 12, 1], True)):
+        data["daily"]["rain_by_model"] = [None, None, by_model, None, None]
+        day = client.post(env, json=data, headers=headers).json()["forecast_5d"][2]
+        assert day["rain_by_model"] == by_model and day["storm"] is False
+        assert bool(client.get(moves, headers=headers).json()) == moved
+    data["daily"]["rain_by_model"] = [None, None, [1, 2], None, None]
+    assert client.post(env, json=data, headers=headers).status_code == 422
+
+
+def test_dangers_found_by_the_phone_are_kept_once(client):
+    _, headers, farm_id = demo(client)
+    before = len(client.get(f"{API}/farms/{farm_id}/alerts", headers=headers).json())
+    data = {**forecast(30), "alerts": [{"title": "Very cold: Fri 1/1", "message": "Cover small plants."}]}
+    for _ in range(2):
+        assert client.post(f"{API}/farms/{farm_id}/environment", json=data, headers=headers).status_code == 200
+    alerts = client.get(f"{API}/farms/{farm_id}/alerts", headers=headers).json()
+    assert len(alerts) == before + 1 and alerts[0]["title"] == "Very cold: Fri 1/1", "the phone's list replaces the server's own"

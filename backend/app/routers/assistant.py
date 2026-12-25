@@ -1,9 +1,11 @@
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Farm, PlanTask, SoilTest, User
+from app.models import Alert, Farm, PlanTask, SoilTest, User
 from app.schemas import AssistantRequest
 from app.security import get_current_user
 from app.services.ai_service import answer_farm_question
@@ -72,6 +74,13 @@ async def ask_assistant(
         .order_by(SoilTest.tested_on.desc())
         .first()
     )
+    warnings = (
+        db.query(Alert)
+        .filter(Alert.farm_id == farm.id, Alert.kind == "weather", Alert.created_at >= datetime.utcnow() - timedelta(days=3))
+        .order_by(Alert.created_at.desc())
+        .limit(4)
+        .all()
+    )
     context = {
         "farm_name": farm.name,
         "village": farm.village,
@@ -95,6 +104,7 @@ async def ask_assistant(
         }
         if plans
         else {},
+        "weather_warnings": [f"{a.title}. {a.message}" for a in warnings],
         "today": str(today),
         "today_tasks": today_tasks,
         "market_prices_best_first": prices,

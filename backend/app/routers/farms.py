@@ -19,6 +19,7 @@ from app.services.weather_moves import (
     planned_moves,
     record_weather_alerts,
     risky_days,
+    save_phone_alerts,
 )
 from app.services.weather_service import build_live_snapshot, fetch_farm_environment
 
@@ -162,8 +163,12 @@ def save_farm_environment(
 ):
     """Saves a forecast the phone fetched itself, because Open-Meteo rate-limits shared server addresses."""
     farm = _owned_farm(db, farm_id, current_user.id)
-    env = _save_environment(db, farm, build_live_snapshot(payload.model_dump(mode="json")))
-    record_weather_alerts(db, farm, lang)
+    data = payload.model_dump(mode="json")
+    env = _save_environment(db, farm, build_live_snapshot(data))
+    if payload.alerts is None:
+        record_weather_alerts(db, farm, lang)
+    else:
+        save_phone_alerts(db, farm, data["alerts"])
     return env
 
 
