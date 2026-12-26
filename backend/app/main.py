@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal, engine, get_db, prepare_database
 from app.models import StoredPhoto
-from app.routers import alerts, assistant, auth, crops, farms, harvest, health, helpers, plans, soil, whatsapp
+from app.routers import alerts, assistant, auth, crops, farms, harvest, health, helpers, plans, soil
 from app.services.market_service import seed_mandi_prices
 from app.services.season_end import add_missing_end_jobs
 from app.services.storage import backend_name
@@ -56,7 +56,6 @@ def get_photo(path: str, db: Session = Depends(get_db)):
 
 prefix = settings.API_V1_PREFIX
 app.include_router(auth.router, prefix=prefix)
-app.include_router(whatsapp.router, prefix=prefix)
 app.include_router(farms.router, prefix=prefix)
 app.include_router(soil.router, prefix=prefix)
 app.include_router(crops.router, prefix=prefix)

@@ -25,7 +25,6 @@ After that:
 - **Leaf**: natural steps first. A chemical or fertilizer is the last choice, with the days to wait and the officer to ask.
 - **Sell**: income range and nearby markets after transport cost, in kg, quintal or ton. Prices come from data.gov.in when its key is set; otherwise they are labelled samples. Market positions come from [GeoNames](https://www.geonames.org) (CC BY 4.0) and are approximate.
 - **Voice**: ask in Gujarati, Hindi or English and hear the answer. It uses the phone's own speech service, so it needs no key, but it needs the Google app and usually internet.
-- **Sign in with WhatsApp**: a 6-digit code instead of a password, shown while a WhatsApp number is connected. See [whatsapp-gateway](whatsapp-gateway/README.md).
 - **Many farms** for one person. English, ગુજરાતી and हिन्दी. Indian numbers (lakh, crore).
 
 Amounts of seed, fertilizer and water come from `backend/app/rules/*.json`, never from AI. **An agronomist should check these files, and native speakers the translations, before real farmers rely on them.**

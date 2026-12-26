@@ -35,8 +35,7 @@ def _find_user(db: Session, phone: str) -> User | None:
         return None
     # The last digits narrow it down in the database; spaces and +91 are compared here
     rows = db.query(User).filter(User.phone.like(f"%{wanted[-1]}"), User.is_demo.is_(False)).all()
-    same = [u for u in rows if _digits(u.phone) == wanted]
-    return min(same, key=lambda u: (u.phone_verified_at is None, u.id), default=None)  # a proved number wins
+    return next((u for u in rows if _digits(u.phone) == wanted), None)
 
 
 def _take_jobs_back(db: Session, helper: FarmHelper) -> None:

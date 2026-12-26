@@ -53,24 +53,12 @@ def _b64url_decode(data: str) -> bytes:
 
 
 def create_access_token(user_id: int, phone: str) -> str:
-    return _sign({"sub": str(user_id), "phone": phone}, settings.JWT_EXPIRE_MINUTES)
-
-
-def create_phone_ticket(phone: str) -> str:
-    """Says for 15 minutes that this phone number was proved. It has no "sub", so it cannot be used to sign in."""
-    return _sign({"proved_phone": phone}, 15)
-
-
-def read_phone_ticket(ticket: str) -> Optional[str]:
-    return (decode_access_token(ticket) or {}).get("proved_phone")
-
-
-def _sign(claims: dict, minutes: int) -> str:
     now = datetime.now(timezone.utc)
     payload = {
-        **claims,
+        "sub": str(user_id),
+        "phone": phone,
         "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(minutes=minutes)).timestamp()),
+        "exp": int((now + timedelta(minutes=settings.JWT_EXPIRE_MINUTES)).timestamp()),
     }
     if jwt is not None:
         return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
@@ -125,10 +113,5 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Account not found.",
-        )
-    if user.sessions_from and int(payload.get("iat", 0)) < user.sessions_from:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Your session has expired. Please sign in again.",
         )
     return user

@@ -26,8 +26,6 @@ class User(Base):
     language = Column(String(8), default="en", nullable=False)  # en | gu | hi
     area_unit = Column(String(16), default="bigha", nullable=False)  # bigha | acre | ha
     is_demo = Column(Boolean, default=False, nullable=False)
-    phone_verified_at = Column(DateTime, nullable=True)  # proved with a WhatsApp code
-    sessions_from = Column(Integer, nullable=True)  # sign-ins older than this (seconds) no longer count
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     farms = relationship("Farm", back_populates="owner", cascade="all, delete-orphan")
@@ -211,20 +209,6 @@ class LeafCheck(Base):
     inorganic_options = Column(JSON, default=list, nullable=False)
     data_label = Column(String(32), default="SIMULATED", nullable=False)  # LIVE_AI | SIMULATED
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-
-
-class WhatsAppGateway(Base):
-    """One row: where the WhatsApp gateway is, and its files, encrypted by the gateway itself."""
-
-    __tablename__ = "whatsapp_gateway"
-
-    id = Column(Integer, primary_key=True)
-    instance = Column(String(64), nullable=False)  # only the newest copy of the gateway may save
-    url = Column(String(255), default="", nullable=False)
-    api_key = Column(String(120), default="", nullable=False)
-    linked = Column(Boolean, default=False, nullable=False)  # a WhatsApp number is connected
-    files = Column(LargeBinary, nullable=True)
-    updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
 class StoredPhoto(Base):
