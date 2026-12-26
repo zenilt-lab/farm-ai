@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     GEMINI_LEAF_MODELS: str = "gemini-3.1-flash-lite,gemini-3.5-flash-lite"  # best order in our leaf photo test
 
     DATA_GOV_IN_API_KEY: str = ""
+    # SHA-256 of the WhatsApp gateway's own token. It only lets us recognise the gateway, so it may be public.
+    WHATSAPP_GATEWAY_HASH: str = "88cc0eb25cb90b69d0ce51afafd4d7884279721ef5de14fa45e719d0906101a0"
     PUBLIC_WEB_BASE_URL: str = "http://localhost:5173"
 
     @property

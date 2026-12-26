@@ -6,6 +6,7 @@ from app.demo_seed import create_demo_farmer
 from app.models import User
 from app.schemas import TokenResponse, UserLogin, UserOut, UserPrefsUpdate, UserRegister
 from app.security import create_access_token, get_current_user, hash_password, verify_password
+from app.services.phones import accounts_with
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: UserRegister, db: Session = Depends(get_db)):
     phone = payload.phone.strip()
-    if db.query(User).filter(User.phone == phone).first():
+    if accounts_with(db, phone):
         raise HTTPException(status_code=400, detail="This phone number is already registered.")
     user = User(
         name=payload.name.strip(),
@@ -31,8 +32,9 @@ def register(payload: UserRegister, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.phone == payload.phone.strip()).first()
-    if not user or not verify_password(payload.password, user.password_hash):
+    # The same number can be typed with or without +91 and spaces
+    user = next((u for u in accounts_with(db, payload.phone)[:5] if verify_password(payload.password, u.password_hash)), None)
+    if not user:
         raise HTTPException(status_code=401, detail="Invalid phone number or password.")
     token = create_access_token(user.id, user.phone)
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))

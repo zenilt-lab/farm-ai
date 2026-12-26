@@ -1,15 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Settings2, ShieldCheck, Sparkles, Sprout } from 'lucide-react';
 import { BACK, useBack } from '../back';
 import { api, ApiError, getApiBase, saveSession } from '../api';
 import { useI18n } from '../i18n';
+import { WhatsAppLogin } from '../components/WhatsAppLogin';
 import type { Language, User } from '../types';
 
 export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
   const { lang, setLang, t } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   useBack(BACK.page, mode === 'register', () => setMode('login'));
+  const [whatsApp, setWhatsApp] = useState(false); // the server has a WhatsApp number that sends codes
+  const [way, setWay] = useState<'whatsapp' | 'password'>('whatsapp');
+  const [forgot, setForgot] = useState(false);
+  const withCode = whatsApp && way === 'whatsapp';
+  useEffect(() => {
+    api.get<{ whatsapp: boolean }>('/auth/options').then((o) => setWhatsApp(o.whatsapp), () => undefined);
+  }, []);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +46,10 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
       saveSession(res.access_token, res.user);
       onAuth(res.user);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('noSignal'));
+      const status = err instanceof ApiError ? err.status : 0;
+      if (status === 401) setError(t('wrongPassword'));
+      else if (status === 400 && mode === 'register') setError(t('hasAccount'));
+      else setError(err instanceof ApiError ? err.message : t('noSignal'));
     } finally {
       setBusy(false);
     }
@@ -99,6 +110,19 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
             {t('demoBtn')}
           </button>
 
+          {withCode && (
+            <WhatsAppLogin
+              forgot={forgot}
+              onDone={onAuth}
+              onPassword={() => {
+                setForgot(false);
+                setWay('password');
+              }}
+            />
+          )}
+
+          {!withCode && (
+          <>
           <div className="mb-4 grid grid-cols-2 rounded-xl bg-green-50 p-1">
             <button
               type="button"
@@ -126,7 +150,7 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your name (e.g. Rameshbhai Patel)"
+                placeholder={t('namePh')}
                 className="farm-input"
               />
             )}
@@ -135,7 +159,7 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Mobile number"
+              placeholder={t('phonePh')}
               className="farm-input"
             />
             <input
@@ -143,7 +167,7 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
+              placeholder={t('passwordPh')}
               className="farm-input"
             />
 
@@ -157,7 +181,22 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
               {mode === 'login' ? t('signIn') : t('register')}
               <ArrowRight className="h-4 w-4" />
             </button>
+            {whatsApp && (
+              <button
+                type="button"
+                onClick={() => {
+                  setForgot(mode === 'login');
+                  setError('');
+                  setWay('whatsapp');
+                }}
+                className="min-h-[44px] w-full text-sm font-semibold text-farm-primary"
+              >
+                {mode === 'login' ? t('forgot') : t('waTitle')}
+              </button>
+            )}
           </form>
+          </>
+          )}
 
           <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-farm-muted">
             <span className="inline-flex items-center gap-1">

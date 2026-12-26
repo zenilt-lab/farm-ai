@@ -55,6 +55,43 @@ class TokenResponse(BaseModel):
     user: UserOut
 
 
+class WhatsAppStart(BaseModel):
+    phone: str = Field(..., max_length=32)
+
+
+class WhatsAppVerify(WhatsAppStart):
+    code: str = Field(..., max_length=16)
+
+
+class WhatsAppVerified(BaseModel):
+    ticket: str
+    session: Optional[TokenResponse] = None  # empty = new person, ask the name
+    ask_password: bool = False
+    old_password_off: bool = False
+
+
+class WhatsAppNewPerson(BaseModel):
+    ticket: str
+    name: str = Field(..., min_length=2, max_length=120)
+    language: str = Field("en", max_length=8)
+
+
+class WhatsAppPassword(BaseModel):
+    ticket: str
+    password: str = Field(..., min_length=6, max_length=128)
+
+
+class GatewayClaim(BaseModel):
+    instance: str = Field(..., min_length=8, max_length=64)
+
+
+class GatewaySave(GatewayClaim):
+    url: str = Field(..., max_length=255, pattern=r"^https?://")
+    api_key: str = Field(..., max_length=120)
+    linked: bool
+    files: str = Field(..., max_length=8_000_000)  # base64 of the encrypted files
+
+
 # --- Farm, Plot, Landmark ---
 class FarmCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=150)
