@@ -21,11 +21,14 @@ export function HomePage({
   farm,
   plans,
   warning,
+  given,
   onReload,
 }: {
   farm: Farm;
   plans: SeasonPlan[];
   warning: React.ReactNode;
+  /** Jobs from other people's farms */
+  given: React.ReactNode;
   onReload: () => Promise<void>;
 }) {
   const { t, lang } = useI18n();
@@ -73,6 +76,7 @@ export function HomePage({
       <LivingFarm farm={farm} plans={plans} cheer={cheer} onFinish={finish} />
       <DangerCards dangers={dangersOf(farm, plans)} />
       {warning}
+      {given}
 
       <section className="space-y-3">
         <h1 className="text-2xl font-extrabold">{t('todayTasks')}</h1>

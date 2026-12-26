@@ -51,6 +51,7 @@ class Farm(Base):
     water_availability = Column(String(32), default="medium", nullable=False)  # low | medium | high
     ownership = Column(String(16), nullable=True)  # own | rented | empty until the farmer answers
     rent_inr = Column(Float, nullable=True)  # rent for the whole farm for one season
+    own_costs = Column(JSON, nullable=True)  # what the farmer really pays and harvests, see services/own_costs.py
     setup_step = Column(Integer, nullable=True)  # last finished step of the guided start
     elevation_m = Column(Float, nullable=True)
     land_plan_photo_url = Column(String(255), nullable=True)
@@ -64,6 +65,23 @@ class Farm(Base):
     soil_tests = relationship("SoilTest", back_populates="farm", cascade="all, delete-orphan")
     plans = relationship("SeasonPlan", back_populates="farm", cascade="all, delete-orphan")
     alerts = relationship("Alert", back_populates="farm", cascade="all, delete-orphan")
+    helpers = relationship("FarmHelper", back_populates="farm", cascade="all, delete-orphan")
+
+
+class FarmHelper(Base):
+    """A person with their own account who does jobs on this farm. Sees nothing until they say yes."""
+
+    __tablename__ = "farm_helpers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    farm_id = Column(Integer, ForeignKey("farms.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(80), nullable=False)  # as the farmer calls them
+    status = Column(String(16), default="asked", nullable=False)  # asked | yes
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    farm = relationship("Farm", back_populates="helpers")
+    user = relationship("User")
 
 
 class Plot(Base):
@@ -168,6 +186,7 @@ class PlanTask(Base):
     proof_photo_url = Column(String(255), nullable=True)
     completed_at = Column(DateTime, nullable=True)
     completed_by = Column(String(100), nullable=True)
+    helper_id = Column(Integer, ForeignKey("farm_helpers.id", ondelete="SET NULL"), nullable=True, index=True)  # who should do it
 
     plan = relationship("SeasonPlan", back_populates="tasks")
 

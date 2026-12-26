@@ -11,7 +11,7 @@
   "optimal_ph": [6.0, 8.2],
   "water_need_mm": 650,
   "water_level": "High",
-  "irrigation_count": 7,
+  "irrigation_count": 3,
   "temp_range_c": [21, 35],
   "heat_stress_threshold_c": 39,
   "risk_base": "Medium",
@@ -27,22 +27,23 @@
     "fym_tonnes": 10
   },
   "yield_qtl_per_ha": {
-    "low": 16,
-    "expected": 22,
-    "high": 28
+    "low": 12,
+    "expected": 18,
+    "high": 25,
+    "note": "Kapas. Gujarat lint is about 580-589 kg/ha, about 34% of kapas; a north Gujarat study found 23 quintals."
   },
   "cost_estimate_inr_per_ha": {
-    "land_prep": 6500,
-    "seed": 4500,
-    "fertilizer": 9800,
-    "irrigation": 6500,
-    "labour_and_harvest": 24000,
-    "organic_protection": 5500,
-    "total": 56800,
-    "note": "Estimate only; picking cost increases with higher yields."
+    "land_prep": 7300,
+    "seed": 5000,
+    "fertilizer": 10900,
+    "irrigation": 7300,
+    "labour_and_harvest": 26800,
+    "organic_protection": 6100,
+    "total": 63400,
+    "note": "North Gujarat study, kharif 2024: Rs 63,427 per hectare. Split into parts in the usual shares. The farmer's own numbers replace it."
   },
-  "reference_msp_or_modal_inr_per_qtl": 7121,
-  "market_note": "Sample reference benchmark (Medium staple MSP style estimate); check live APMC rates.",
+  "reference_msp_or_modal_inr_per_qtl": 8267,
+  "market_note": "MSP for medium staple cotton, kharif 2026-27 (Cabinet, 13 May 2026).",
   "schedule": [
     {
       "day_offset": -14,
@@ -212,6 +213,52 @@
       },
       "weather_sensitive": ["rain"],
       "source": "ICAR Water Management"
+    },
+    {
+      "day_offset": 105,
+      "category": "watering",
+      "title": {
+        "en": "Give water: after the rains",
+        "gu": "પાણી આપો: વરસાદ પછી",
+        "hi": "पानी दें: बारिश के बाद"
+      },
+      "description": {
+        "en": "After the rains stop, cotton needs water about once a month. If the soil is still wet, wait.",
+        "gu": "વરસાદ બંધ થયા પછી કપાસને લગભગ મહિને એક પાણી જોઈએ. જમીન ભીની હોય તો રાહ જુઓ.",
+        "hi": "बारिश रुकने के बाद कपास को लगभग महीने में एक पानी चाहिए। मिट्टी गीली हो तो रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 75,
+        "label": "Irrigation (~75 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NAU: 2-3 irrigations at monthly intervals after the monsoon"
+    },
+    {
+      "day_offset": 135,
+      "category": "watering",
+      "title": {
+        "en": "Give water: bolls are opening",
+        "gu": "પાણી આપો: જીંડવાં ખૂલે છે",
+        "hi": "पानी दें: टिंडे खुल रहे हैं"
+      },
+      "description": {
+        "en": "After the rains stop, cotton needs water about once a month. If the soil is still wet, wait.",
+        "gu": "વરસાદ બંધ થયા પછી કપાસને લગભગ મહિને એક પાણી જોઈએ. જમીન ભીની હોય તો રાહ જુઓ.",
+        "hi": "बारिश रुकने के बाद कपास को लगभग महीने में एक पानी चाहिए। मिट्टी गीली हो तो रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 75,
+        "label": "Irrigation (~75 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NAU: 2-3 irrigations at monthly intervals after the monsoon"
     },
     {
       "day_offset": 165,

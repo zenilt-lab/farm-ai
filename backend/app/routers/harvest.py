@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Farm, User
+from app.models import Farm, SeasonPlan, User
+from app.schemas import CostsUpdate
 from app.security import get_current_user
 from app.services.market_service import estimate_harvest_and_mandis
+from app.services.own_costs import save_crop, save_transport
 
 router = APIRouter(prefix="/farms/{farm_id}", tags=["Harvest, Mandis & Monitoring"])
 
@@ -31,7 +33,37 @@ def harvest_estimate(
 ):
     farm = _owned_farm(db, farm_id, current_user.id)
     eff_area = area_ha or (farm.area_ha if farm.area_ha > 0 else 1.0)
-    return estimate_harvest_and_mandis(db, crop_id=crop_id, area_ha=eff_area, farm=farm)
+    planted = (
+        db.query(SeasonPlan).filter(SeasonPlan.farm_id == farm.id, SeasonPlan.crop_id == crop_id).order_by(SeasonPlan.id.desc()).first()
+    )
+    return estimate_harvest_and_mandis(
+        db,
+        crop_id=crop_id,
+        area_ha=eff_area,
+        farm=farm,
+        method=planted.farming_method if planted else "drip",
+        sowing_date=planted.sowing_date if planted else None,
+    )
+
+
+@router.put("/costs")
+def update_costs(
+    farm_id: int,
+    payload: CostsUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The farmer's real transport, costs and last harvest. They replace the usual numbers everywhere."""
+    farm = _owned_farm(db, farm_id, current_user.id)
+    try:
+        if payload.transport:
+            save_transport(farm, payload.transport)
+        if payload.crop:
+            save_crop(farm, payload.crop)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    db.commit()
+    return farm.own_costs or {}
 
 
 @router.get("/plot-health")

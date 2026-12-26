@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Farm, PlanTask, Plot, SeasonPlan, SoilTest, User
+from app.models import Farm, FarmHelper, PlanTask, Plot, SeasonPlan, SoilTest, User
 from app.schemas import PivotRequest, PlanTaskOut, SeasonPlanCreate, SeasonPlanOut
 from app.security import get_current_user
 from app.services.formatting import litres_text, today_in_india
@@ -142,6 +142,19 @@ def trigger_pivot(
     return apply_weather_moves(db, farm, [plan], payload.language)
 
 
+def _task_i_may_do(db: Session, task_id: int, user: User) -> tuple[PlanTask, Optional[FarmHelper]]:
+    """The farmer's own job, or one that was given to this person after they said yes."""
+    task = db.query(PlanTask).filter(PlanTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found.")
+    if task.helper_id:
+        helper = db.query(FarmHelper).filter(FarmHelper.id == task.helper_id, FarmHelper.user_id == user.id, FarmHelper.status == "yes").first()
+        if helper:
+            return task, helper
+    _owned_farm(db, task.plan.farm_id, user.id)
+    return task, None
+
+
 @router.post("/tasks/{task_id}/complete", response_model=PlanTaskOut)
 async def complete_task(
     task_id: int,
@@ -150,11 +163,7 @@ async def complete_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = db.query(PlanTask).filter(PlanTask.id == task_id).first()
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found.")
-    plan = db.query(SeasonPlan).filter(SeasonPlan.id == task.plan_id).first()
-    _owned_farm(db, plan.farm_id, current_user.id)
+    task, helper = _task_i_may_do(db, task_id, current_user)
 
     if photo and photo.filename:
         data = await photo.read()
@@ -162,7 +171,7 @@ async def complete_task(
 
     task.status = "done"
     task.completed_at = datetime.utcnow()
-    task.completed_by = completed_by.strip() or current_user.name
+    task.completed_by = helper.name if helper else completed_by.strip() or current_user.name
     db.commit()
     db.refresh(task)
     return task
@@ -174,13 +183,10 @@ def reopen_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    task = db.query(PlanTask).filter(PlanTask.id == task_id).first()
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found.")
-    plan = db.query(SeasonPlan).filter(SeasonPlan.id == task.plan_id).first()
-    _owned_farm(db, plan.farm_id, current_user.id)
+    task, _ = _task_i_may_do(db, task_id, current_user)
     task.status = "pending"
     task.completed_at = None
+    task.completed_by = None
     db.commit()
     db.refresh(task)
     return task

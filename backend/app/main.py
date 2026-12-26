@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal, engine, get_db, prepare_database
 from app.models import StoredPhoto
-from app.routers import alerts, assistant, auth, crops, farms, harvest, health, plans, soil
+from app.routers import alerts, assistant, auth, crops, farms, harvest, health, helpers, plans, soil
 from app.services.market_service import seed_mandi_prices
 from app.services.season_end import add_missing_end_jobs
 from app.services.storage import backend_name
@@ -61,6 +61,7 @@ app.include_router(soil.router, prefix=prefix)
 app.include_router(crops.router, prefix=prefix)
 app.include_router(plans.router, prefix=prefix)
 app.include_router(plans.share_router)
+app.include_router(helpers.router, prefix=prefix)
 app.include_router(health.router, prefix=prefix)
 app.include_router(harvest.router, prefix=prefix)
 app.include_router(assistant.router, prefix=prefix)

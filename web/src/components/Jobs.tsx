@@ -3,6 +3,7 @@ import { Bug, Camera, Check, Droplets, Package, Scissors, ShieldPlus, Shovel, Sp
 import { api, getAssetUrl } from '../api';
 import { indianNumber, localDay, useI18n } from '../i18n';
 import type { PlanTask } from '../types';
+import { WhoDoes } from './People';
 
 const LOOK: Record<string, { icon: LucideIcon; color: string }> = {
   watering: { icon: Droplets, color: 'bg-sky-100 text-sky-700' },
@@ -65,12 +66,15 @@ export function JobIcon({ category, small }: { category: string; small?: boolean
 export function JobCard({
   task,
   where,
+  given,
   onChanged,
   onDone,
 }: {
   task: PlanTask;
   /** Plot and crop, when there is more than one */
   where?: string;
+  /** Somebody else's farm gave me this job */
+  given?: boolean;
   onChanged: () => Promise<void>;
   /** Runs as soon as the job is saved as finished */
   onDone?: (task: PlanTask) => void;
@@ -132,9 +136,10 @@ export function JobCard({
       {task.moved_reason && <p className="text-base text-amber-800">{t('movedBecause')}: {task.moved_reason}</p>}
       {image && <img src={image} alt="" className="h-44 w-full rounded-2xl object-cover" />}
       {failed && <p className="text-base text-red-700">{t('tryAgain')}</p>}
+      {!given && !isDone && <WhoDoes task={task} onChanged={onChanged} />}
       {isDone ? (
         <button type="button" disabled={busy} onClick={() => void send('reopen')} className="py-2 text-base font-semibold text-farm-muted">
-          ✓ {t('finished')} · <span className="underline">{t('undo')}</span>
+          ✓ {!given && task.helper_id && task.completed_by && task.completed_by !== 'Farmer' ? t('doneBy', { name: task.completed_by }) : t('finished')} · <span className="underline">{t('undo')}</span>
         </button>
       ) : (
         <div className="flex gap-2">

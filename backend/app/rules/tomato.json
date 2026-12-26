@@ -27,19 +27,20 @@
     "fym_tonnes": 20
   },
   "yield_qtl_per_ha": {
-    "low": 220,
-    "expected": 320,
-    "high": 450
+    "low": 200,
+    "expected": 290,
+    "high": 400,
+    "note": "Gujarat average 28.4-29.1 tonnes/ha in 2015-18 (ICAR-IASRI)."
   },
   "cost_estimate_inr_per_ha": {
-    "land_prep": 8000,
-    "seed": 12000,
-    "fertilizer": 14000,
-    "irrigation": 9500,
-    "labour_and_harvest": 48000,
-    "organic_protection": 9000,
-    "total": 100500,
-    "note": "High investment & high return estimate; market prices fluctuate sharply."
+    "land_prep": 9400,
+    "seed": 14100,
+    "fertilizer": 16400,
+    "irrigation": 11200,
+    "labour_and_harvest": 56400,
+    "organic_protection": 10600,
+    "total": 118100,
+    "note": "Lower end of a Punjab study (Rs 47,780 per acre); no Gujarat study was found. Split into parts in the usual shares. The farmer's own numbers replace it."
   },
   "reference_msp_or_modal_inr_per_qtl": 950,
   "market_note": "Sample volatile vegetable modal price estimate; tomato has NO MSP — check live mandi daily.",
@@ -131,6 +132,52 @@
       "source": "ICAR-IIHR"
     },
     {
+      "day_offset": 1,
+      "category": "watering",
+      "title": {
+        "en": "Give water to the new plants",
+        "gu": "નવા રોપને પાણી આપો",
+        "hi": "नए पौधों को पानी दें"
+      },
+      "description": {
+        "en": "Water right after planting, so that the roots take hold.",
+        "gu": "રોપ્યા પછી તરત પાણી આપો, જેથી મૂળ ચોંટે.",
+        "hi": "रोपाई के तुरंत बाद पानी दें, ताकि जड़ें पकड़ लें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
+    },
+    {
+      "day_offset": 10,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 10",
+        "gu": "પાણી આપો: દિવસ 10",
+        "hi": "पानी दें: दिन 10"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
+    },
+    {
       "day_offset": 14,
       "category": "spraying",
       "title": {
@@ -153,6 +200,29 @@
       "source": "NCONF Organic IPM"
     },
     {
+      "day_offset": 20,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 20",
+        "gu": "પાણી આપો: દિવસ 20",
+        "hi": "पानी दें: दिन 20"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
+    },
+    {
       "day_offset": 25,
       "category": "fertilizer",
       "title": {
@@ -171,6 +241,52 @@
       },
       "weather_sensitive": ["rain"],
       "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 30,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 30",
+        "gu": "પાણી આપો: દિવસ 30",
+        "hi": "पानी दें: दिन 30"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
+    },
+    {
+      "day_offset": 40,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 40",
+        "gu": "પાણી આપો: દિવસ 40",
+        "hi": "पानी दें: दिन 40"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
     },
     {
       "day_offset": 45,
@@ -212,6 +328,98 @@
       },
       "weather_sensitive": ["rain"],
       "source": "ICAR-IIHR"
+    },
+    {
+      "day_offset": 60,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 60",
+        "gu": "પાણી આપો: દિવસ 60",
+        "hi": "पानी दें: दिन 60"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
+    },
+    {
+      "day_offset": 70,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 70",
+        "gu": "પાણી આપો: દિવસ 70",
+        "hi": "पानी दें: दिन 70"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
+    },
+    {
+      "day_offset": 80,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 80",
+        "gu": "પાણી આપો: દિવસ 80",
+        "hi": "पानी दें: दिन 80"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
+    },
+    {
+      "day_offset": 90,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 90",
+        "gu": "પાણી આપો: દિવસ 90",
+        "hi": "पानी दें: दिन 90"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો ૨-૩ દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "Worked out for winter in Gujarat with the FAO-56 method: about 4-5 mm a day"
     },
     {
       "day_offset": 110,

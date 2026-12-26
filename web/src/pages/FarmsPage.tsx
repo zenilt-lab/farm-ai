@@ -10,16 +10,20 @@ import type { Farm, SeasonPlan } from '../types';
 export function FarmsPage({
   farms,
   plans,
+  given,
   onChoose,
 }: {
   farms: Farm[];
   plans: Record<number, SeasonPlan[]>;
+  /** Jobs from other people's farms */
+  given: React.ReactNode;
   onChoose: (id: number) => void;
 }) {
   const { t, formatArea } = useI18n();
   const navigate = useNavigate();
   return (
     <div className="space-y-3">
+      {given}
       <PageTitle title={t(farms.length ? 'whichFarm' : 'noFarmYet')} />
       {farms.map((f) => {
         const farmPlans = plans[f.id] ?? [];

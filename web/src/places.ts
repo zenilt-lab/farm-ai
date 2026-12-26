@@ -91,6 +91,17 @@ export function loadPlaces(): Promise<Listed[]> {
   return list;
 }
 
+/** The villages around a point, the nearest first. Only for Gujarat. */
+export async function villagesNear(at: LatLng, withinM: number, limit: number): Promise<(Place & { away: number })[]> {
+  const close = withinM / 100_000; // in degrees, a little more than needed
+  return (await loadPlaces())
+    .filter((p) => Math.abs(p.at[0] - at[0]) < close && Math.abs(p.at[1] - at[1]) < close * 1.2)
+    .map(({ name, area, at: spot }) => ({ name, area, at: spot, away: distanceM(at, spot) }))
+    .filter((p) => p.away <= withinM)
+    .sort((a, b) => a.away - b.away)
+    .slice(0, limit);
+}
+
 /** True when the two words differ by at most one letter; `typed` may be only the start of `whole`. */
 function oneLetterOff(typed: string, whole: string): boolean {
   let i = 0;

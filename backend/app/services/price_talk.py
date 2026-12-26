@@ -43,6 +43,10 @@ TEXT = {
         "sell": "Sell {crop} at {market}, about {km} km from {farm}. After transport you get about {net} for one quintal.",
         "others": "Others after transport: {list}.",
         "far": "{market} is about {km} km away, but gives about {gain} more for one quintal after transport. Call that market before you go.",
+        "sell_ask": "Sell {crop} at {market}, about {km} km from {farm}. The price there is {net} for one quintal, before transport.",
+        "others_ask": "Other markets: {list}.",
+        "far_ask": "{market} is about {km} km away and pays {price}. Ask the transport cost and call that market before you go.",
+        "tell_transport": "Write your transport cost on the Sell page, then I can tell you what is left for you.",
         "place": "{crop} at {market}: {price} for one quintal.",
         "no_place": "I have no {crop} price from {place} now.",
         "old": "The price at {market} is from {day}.",
@@ -59,6 +63,10 @@ TEXT = {
         "sell": "{crop} {market} માં વેચો. તે {farm} થી લગભગ {km} કિલોમીટર છે. ભાડું કાઢ્યા પછી એક ક્વિન્ટલના લગભગ {net} મળે.",
         "others": "ભાડા પછી બીજા બજાર: {list}.",
         "far": "{market} લગભગ {km} કિલોમીટર દૂર છે, પણ ભાડા પછી એક ક્વિન્ટલે લગભગ {gain} વધુ મળે. જતાં પહેલાં ત્યાં ફોન કરીને પૂછો.",
+        "sell_ask": "{crop} {market} માં વેચો. તે {farm} થી લગભગ {km} કિલોમીટર છે. ત્યાં એક ક્વિન્ટલનો ભાવ {net} છે, ભાડું કાઢ્યા પહેલાં.",
+        "others_ask": "બીજા બજાર: {list}.",
+        "far_ask": "{market} લગભગ {km} કિલોમીટર દૂર છે અને ત્યાં ભાવ {price} છે. જતાં પહેલાં ભાડું પૂછો અને ત્યાં ફોન કરો.",
+        "tell_transport": "વેચાણના પાના પર તમારું ભાડું લખો, પછી હું કહીશ કે તમારા હાથમાં કેટલા આવશે.",
         "place": "{market} માં {crop} નો એક ક્વિન્ટલનો ભાવ {price} છે.",
         "no_place": "{place} નો {crop} નો ભાવ હમણાં મળ્યો નથી.",
         "old": "{market} નો ભાવ {day} નો છે.",
@@ -75,6 +83,10 @@ TEXT = {
         "sell": "{crop} {market} में बेचें। यह {farm} से लगभग {km} किलोमीटर है। भाड़ा निकालकर एक क्विंटल के लगभग {net} मिलेंगे।",
         "others": "भाड़े के बाद दूसरी मंडियां: {list}।",
         "far": "{market} लगभग {km} किलोमीटर दूर है, लेकिन भाड़े के बाद एक क्विंटल पर लगभग {gain} ज़्यादा मिलेंगे। जाने से पहले वहां फोन करके पूछें।",
+        "sell_ask": "{crop} {market} में बेचें। यह {farm} से लगभग {km} किलोमीटर है। वहां एक क्विंटल का भाव {net} है, भाड़ा निकालने से पहले।",
+        "others_ask": "दूसरी मंडियां: {list}।",
+        "far_ask": "{market} लगभग {km} किलोमीटर दूर है और वहां भाव {price} है। जाने से पहले भाड़ा पूछें और वहां फोन करें।",
+        "tell_transport": "बिक्री वाले पेज पर अपना भाड़ा लिखें, फिर मैं बताऊंगा कि आपके हाथ में कितना आएगा।",
         "place": "{market} में {crop} का एक क्विंटल का भाव {price} है।",
         "no_place": "{place} से {crop} का भाव अभी नहीं मिला।",
         "old": "{market} का भाव {day} का है।",
@@ -134,6 +146,7 @@ def _answer(crop_id: str, wants: str, place: Optional[str], found: dict[str, Any
     say = TEXT[lang]
     crop = load_crop(crop_id)["name"][lang]
     local, far = found["local"], found["far"]
+    ask = "" if found["transport_known"] else "_ask"  # without the real transport cost, only market prices are told
     if not local:
         return say["none"].format(crop=crop)
     best = local[0]
@@ -150,20 +163,26 @@ def _answer(crop_id: str, wants: str, place: Optional[str], found: dict[str, Any
 
     if wants == "sell":
         parts.append(
-            say["sell"].format(
+            say["sell" + ask].format(
                 crop=crop, market=spoken_name(best), km=best["distance_km"], farm=farm.name, net=_rupees(best["net_price_inr_per_qtl"])
             )
         )
         if local[1:]:
-            parts.append(say["others"].format(list=listed(local[1:], "net_price_inr_per_qtl")))
+            parts.append(say["others" + ask].format(list=listed(local[1:], "net_price_inr_per_qtl")))
     elif not named:
         parts.append(say["price"].format(crop=crop, farm=farm.name, list=listed(local, "modal_price_inr_per_qtl")))
-        if local[1:]:
+        if local[1:] and not ask:
             pays_most = max(local, key=lambda m: m["net_price_inr_per_qtl"])
             parts.append(say["most"].format(market=spoken_name(pays_most)))
     if far and (wants == "sell" or not named):
-        parts.append(say["far"].format(market=spoken_name(far), km=far["distance_km"], gain=_rupees(far["gain_inr_per_qtl"])))
+        parts.append(
+            say["far" + ask].format(
+                market=spoken_name(far), km=far["distance_km"], gain=_rupees(far["gain_inr_per_qtl"]), price=_rupees(far["modal_price_inr_per_qtl"])
+            )
+        )
         used.append(far)
+    if ask and wants == "sell":
+        parts.append(say["tell_transport"])
     if best["is_sample"]:
         parts.append(say["sample"])
     else:

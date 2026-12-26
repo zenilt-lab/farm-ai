@@ -141,6 +141,8 @@ export interface CropRec {
   yield_qtl_range: { low: number; expected: number; high: number };
   cost_estimate_inr: number;
   cost_breakdown_inr: Record<string, number>;
+  own_cost_parts: string[];
+  own_yield: boolean;
   fit_notes: { code: FitCode; good: boolean; temp_c?: number }[];
   profit_range_inr: { low: number; expected: number; high: number };
   reference_price_inr_per_qtl: number;
@@ -172,6 +174,28 @@ export interface PlanTask {
   proof_photo_url: string | null;
   completed_at: string | null;
   completed_by: string | null;
+  /** The person who should do it. Empty: the farmer. */
+  helper_id: number | null;
+}
+
+/** A person with their own account who does jobs on this farm */
+export interface Helper {
+  id: number;
+  name: string;
+  status: 'asked' | 'yes';
+}
+
+/** A farm of somebody else where I help */
+export interface HelperFarm {
+  helper_id: number;
+  status: 'asked' | 'yes';
+  farm_name: string;
+  village: string;
+  owner_name: string;
+  owner_phone: string;
+  latitude: number | null;
+  longitude: number | null;
+  jobs: (PlanTask & { crop_id: string; plot_name: string | null })[];
 }
 
 export interface SeasonPlan {
@@ -228,7 +252,10 @@ export interface MandiRow {
   modal_price_inr_per_qtl: number;
   min_price_inr_per_qtl: number;
   max_price_inr_per_qtl: number;
-  transport_cost_per_qtl: number;
+  /** Empty until the farmer tells what a trip costs */
+  transport_cost_per_qtl: number | null;
+  own_trip: { trip_inr: number; load_qtl: number; km: number } | null;
+  /** The market price while the transport cost is not known */
   net_price_inr_per_qtl: number;
   price_date: string;
   source: string;
@@ -243,6 +270,10 @@ export interface HarvestEstimate {
   disclaimer: string;
   yield_qtl_range: { low: number; expected: number; high: number };
   cost_estimate_inr: number;
+  cost_breakdown_inr: Record<string, number>;
+  own_cost_parts: string[];
+  own_yield: boolean;
+  transport_known: boolean;
   best_mandi: MandiRow | null;
   income_range_inr: {
     gross_low: number;

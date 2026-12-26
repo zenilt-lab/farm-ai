@@ -134,6 +134,42 @@ def compute_adjusted_npk(
     }
 
 
+# How far the expected harvest falls from the usual one towards a bad season
+YIELD_LOSS = {"season_bad": 0.5, "water_short": 0.35, "soil_bad": 0.25, "ph_bad": 0.15}
+
+
+def yield_per_ha(crop_rule: dict[str, Any], problems: list[str], own_yield: Optional[float] = None) -> dict[str, float]:
+    """Quintals from one hectare. What this land really gave last time is the best guide of all."""
+    if own_yield:
+        return {"low": own_yield * 0.75, "expected": own_yield, "high": own_yield * 1.2}
+    y = crop_rule["yield_qtl_per_ha"]
+    lost = min(1.0, sum(YIELD_LOSS.get(p, 0) for p in problems))
+    return {
+        "low": y["low"] * (1 - 0.2 * lost),
+        "expected": y["expected"] - (y["expected"] - y["low"]) * lost,
+        "high": y["high"] - (y["high"] - y["expected"]) * lost,
+    }
+
+
+def costs_per_ha(crop_rule: dict[str, Any], own_parts: Optional[dict[str, float]] = None) -> dict[str, float]:
+    """Every part of the cost, with the farmer's own number where there is one."""
+    usual = {k: v for k, v in crop_rule["cost_estimate_inr_per_ha"].items() if k not in ("total", "note")}
+    return {**usual, **{k: v for k, v in (own_parts or {}).items() if k in usual}}
+
+
+WATER_SUPPLY_MM = {"low": 460, "medium": 560, "high": 900}
+
+
+def water_factor(farming_method: str) -> float:
+    return 0.65 if farming_method in ("drip", "polyhouse") else 1.0
+
+
+def irrigation_plan(crop_rule: dict[str, Any], farming_method: str) -> tuple[int, int]:
+    """How often the farmer gives water, and how many mm in all: the same as the jobs in the plan. Rain is not in it."""
+    turns = [s["quantity_rule"]["per_ha_mm"] for s in crop_rule["schedule"] if (s.get("quantity_rule") or {}).get("type") == "water_mm"]
+    return len(turns), round(sum(turns) * water_factor(farming_method))
+
+
 def evaluate_crop_fit(
     crop_rule: dict[str, Any],
     area_ha: float,
@@ -144,6 +180,7 @@ def evaluate_crop_fit(
     sowing_date: Optional[date] = None,
     rent_inr: float = 0,
     price_per_qtl: Optional[float] = None,
+    own: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Deterministically score crop suitability, profit range, water demand, and risk."""
     score = 50.0
@@ -174,9 +211,8 @@ def evaluate_crop_fit(
 
     # Water match & drip savings
     base_water_mm = crop_rule["water_need_mm"]
-    eff_water_mm = round(base_water_mm * (0.65 if farming_method in ("drip", "polyhouse") else 1.0))
-    water_map = {"low": 460, "medium": 560, "high": 900}
-    avail_mm = water_map.get(water_availability, 560)
+    eff_water_mm = round(base_water_mm * water_factor(farming_method))
+    avail_mm = WATER_SUPPLY_MM.get(water_availability, 560)
     if eff_water_mm <= avail_mm:
         score += 16
         reasons.append(f"Your {water_availability} water supply is enough")
@@ -198,9 +234,11 @@ def evaluate_crop_fit(
         fit_notes.insert(0, {"code": "season_ok", "good": True})
 
     # Profit estimation (ALWAYS marked as estimate!)
-    y = crop_rule["yield_qtl_per_ha"]
+    own = own or {}
+    y = yield_per_ha(crop_rule, [n["code"] for n in fit_notes if not n["good"]], own.get("yield_qtl"))
     price = price_per_qtl or crop_rule["reference_msp_or_modal_inr_per_qtl"]
-    cost_total = crop_rule["cost_estimate_inr_per_ha"]["total"] * area_ha + rent_inr
+    costs = costs_per_ha(crop_rule, own.get("parts"))
+    cost_total = sum(costs.values()) * area_ha + rent_inr
     rev_low = y["low"] * area_ha * price
     rev_exp = y["expected"] * area_ha * price
     rev_high = y["high"] * area_ha * price
@@ -222,8 +260,8 @@ def evaluate_crop_fit(
     if profit_low < 0:
         fit_notes.append({"code": "can_lose", "good": False})
 
-    water_liters = round(eff_water_mm * 10_000 * area_ha)
-    costs = crop_rule["cost_estimate_inr_per_ha"]
+    waterings, given_mm = irrigation_plan(crop_rule, farming_method)
+    water_liters = round(given_mm * 10_000 * area_ha)
     return {
         "crop_id": crop_rule["crop_id"],
         "name": crop_rule["name"],
@@ -232,9 +270,9 @@ def evaluate_crop_fit(
         "score": round(max(10, min(99, score)), 1),
         "water_needed_mm": eff_water_mm,
         "water_liters_total_estimate": water_liters,
-        "water_liters_per_watering": round(water_liters / max(1, crop_rule["irrigation_count"])),
+        "water_liters_per_watering": round(water_liters / max(1, waterings)),
         "water_level": crop_rule["water_level"],
-        "irrigation_count": crop_rule["irrigation_count"],
+        "irrigation_count": waterings,
         "risk_level": risk,
         "yield_qtl_range": {
             "low": round(y["low"] * area_ha, 1),
@@ -243,9 +281,11 @@ def evaluate_crop_fit(
         },
         "cost_estimate_inr": round(cost_total),
         "cost_breakdown_inr": {
-            **{k: round(v * area_ha) for k, v in costs.items() if k not in ("total", "note")},
+            **{k: round(v * area_ha) for k, v in costs.items()},
             **({"rent": round(rent_inr)} if rent_inr else {}),
         },
+        "own_cost_parts": sorted(own.get("parts") or {}),
+        "own_yield": bool(own.get("yield_qtl")),
         "profit_range_inr": {
             "low": profit_low,
             "expected": profit_exp,
@@ -293,7 +333,7 @@ def generate_plan_tasks(
     npk = compute_adjusted_npk(crop_rule, area_ha, soil_test)
     seed_kg = round(crop_rule["seed_rate_kg_per_ha"] * area_ha, 2)
     fym_kg = round(crop_rule["fertilizer_rdf_kg_per_ha"]["fym_tonnes"] * 1000 * area_ha)
-    water_factor = 0.65 if farming_method in ("drip", "polyhouse") else 1.0
+    factor = water_factor(farming_method)
 
     tasks: list[dict[str, Any]] = []
     for item in crop_rule["schedule"]:
@@ -331,7 +371,7 @@ def generate_plan_tasks(
             q_text = f"Urea: {urea_kg} kg ({round(urea_kg/45, 2)} bag of 45 kg)"
             q_break = {"urea_kg": urea_kg}
         elif qtype == "water_mm":
-            mm = round(float(qr["per_ha_mm"]) * water_factor, 1)
+            mm = round(float(qr["per_ha_mm"]) * factor, 1)
             liters = round(mm * 10_000 * area_ha)
             q_text = litres_text(liters)
             q_break = {"depth_mm": mm, "liters_total": liters}
@@ -366,7 +406,7 @@ def generate_plan_tasks(
         "fym_kg": fym_kg,
         "duration_days": crop_rule["duration_days"],
         "npk": npk,
-        "water_needed_mm": round(crop_rule["water_need_mm"] * water_factor),
+        "water_needed_mm": round(crop_rule["water_need_mm"] * factor),
         "rule_source": crop_rule["source"],
         "quantities_from_ai": False,
     }

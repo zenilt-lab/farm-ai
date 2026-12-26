@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from statistics import median
-from typing import Any
+from typing import Any, Optional
 
 import httpx
 from sqlalchemy.orm import Session
@@ -16,11 +16,12 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal
 
-from app.models import Farm, MandiPrice
+from app.models import Farm, MandiPrice, SoilTest
 from app.services.formatting import today_in_india
 from app.services.geometry import haversine_m
 from app.services.places import locate_market
-from app.services.rules_engine import load_crop
+from app.services.own_costs import crop_answers, own_trip, transport_known, transport_per_qtl
+from app.services.rules_engine import evaluate_crop_fit, load_crop, possible_sowing_date
 
 logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)  # its info lines would show the private key in the address
@@ -98,11 +99,14 @@ def road_km(a: tuple, b: tuple) -> int:
     return round(straight * ROAD_FACTOR)
 
 
-def _distance_and_transport(row: MandiPrice, farm: Farm) -> tuple[int, int]:
-    """Rough road distance in km, and a rough cost to carry one quintal that far."""
+def _distance(row: MandiPrice, farm: Farm) -> int:
     lat, lon = (row.latitude, row.longitude) if row.latitude is not None else MANDI_LOCATIONS[row.mandi_name]
-    km = road_km((farm.latitude, farm.longitude), (lat, lon))
-    return km, round(25 + 1.15 * km)
+    return road_km((farm.latitude, farm.longitude), (lat, lon))
+
+
+def _rough_transport(km: int) -> float:
+    """Only to put the markets in order until the farmer tells their own cost. Never shown as a cost."""
+    return 25 + 1.15 * km
 
 
 def seed_mandi_prices(db: Session) -> None:
@@ -235,7 +239,9 @@ def _all_markets(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
 
     mandis = []
     for r in chosen:
-        km, transport = _distance_and_transport(r, farm)
+        km = _distance(r, farm)
+        real = transport_per_qtl(farm, r.mandi_name, r.district, km)
+        transport = None if real is None else round(real)
         mandis.append(
             {
                 "id": r.id,
@@ -246,7 +252,10 @@ def _all_markets(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
                 "min_price_inr_per_qtl": r.min_price_inr_per_qtl,
                 "max_price_inr_per_qtl": r.max_price_inr_per_qtl,
                 "transport_cost_per_qtl": transport,
-                "net_price_inr_per_qtl": round(r.modal_price_inr_per_qtl - transport),
+                "own_trip": own_trip(farm, r.mandi_name, r.district),
+                # Before the farmer tells the transport cost this is simply the market price
+                "net_price_inr_per_qtl": round(r.modal_price_inr_per_qtl - (transport or 0)),
+                "order_price": r.modal_price_inr_per_qtl - (_rough_transport(km) if real is None else real),
                 "price_date": str(r.price_date),
                 "source": r.source,
                 "is_sample": r.is_sample,
@@ -261,7 +270,7 @@ def markets_for(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
     if mandis and not mandis[0]["is_sample"]:  # nobody drives across India for a better price
         near = [m for m in mandis if m["distance_km"] <= NEAR_KM]
         mandis = near or sorted(mandis, key=lambda m: m["distance_km"])[:3]
-    mandis.sort(key=lambda m: m["net_price_inr_per_qtl"], reverse=True)
+    mandis.sort(key=lambda m: m["order_price"], reverse=True)
     return mandis[:SHOWN_MARKETS]
 
 
@@ -271,10 +280,10 @@ def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
     When prices are almost equal, the closest market is advised.
     """
     everywhere = sorted(_all_markets(db, crop_id, farm), key=lambda m: m["distance_km"])
-    local = sorted(everywhere[:LOCAL_MARKETS], key=lambda m: m["net_price_inr_per_qtl"], reverse=True)
-    best = local[0]["net_price_inr_per_qtl"] if local else 0
+    local = sorted(everywhere[:LOCAL_MARKETS], key=lambda m: m["order_price"], reverse=True)
+    best = local[0]["order_price"] if local else 0
     if local:
-        advised = min((m for m in local if m["net_price_inr_per_qtl"] >= best * SAME_PRICE), key=lambda m: m["distance_km"])
+        advised = min((m for m in local if m["order_price"] >= best * SAME_PRICE), key=lambda m: m["distance_km"])
         local = [advised, *(m for m in local if m is not advised)]
     far = None
     if local and not local[0]["is_sample"]:
@@ -285,38 +294,58 @@ def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
             m
             for m in everywhere[LOCAL_MARKETS:]
             if m["distance_km"] <= FAR_KM.get(crop_id, DEFAULT_FAR_KM)
-            and m["net_price_inr_per_qtl"] >= best * WORTH_GOING
+            and m["order_price"] >= best * WORTH_GOING
             and m["modal_price_inr_per_qtl"] <= usual * TOO_GOOD
             and m["price_date"] >= oldest
         ]
         if worth:
-            far = max(worth, key=lambda m: m["net_price_inr_per_qtl"])
+            far = max(worth, key=lambda m: m["order_price"])
             far = {**far, "gain_inr_per_qtl": far["net_price_inr_per_qtl"] - local[0]["net_price_inr_per_qtl"]}
-    return {"local": local, "far": far, "all": everywhere}
+    return {"local": local, "far": far, "all": everywhere, "transport_known": transport_known(farm)}
 
 
 def income_price(crop: dict[str, Any], mandis: list[dict[str, Any]]) -> float:
     """Price per quintal for the income estimate: the middle one nearby, so one odd price cannot promise too much.
 
-    Sample prices never change the estimate.
+    Sample prices never change the estimate, only the farmer's own transport cost does.
     """
     if mandis and not mandis[0]["is_sample"]:
         return median(m["net_price_inr_per_qtl"] for m in mandis)
-    return crop["reference_msp_or_modal_inr_per_qtl"]
+    return crop["reference_msp_or_modal_inr_per_qtl"] - ((mandis[0]["transport_cost_per_qtl"] or 0) if mandis else 0)
 
 
-def estimate_harvest_and_mandis(db: Session, crop_id: str, area_ha: float, farm: Farm) -> dict[str, Any]:
+def crop_outlook(
+    db: Session, farm: Farm, crop: dict[str, Any], area_ha: float, method: str = "drip", sowing_date: Optional[date] = None
+) -> dict[str, Any]:
+    """Harvest, cost, water and profit of one crop on this farm. The crop page and the sell page both use it, so they agree."""
+    soil = (
+        db.query(SoilTest).filter(SoilTest.farm_id == farm.id).order_by(SoilTest.tested_on.desc(), SoilTest.id.desc()).first()
+    )
+    today = today_in_india()
+    sow_on = possible_sowing_date(crop, sowing_date or today, today)
+    outlook = evaluate_crop_fit(
+        crop,
+        area_ha=area_ha,
+        soil_type=farm.soil_type,
+        water_availability=farm.water_availability,
+        soil_test={"ph": soil.ph} if soil else None,
+        farming_method=method,
+        sowing_date=sow_on,
+        rent_inr=rent_for(farm, area_ha),
+        price_per_qtl=income_price(crop, markets_for(db, crop["crop_id"], farm)),
+        own=crop_answers(farm, crop["crop_id"]),
+    )
+    return {**outlook, "sowing_date": sow_on}
+
+
+def estimate_harvest_and_mandis(
+    db: Session, crop_id: str, area_ha: float, farm: Farm, method: str = "drip", sowing_date: Optional[date] = None
+) -> dict[str, Any]:
     crop = load_crop(crop_id)
-    y = crop["yield_qtl_per_ha"]
-    cost_est = round(crop["cost_estimate_inr_per_ha"]["total"] * area_ha + rent_for(farm, area_ha))
-
+    outlook = crop_outlook(db, farm, crop, area_ha, method, sowing_date)
     mandis = markets_for(db, crop_id, farm)
     compared = compare_markets(db, crop_id, farm)
-    net_price = income_price(crop, mandis)  # the crop page uses it too, so both pages agree
-
-    y_low = round(y["low"] * area_ha, 1)
-    y_exp = round(y["expected"] * area_ha, 1)
-    y_high = round(y["high"] * area_ha, 1)
+    harvest, profit, cost = outlook["yield_qtl_range"], outlook["profit_range_inr"], outlook["cost_estimate_inr"]
 
     return {
         "crop_id": crop_id,
@@ -324,16 +353,16 @@ def estimate_harvest_and_mandis(db: Session, crop_id: str, area_ha: float, farm:
         "area_ha": round(area_ha, 4),
         "is_estimate": True,
         "disclaimer": "All yield, income, and mandi values are advisory estimates — never guaranteed profit.",
-        "yield_qtl_range": {"low": y_low, "expected": y_exp, "high": y_high},
-        "cost_estimate_inr": cost_est,
+        "yield_qtl_range": harvest,
+        "cost_estimate_inr": cost,
+        "cost_breakdown_inr": outlook["cost_breakdown_inr"],
+        "own_cost_parts": outlook["own_cost_parts"],
+        "own_yield": outlook["own_yield"],
+        "transport_known": compared["transport_known"],
         "best_mandi": mandis[0] if mandis else None,
         "income_range_inr": {
-            "gross_low": round(y_low * net_price),
-            "gross_expected": round(y_exp * net_price),
-            "gross_high": round(y_high * net_price),
-            "net_low": round(y_low * net_price - cost_est),
-            "net_expected": round(y_exp * net_price - cost_est),
-            "net_high": round(y_high * net_price - cost_est),
+            **{f"gross_{k}": v + cost for k, v in profit.items()},
+            **{f"net_{k}": v for k, v in profit.items()},
         },
         "mandis": mandis,
         "local_mandis": compared["local"],

@@ -11,7 +11,7 @@
   "optimal_ph": [6.0, 7.2],
   "water_need_mm": 420,
   "water_level": "Low",
-  "irrigation_count": 4,
+  "irrigation_count": 3,
   "temp_range_c": [22, 33],
   "heat_stress_threshold_c": 38,
   "risk_base": "Low",
@@ -27,22 +27,23 @@
     "fym_tonnes": 8
   },
   "yield_qtl_per_ha": {
-    "low": 18,
-    "expected": 24,
-    "high": 30
+    "low": 15,
+    "expected": 22,
+    "high": 28,
+    "note": "Gujarat average 2,092-2,740 kg/ha (SEA of India 2024-26; State Agriculture Minister 2026)."
   },
   "cost_estimate_inr_per_ha": {
-    "land_prep": 5000,
-    "seed": 11000,
-    "fertilizer": 5200,
-    "irrigation": 3200,
-    "labour_and_harvest": 16500,
-    "organic_protection": 3000,
-    "total": 43900,
-    "note": "Estimate only; pod picking labour varies by district."
+    "land_prep": 6500,
+    "seed": 14400,
+    "fertilizer": 6800,
+    "irrigation": 4200,
+    "labour_and_harvest": 21600,
+    "organic_protection": 3900,
+    "total": 57400,
+    "note": "Between two Jamnagar studies: Rs 50,434 and Rs 64,580 per hectare. Split into parts in the usual shares. The farmer's own numbers replace it."
   },
-  "reference_msp_or_modal_inr_per_qtl": 6783,
-  "market_note": "Sample reference benchmark (MSP style estimate); check live Gondal/Rajkot mandi prices.",
+  "reference_msp_or_modal_inr_per_qtl": 7517,
+  "market_note": "MSP for kharif 2026-27 (Cabinet, 13 May 2026).",
   "schedule": [
     {
       "day_offset": -10,

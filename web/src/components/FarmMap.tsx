@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Layers, LocateFixed } from 'lucide-react';
+import { Layers, LocateFixed, MapPinned } from 'lucide-react';
 import type { GpsFix, LatLng } from '../geo';
 import { useI18n } from '../i18n';
+import { villagesNear } from '../places';
 import type { Landmark, Plot } from '../types';
 
 const PLACE_COLOR: Record<Landmark['kind'], string> = {
@@ -22,6 +23,15 @@ const TILES = {
     options: { attribution: '© OpenStreetMap', maxNativeZoom: 19, maxZoom: 21 },
   },
 };
+
+// Names and roads over the photo. The free ones end at these levels, and closer they would only be big and blurred.
+const NAMES = [
+  { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', options: { maxNativeZoom: 15, maxZoom: 16, opacity: 0.8 } },
+  { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', options: { maxNativeZoom: 16, maxZoom: 16 } },
+];
+const NAMES_ZOOM = 14; // a few kilometres: the villages and roads around are in view
+const VILLAGES_WITHIN_M = 9000;
+const VILLAGES = 14;
 
 const NONE: never[] = []; // one shared array, so the map is not redrawn on every render
 
@@ -82,6 +92,7 @@ export function FarmMap({
   const boxRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [view, setView] = useState<'photo' | 'roads'>('photo');
+  const [wide, setWide] = useState(false);
   const handlers = useRef({ onTap, onDraftMove, onUserPan });
   handlers.current = { onTap, onDraftMove, onUserPan };
 
@@ -103,7 +114,35 @@ export function FarmMap({
   useEffect(() => {
     if (!map) return;
     const layer = L.tileLayer(TILES[view].url, TILES[view].options).addTo(map);
-    return () => void layer.remove();
+    const names = view === 'photo' ? NAMES.map((n) => L.tileLayer(n.url, n.options).addTo(map)) : [];
+    return () => [layer, ...names].forEach((l) => l.remove());
+  }, [map, view]);
+
+  // Village names of our own list, which are sharp at every level and work without internet
+  useEffect(() => {
+    if (!map || view !== 'photo') return;
+    const group = L.layerGroup().addTo(map);
+    let round = 0;
+    const show = async () => {
+      const mine = ++round;
+      setWide(map.getZoom() <= NAMES_ZOOM + 0.5);
+      const { lat, lng } = map.getCenter();
+      const villages = map.getZoom() < 12 ? [] : await villagesNear([lat, lng], VILLAGES_WITHIN_M, VILLAGES).catch(() => []);
+      if (mine !== round) return;
+      group.clearLayers();
+      villages.forEach((v) => {
+        const text = label(v.name);
+        text.className = 'village-name';
+        L.marker(v.at, { icon: L.divIcon({ className: '', html: text, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(group);
+      });
+    };
+    void show();
+    map.on('moveend', show);
+    return () => {
+      round = -1;
+      map.off('moveend', show);
+      group.remove();
+    };
   }, [map, view]);
 
   useEffect(() => {
@@ -196,6 +235,19 @@ export function FarmMap({
         className="absolute right-3 top-3 z-[400] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-semibold shadow"
       >
         <Layers className="h-4 w-4" /> {t(view === 'photo' ? 'viewMap' : 'viewPhoto')}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onUserPan?.();
+          const shape = boundary.length > 2 ? boundary : draft?.length ? draft : null;
+          if (!wide) map?.setZoom(NAMES_ZOOM, { animate: false });
+          else if (shape && shape.length > 2) map?.fitBounds(L.latLngBounds(shape), { padding: [30, 30], maxZoom: 19, animate: false });
+          else map?.setZoom(17, { animate: false });
+        }}
+        className="absolute left-3 top-3 z-[400] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-semibold shadow"
+      >
+        <MapPinned className="h-4 w-4" /> {t(wide ? 'closeUp' : 'namesAround')}
       </button>
       {onLocate && (
         <button

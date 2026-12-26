@@ -4,6 +4,7 @@ import { MotionConfig } from 'framer-motion';
 import { api, ApiError, cacheLoad, cacheSave, clearSession, getToken, loadUser, saveUser, WAKING_EVENT } from './api';
 import { BACK, PhoneBackButton, useBack } from './back';
 import { Layout } from './components/Layout';
+import { GivenJobs, PeopleProvider } from './components/People';
 import { WeatherWarning } from './components/Weather';
 import { I18nProvider, useI18n } from './i18n';
 import { AlertsPage } from './pages/AlertsPage';
@@ -20,7 +21,7 @@ import { SharedTasksPage } from './pages/SharedTasksPage';
 import { SoilWaterPage } from './pages/SoilWaterPage';
 import { scheduleReminders } from './reminders';
 import { needsFreshForecast, refreshForecast, watchWeather } from './weather';
-import type { AlertItem, Farm, SeasonPlan, User, WeatherMove } from './types';
+import type { AlertItem, Farm, HelperFarm, SeasonPlan, User, WeatherMove } from './types';
 
 const ACTIVE_FARM = 'active_farm_id';
 const WEATHER_TIMER_MS = 10 * 60 * 1000;
@@ -53,6 +54,7 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
   const [loaded, setLoaded] = useState(false);
   const [chosen, setChosen] = useState(false); // with several farms, each visit starts by choosing one
   const [offline, setOffline] = useState(false);
+  const [helping, setHelping] = useState<HelperFarm[]>(() => cacheLoad('helping') ?? []);
 
   const farm = farms.find((f) => f.id === farmId) ?? farms[0] ?? null;
   const farmPlans = (farm && plans[farm.id]) || [];
@@ -71,6 +73,20 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
     setAlerts(alertRows);
     setMoves(moveRows);
   }, [farm?.id, lang]);
+
+  const loadHelping = useCallback(async () => setHelping(await api.get<HelperFarm[]>('/my-jobs')), []);
+  useEffect(() => cacheSave('helping', helping), [helping]);
+  // Again on every return to the app: another farmer may have given a job, or a helper may have finished one
+  useEffect(() => {
+    const run = () => {
+      if (document.hidden) return;
+      loadHelping().catch(() => undefined);
+      if (farm) loadPlans(farm.id).catch(() => undefined);
+    };
+    loadHelping().catch(() => undefined);
+    document.addEventListener('visibilitychange', run);
+    return () => document.removeEventListener('visibilitychange', run);
+  }, [loadHelping, loadPlans, farm?.id]);
 
   const reload = useCallback(async () => {
     if (farm) await Promise.all([loadPlans(farm.id), loadAlerts()]);
@@ -133,9 +149,9 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
 
   useEffect(() => {
     if (!loaded) return;
-    scheduleReminders(farms, plans, lang).catch((e) => console.warn('Reminders were not set', e));
+    scheduleReminders(farms, plans, lang, helping).catch((e) => console.warn('Reminders were not set', e));
     watchWeather(farms, plans, lang).catch((e) => console.warn('The background weather check was not set', e));
-  }, [loaded, farms, plans, lang]);
+  }, [loaded, farms, plans, lang, helping]);
 
   const chooseFarm = (id: number) => {
     setChosen(true);
@@ -169,16 +185,18 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
   // From the home page of one farm, back leads to the list of farms
   useBack(BACK.farm, pathname === '/' && farms.length > 1 && chosen, () => setChosen(false));
   const warning = <WeatherWarning moves={moves} onAccept={acceptMoves} />;
-  const farmList = <FarmsPage farms={farms} plans={plans} onChoose={(id) => { chooseFarm(id); navigate('/'); }} />;
+  const given = <GivenJobs farms={helping} onChanged={loadHelping} />;
+  const farmList = <FarmsPage farms={farms} plans={plans} given={given} onChoose={(id) => { chooseFarm(id); navigate('/'); }} />;
 
   const homeScreen = () => {
     if (!loaded && !farms.length) return <div className="farm-card h-60 animate-pulse" />;
     if (mustChoose) return farmList;
     if (settingUp) return <SetupPage key={farm.id} farm={farm} onSaved={saveFarm} onPlanCreated={reload} />;
-    return <HomePage farm={farm} plans={farmPlans} warning={warning} onReload={reload} />;
+    return <HomePage farm={farm} plans={farmPlans} warning={warning} given={given} onReload={reload} />;
   };
 
   return (
+    <PeopleProvider farmId={farm?.id}>
     <Layout user={user} farm={farm} showMenu={!mustChoose && !settingUp} unreadAlerts={alerts.filter((a) => !a.read).length}>
       {offline && <div className="mb-3 rounded-xl bg-amber-100 px-4 py-3 text-base text-amber-900">{t('offlineSwitch')}</div>}
       <Routes>
@@ -195,6 +213,7 @@ function AuthenticatedApp({ user, onLogout }: { user: User; onLogout: () => void
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
+    </PeopleProvider>
   );
 }
 

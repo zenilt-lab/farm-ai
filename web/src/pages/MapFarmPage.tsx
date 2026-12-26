@@ -6,6 +6,7 @@ import { BACK, useBack } from '../back';
 import { FarmMap } from '../components/FarmMap';
 import { CornerPanel } from '../components/CornerPanel';
 import { PlaceSearch } from '../components/PlaceSearch';
+import { VillageCheck } from '../components/VillageCheck';
 import { WalkPanel } from '../components/WalkPanel';
 import { areaHa, crossesItself, distanceM, keepInside, leavesFarm, type GpsFix, type LatLng } from '../geo';
 import { watchGps, type GpsProblem } from '../gps';
@@ -371,6 +372,7 @@ export function MapFarmPage({
             <span className="text-lg font-extrabold text-farm-primary">{formatArea(areaHa(draft))}</span>
           </div>
           <p className={`text-base ${problem ? 'font-semibold text-red-700' : 'text-farm-muted'}`}>{t(checkText)}</p>
+          {target === 'farm' && draft.length > 2 && <VillageCheck at={draft[0]} />}
           {target === 'farm' ? nameField : (
             <div className="space-y-3">
               <label className="block">
@@ -412,6 +414,7 @@ export function MapFarmPage({
             </div>
             <span className="text-lg font-extrabold text-farm-primary">{formatArea(farm.area_ha)}</span>
           </div>}
+          {!guidedNext && <VillageCheck at={[farm.latitude, farm.longitude]} />}
 
           <section className="farm-card space-y-2 p-4">
             <h2 className="text-lg font-bold">{t('plots')}</h2>

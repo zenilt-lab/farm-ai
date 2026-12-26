@@ -59,7 +59,7 @@ async def ask_assistant(
                 "market": m["mandi_name"],
                 "distance_km": m["distance_km"],
                 "price_inr_per_quintal": m["modal_price_inr_per_qtl"],
-                "price_after_transport_inr_per_quintal": m["net_price_inr_per_qtl"],
+                **({"price_after_transport_inr_per_quintal": m["net_price_inr_per_qtl"]} if m["transport_cost_per_qtl"] is not None else {}),
                 "price_date": m["price_date"],
                 "is_sample_not_real": m["is_sample"],
             }

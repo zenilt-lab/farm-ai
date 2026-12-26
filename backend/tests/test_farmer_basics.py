@@ -33,8 +33,8 @@ def test_indian_number(value, text):
 def test_water_is_shown_in_litres():
     # 1 mm of water over 1 hectare is 10,000 litres
     result = fit()
-    assert result["water_liters_total_estimate"] == 450 * 10_000
-    assert result["water_liters_per_watering"] == 750_000
+    assert result["water_liters_total_estimate"] == 410 * 10_000  # the six waterings in the plan
+    assert result["water_liters_per_watering"] == round(4_100_000 / 6)
     assert litres_text(4_500_000) == "45 lakh litres"
     assert litres_text(12_000_000, "hi") == "1.2 करोड़ लीटर"
     _, tasks = generate_plan_tasks(load_crop("wheat"), date(2026, 11, 10), 1.0, farming_method="flood")
@@ -44,7 +44,7 @@ def test_water_is_shown_in_litres():
 
 def test_cost_parts_add_up_and_risk_is_explained():
     result = fit()
-    assert sum(result["cost_breakdown_inr"].values()) == result["cost_estimate_inr"] == 38500
+    assert sum(result["cost_breakdown_inr"].values()) == result["cost_estimate_inr"] == 40400
     assert result["risk_level"] == "Low" and "season_ok" in codes(result)
     wrong = fit("cotton", sowing=date(2026, 12, 25))
     assert wrong["risk_level"] == "High" and "season_bad" in codes(wrong) and wrong["score"] < fit("cotton", sowing=date(2026, 6, 20))["score"]

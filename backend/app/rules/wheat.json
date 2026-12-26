@@ -27,22 +27,23 @@
     "fym_tonnes": 10
   },
   "yield_qtl_per_ha": {
-    "low": 34,
-    "expected": 44,
-    "high": 54
+    "low": 24,
+    "expected": 31,
+    "high": 42,
+    "note": "State average 3,017-3,248 kg/ha in 2022-23 to 2024-25 (Ministry of Agriculture, RBI Handbook)."
   },
   "cost_estimate_inr_per_ha": {
-    "land_prep": 5500,
-    "seed": 5200,
-    "fertilizer": 6800,
-    "irrigation": 4500,
-    "labour_and_harvest": 14000,
-    "organic_protection": 2500,
-    "total": 38500,
-    "note": "Estimate only based on regional input averages; actual prices vary by district."
+    "land_prep": 5800,
+    "seed": 5500,
+    "fertilizer": 7100,
+    "irrigation": 4700,
+    "labour_and_harvest": 14700,
+    "organic_protection": 2600,
+    "total": 40400,
+    "note": "About Rs 1,264 a quintal, all-India cost behind the 2027-28 MSP. Split into parts in the usual shares. The farmer's own numbers replace it."
   },
-  "reference_msp_or_modal_inr_per_qtl": 2425,
-  "market_note": "Sample reference benchmark (Rabi MSP 2025-26 style estimate); verify today's mandi rate before selling.",
+  "reference_msp_or_modal_inr_per_qtl": 2610,
+  "market_note": "MSP for the 2027-28 rabi marketing season (Cabinet, 30 September 2026).",
   "schedule": [
     {
       "day_offset": -12,
@@ -129,6 +130,29 @@
       },
       "weather_sensitive": ["rain", "heat"],
       "source": "AAU Anand Wheat Package"
+    },
+    {
+      "day_offset": 1,
+      "category": "watering",
+      "title": {
+        "en": "Give water after sowing",
+        "gu": "વાવણી પછી પાણી આપો",
+        "hi": "बुवाई के बाद पानी दें"
+      },
+      "description": {
+        "en": "Water lightly, so that all seeds come up. If you watered the field before sowing, leave this out.",
+        "gu": "હળવું પાણી આપો, જેથી બધાં બી ઊગે. વાવણી પહેલાં ઓરવાણ કર્યું હોય તો આ ન આપો.",
+        "hi": "हल्का पानी दें, ताकि सारे बीज उगें। बुवाई से पहले पलेवा किया हो तो यह न दें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "AAU Anand: first irrigation at sowing"
     },
     {
       "day_offset": 21,

@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, Droplets, IndianRupee, PiggyBank, TriangleAlert } from 'lucide-react';
 import { api } from '../api';
+import { CropCosts } from '../components/Costs';
 import { NeedFarm } from '../components/NeedFarm';
 import { Badge, Choices, PageTitle } from '../components/ui';
 import { localDay, useI18n } from '../i18n';
-import type { StringKey } from '../strings';
 import type { CropRec, Farm, SeasonPlan } from '../types';
 
 const METHODS = ['drip', 'flood', 'organic', 'natural', 'polyhouse'] as const;
@@ -14,10 +14,6 @@ const RISK = {
   Medium: { text: 'riskMedium', tone: 'care' },
   High: { text: 'riskHigh', tone: 'bad' },
 } as const;
-const COST_NAMES: Record<string, StringKey> = {
-  land_prep: 'land_prep', seed: 'seed', fertilizer: 'fertilizer', irrigation: 'irrigation',
-  labour_and_harvest: 'labour_and_harvest', organic_protection: 'organic_protection', nursery: 'nursery', rent: 'rent',
-};
 const WHOLE_FARM = 0;
 
 export function CropChoicePage({
@@ -38,6 +34,7 @@ export function CropChoicePage({
   const [recs, setRecs] = useState<CropRec[] | null>(null);
   const [busyId, setBusyId] = useState('');
   const [failed, setFailed] = useState(false);
+  const [costsChanged, setCostsChanged] = useState(0);
 
   const plot = farm?.plots.find((p) => p.id === plotId);
   const area = plot?.area_ha ?? farm?.area_ha ?? 0;
@@ -58,7 +55,7 @@ export function CropChoicePage({
     return () => {
       current = false;
     };
-  }, [farm?.id, area, method, sowingDate, lang]);
+  }, [farm?.id, area, method, sowingDate, lang, costsChanged]);
 
   if (!farm) return <NeedFarm />;
 
@@ -147,11 +144,16 @@ export function CropChoicePage({
             </div>
             <div>
               <h3 className="font-bold">{t('costParts')}</h3>
-              {Object.entries(c.cost_breakdown_inr).map(([name, amount]) => (
-                <div key={name} className="flex justify-between py-0.5">
-                  <span>{t(COST_NAMES[name] ?? 'other')}</span> {money(amount)}
-                </div>
-              ))}
+              <CropCosts
+                farmId={farm.id}
+                cropId={c.crop_id}
+                areaHa={area || 1}
+                parts={c.cost_breakdown_inr}
+                own={c.own_cost_parts}
+                harvestQtl={c.yield_qtl_range.expected}
+                ownYield={c.own_yield}
+                onSaved={() => setCostsChanged((n) => n + 1)}
+              />
             </div>
             <div>
               <h3 className="font-bold">{t('risk')}</h3>

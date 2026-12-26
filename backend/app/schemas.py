@@ -289,6 +289,7 @@ class PlanTaskOut(BaseModel):
     proof_photo_url: Optional[str]
     completed_at: Optional[datetime]
     completed_by: Optional[str]
+    helper_id: Optional[int] = None
 
     model_config = {"from_attributes": True}
 
@@ -311,6 +312,49 @@ class SeasonPlanOut(BaseModel):
     tasks: list[PlanTaskOut] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
+
+
+class HelperCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    phone: str = Field(..., min_length=6, max_length=32)
+
+
+class HelperOut(BaseModel):
+    id: int
+    name: str
+    status: str
+
+    model_config = {"from_attributes": True}
+
+
+class HelperAnswer(BaseModel):
+    yes: bool
+
+
+class AssignRequest(BaseModel):
+    helper_id: Optional[int] = None
+
+
+class TransportCost(BaseModel):
+    """What one trip to one market costs, and how much goes in it"""
+
+    mandi_name: str = Field(..., min_length=1, max_length=120)
+    district: str = Field(default="", max_length=100)
+    distance_km: float = Field(..., ge=0, le=3000)
+    trip_inr: float = Field(..., ge=0, le=1_000_000)
+    load_qtl: float = Field(..., gt=0, le=1000)
+
+
+class CropCosts(BaseModel):
+    crop_id: str
+    area_ha: float = Field(..., gt=0, le=10_000)
+    parts: dict[str, Optional[Annotated[float, Field(ge=0, le=100_000_000)]]] = Field(default_factory=dict)  # empty: guess it again
+    harvest_qtl: Optional[float] = Field(default=None, gt=0, le=1_000_000)  # what this land gave last time
+
+
+class CostsUpdate(BaseModel):
+    transport: Optional[TransportCost] = None
+    crop: Optional[CropCosts] = None
 
 
 class PivotRequest(BaseModel):
