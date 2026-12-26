@@ -122,12 +122,15 @@ export interface SoilTest {
   notes: string;
 }
 
-type FitCode = 'soil_ok' | 'soil_bad' | 'ph_ok' | 'ph_bad' | 'water_ok' | 'water_short' | 'season_ok' | 'season_bad' | 'heat' | 'can_lose';
+type FitCode = 'soil_ok' | 'soil_bad' | 'ph_ok' | 'ph_bad' | 'water_ok' | 'water_short' | 'season_ok' | 'season_bad' | 'heat' | 'can_lose' | 'price_jumps';
 
 export interface CropRec {
   crop_id: string;
   name: { en: string; gu: string; hi: string };
   season: string;
+  /** 1 is January */
+  sowing_months: number[];
+  harvest_price: HarvestPrice;
   /** The first possible sowing day: seedlings and soil need time */
   sowing_date: string;
   duration_days: number;
@@ -262,9 +265,42 @@ export interface MandiRow {
   is_sample: boolean;
 }
 
-export interface HarvestEstimate {
+/** The likely price on the day of harvest. In 8 of 10 past cases it was between low and high. */
+export interface HarvestPrice {
+  month: number;
+  price: number;
+  low: number | null;
+  high: number | null;
+  basis: 'markets' | 'last_month' | 'rules';
+  /** yyyy-mm, when no market reports the crop now */
+  basis_month: string | null;
+}
+
+export interface PriceHistory {
+  /** January to December, per quintal */
+  usual: number[];
+  dear_month: number | null;
+  cheap_month: number | null;
+  first_year: number;
+}
+
+/** Prices, for any crop */
+export interface MarketView {
   crop_id: string;
   crop_name: { en: string; gu: string; hi: string };
+  transport_known: boolean;
+  best_mandi: MandiRow | null;
+  mandis: MandiRow[];
+  /** The nearest ones, the best price after transport first */
+  local_mandis: MandiRow[];
+  /** Farther away, only when it pays clearly more */
+  far_mandi: (MandiRow & { gain_inr_per_qtl: number }) | null;
+  price_history: PriceHistory | null;
+}
+
+/** Prices with harvest, cost and income, for a crop with a season plan */
+export interface HarvestEstimate extends MarketView {
+  harvest_price: HarvestPrice;
   area_ha: number;
   is_estimate: boolean;
   disclaimer: string;
@@ -273,8 +309,6 @@ export interface HarvestEstimate {
   cost_breakdown_inr: Record<string, number>;
   own_cost_parts: string[];
   own_yield: boolean;
-  transport_known: boolean;
-  best_mandi: MandiRow | null;
   income_range_inr: {
     gross_low: number;
     gross_expected: number;
@@ -283,11 +317,6 @@ export interface HarvestEstimate {
     net_expected: number;
     net_high: number;
   };
-  mandis: MandiRow[];
-  /** The nearest ones, the best price after transport first */
-  local_mandis: MandiRow[];
-  /** Farther away, only when it pays clearly more */
-  far_mandi: (MandiRow & { gain_inr_per_qtl: number }) | null;
 }
 
 export interface AssistantReply {

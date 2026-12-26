@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import type { LatLng } from '../geo';
+import { lookOf } from '../cropLooks';
 import type { Growth } from '../growth';
+import { isUp, type SunPlace } from '../sun';
 import type { Landmark } from '../types';
+import { groundPhoto } from './photo';
 import { characterShape, faceTexture, inkOf, plantShape, Shapes, signTexture, toonSteps, type Mood } from './shapes';
 
 export interface WorldPlot {
@@ -15,14 +18,15 @@ export interface WorldPlot {
 }
 
 export interface WorldSky {
-  /** 0 to 24 on the farmer's clock */
-  hour: number;
+  /** Where the sun really is over this farm */
+  sun: SunPlace;
   /** 0 none, 1 some, 2 a lot */
   rain: 0 | 1 | 2;
   /** Part of the sky covered, 0 to 1 */
   cloud: number;
   windKmh: number;
   storm: boolean;
+  fog: boolean;
   hot: boolean;
 }
 
@@ -47,10 +51,16 @@ export interface World {
 }
 
 const FARM_SIZE = 11; // the longest side of any farm, in world units
-const EDGE = 2.6; // grass around the farm
+const EDGE = 2.6; // land around the farm
+const LIFT = 0.75; // the farm stands this much above the land around it
+const DARK = '#17251C'; // the border
+const SHADE_EVERY = 3; // shadows move slowly, so not every picture needs new ones
+const PICTURES_TO_JUDGE = 32;
+const closeTogether = (cropId: string) => cropId === 'wheat' || (lookOf(cropId)?.shape === 'grass' && cropId !== 'maize');
 const MOST_PLANTS = 320;
 const FRAME_MS = 32; // 30 pictures a second look smooth and save battery
 const SLOW_FRAME_MS = 85;
+const FAR_TOO_SLOW_MS = 120; // even without shadows it would not become smooth
 const TAP_PX = 10;
 const TAP_MS = 500;
 const INK = '#24402F';
@@ -94,9 +104,11 @@ interface Character {
  * The farm as a small cartoon island: its real shape, its plots and its water where they really are.
  * Throws when the phone cannot draw 3D.
  */
-export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (tap: Tap, xPercent: number) => void; slow: () => void; fail: () => void }): World {
+export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (tap: Tap, xPercent: number) => void; photo: () => void; slow: () => void; fail: () => void }): World {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   const canvas = renderer.domElement;
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y';
   holder.append(canvas);
@@ -120,12 +132,27 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     const [x, z] = flat(at);
     return [(x - (minX + maxX) / 2) * scale, (z - (minZ + maxZ) / 2) * scale];
   };
+  const placeBack = (x: number, z: number): LatLng => {
+    const [fx, fz] = [x / scale + (minX + maxX) / 2, z / scale + (minZ + maxZ) / 2];
+    return [lat0 - fz, lng0 + fx / Math.cos((lat0 * Math.PI) / 180)];
+  };
   const field = farm.border.map(place);
   const R = Math.max(...field.map(([x, z]) => Math.hypot(x, z))) + EDGE;
 
   // ---------- things that never change
   const still = new THREE.Group();
   scene.add(still);
+  const raised = new THREE.Group(); // the farm itself: comes up out of the land
+  scene.add(raised);
+  const drawn = new THREE.Group(); // trees and a house, until the real photo of the land is there
+  still.add(drawn);
+  /** Solid things throw a shadow and catch it. Ink lines, faces and lights do not. */
+  const shade = (root: THREE.Object3D) =>
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const material = [mesh.material].flat()[0];
+      if (material instanceof THREE.MeshToonMaterial || material instanceof THREE.MeshLambertMaterial) mesh.castShadow = mesh.receiveShadow = true;
+    });
   const taps: THREE.Object3D[] = [];
   const tapBall = (parent: THREE.Object3D, tap: Tap, r: number, y: number) => {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
@@ -149,13 +176,41 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
   rock.position.y = -3.6;
   still.add(island, earth, rock);
 
-  const slab = (area: P[], color: string, height: number, map?: THREE.Texture) => {
+  // Real land has soft light, so the ground is not drawn in cartoon steps
+  const landTop = new THREE.MeshLambertMaterial({ color: '#C9A873' });
+  const emptyTop = new THREE.MeshLambertMaterial({ color: '#9CCB6E' });
+  const cut = new THREE.MeshLambertMaterial({ color: new THREE.Color(farm.soil).lerp(new THREE.Color('#B97A4B'), 0.6).multiplyScalar(1.25) });
+  const slab = (area: P[], top: THREE.Material, height: number) => {
     const shape = new THREE.Shape(area.map(([x, z]) => new THREE.Vector2(x, -z)));
     const g = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
     g.rotateX(-Math.PI / 2);
-    return new THREE.Mesh(g, toon({ color, map: map ?? null }));
+    return new THREE.Mesh(g, [top, cut]);
   };
-  still.add(slab(field, '#C9A873', 0.08)); // the paths between the plots
+  raised.add(slab(field, landTop, LIFT));
+  /** A dark edge along a border, so the farmer sees exactly what was marked */
+  const edge = (shapes: Shapes, area: P[], y: number, wide: number, high: number) => {
+    area.forEach(([ax, az], i) => {
+      const [bx, bz] = area[(i + 1) % area.length];
+      const long = Math.hypot(bx - ax, bz - az);
+      if (long > 0.01) shapes.box([(ax + bx) / 2, y, (az + bz) / 2], [long, high, wide], DARK, [0, -Math.atan2(bz - az, bx - ax), 0]);
+      shapes.tube([ax, y, az], wide / 2, wide / 2, high, DARK, 10);
+    });
+    return shapes;
+  };
+  const around = (area: P[], more: number): P[] => {
+    const [mx, mz] = middleOf(area);
+    return area.map(([x, z]) => {
+      const k = 1 + more / (Math.hypot(x - mx, z - mz) || 1);
+      return [mx + (x - mx) * k, mz + (z - mz) * k];
+    });
+  };
+  // a soft dark rim on the land below: the farm stands above it
+  for (const [more, y] of [[0.22, 0.03], [0.5, 0.02]] as const) {
+    const rim = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(around(field, more).map(([x, z]) => new THREE.Vector2(x, -z)))), new THREE.MeshBasicMaterial({ color: '#0B140E', transparent: true, opacity: 0.32, depthWrite: false }));
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = y;
+    still.add(rim);
+  }
   const shrink = (area: P[]): P[] => {
     const [mx, mz] = middleOf(area);
     return area.map(([x, z]) => {
@@ -199,12 +254,12 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 1.7));
     for (let k = 0; k < n; k++) postAt.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
   });
-  const fence = new Shapes();
+  const fence = edge(new Shapes(), field, LIFT + 0.05, 0.2, 0.14);
   postAt.forEach(([x, z], i) => {
     const [nx, nz] = postAt[(i + 1) % postAt.length];
-    fence.tube([x, 0.3, z], 0.07, 0.08, 0.7, '#F5E1C0', 6).stick([x, 0.5, z], [nx, 0.5, nz], 0.025, '#D8B483');
+    fence.tube([x, LIFT + 0.3, z], 0.07, 0.08, 0.6, '#F5E1C0', 6).stick([x, LIFT + 0.5, z], [nx, LIFT + 0.5, nz], 0.03, '#FFFFFF');
   });
-  still.add(new THREE.Mesh(fence.done(), painted));
+  raised.add(new THREE.Mesh(fence.done(), painted));
 
   // a house and trees where the farm is not
   const lamp = new THREE.MeshBasicMaterial({ color: '#7DB7DD' });
@@ -225,7 +280,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     house.add(glass);
     house.position.set(home.at[0], 0, home.at[1]);
     house.rotation.y = Math.atan2(-home.at[0], -home.at[1]);
-    still.add(house);
+    drawn.add(house);
   }
   spots.filter((s) => s !== home && s.free > 1.1).forEach(({ at: [x, z], a }, i) => {
     if (home && Math.hypot(x - home.at[0], z - home.at[1]) < 2.4) return;
@@ -235,7 +290,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     const tree = inked(s.done(0.72 + chance(i + 3) * 0.35), 0.05);
     tree.position.set(x, 0, z);
     tree.rotation.y = a;
-    still.add(tree);
+    drawn.add(tree);
   });
 
   const flowers = new Shapes();
@@ -248,7 +303,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     else for (const lean of [-0.07, 0, 0.07]) flowers.stick([x + lean * 0.5, 0, z], [x + lean, 0.2 - Math.abs(lean), z], 0.03, '#58B04E', 0.005);
   }
   flowers.ball([0, -0.3, 0], 0.1, '#7CCB6B'); // never empty, even when the farm covers the island
-  still.add(new THREE.Mesh(flowers.done(), painted));
+  drawn.add(new THREE.Mesh(flowers.done(), painted));
 
   // wells, pumps, tanks and water, where the farmer put them
   const water = toon({ color: '#4CC2F1' });
@@ -262,7 +317,8 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     if (taken.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 1.4)) return;
     taken.push([x, z]);
     const group = new THREE.Group();
-    group.position.set(x, inside([x, z], field) ? 0.2 : 0, z);
+    const own = inside([x, z], field);
+    group.position.set(x, own ? LIFT + 0.12 : 0.02, z);
     if (['pond', 'river', 'canal', 'water'].includes(kind)) {
       const long = kind === 'pond' || kind === 'water' ? 1 : 1.9;
       const pool = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.1, 28), water);
@@ -291,7 +347,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
       group.add(inked(s.done(), 0.04));
     }
     tapBall(group, { kind: 'place', index }, 0.95, 0.5);
-    still.add(group);
+    (own ? raised : still).add(group);
   });
 
   // north, so the farmer can compare with the map
@@ -378,10 +434,12 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
   let characters = new Map<number, Character & { thirsty: boolean; badge?: THREE.Sprite }>();
   let cropTaps: THREE.Object3D[] = [];
   let built = '';
-  scene.add(crops);
+  raised.add(crops);
+  shade(still);
+  shade(raised);
 
   const free = (root: THREE.Object3D) => {
-    const keep = new Set<unknown>([painted, ink, leafy, leafyInk, glowing, steps, umbrellaShape, umbrellaInk, ...faces.values()]);
+    const keep = new Set<unknown>([painted, ink, landTop, emptyTop, emptyTop.map, cut, leafy, leafyInk, glowing, steps, umbrellaShape, umbrellaInk, ...faces.values()]);
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.geometry && !keep.has(mesh.geometry)) mesh.geometry.dispose();
@@ -393,25 +451,30 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     });
   };
 
+  let shown: WorldPlot[] = [];
   const setPlots = (plots: WorldPlot[]) => {
+    shown = plots;
     const key = JSON.stringify(plots.map((p) => [p.id, p.cropId, p.growth.phase, Math.round(p.growth.part * 40), p.thirsty, p.badge, p.sign, p.border.length]));
     if (key === built) return;
     built = key;
-    scene.remove(crops);
+    raised.remove(crops);
     free(crops);
     crops = new THREE.Group();
+    crops.position.y = LIFT;
+    const lines = new Shapes().ball([0, -LIFT / 2, 0], 0.01, DARK); // never empty
     cropTaps = [];
     characters = new Map();
 
     const areas = plots.map((p) => p.border.map(place));
     // Drawn plots lie on top of a crop that grows on the whole farm
-    const drawn = farm.land.map((l) => ({ id: l.id, area: l.border.map(place) })).filter((l) => l.area.length > 2);
+    const marked = farm.land.map((l) => ({ id: l.id, area: l.border.map(place) })).filter((l) => l.area.length > 2);
     const usedAreas = areas.filter((a) => a.length > 2);
     const wholeFarm = plots.some((p) => p.border === farm.border);
-    drawn.forEach(({ id, area }) => {
+    marked.forEach(({ id, area }) => {
       const [mx, mz] = middleOf(area);
+      edge(lines, shrink(area), 0.13, 0.09, 0.2);
       if (wholeFarm || usedAreas.some((a) => Math.hypot(middleOf(a)[0] - mx, middleOf(a)[1] - mz) < 0.01)) return;
-      const mesh = slab(shrink(area), '#9CCB6E', 0.16);
+      const mesh = slab(shrink(area), emptyTop, 0.16);
       mesh.userData.tap = { kind: 'land', plotId: id } satisfies Tap;
       cropTaps.push(mesh);
       crops.add(mesh);
@@ -423,7 +486,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
       if (area.length < 3) return;
       const others = plot.border === farm.border ? areas.filter((_, i) => i !== n && plots[i].border !== farm.border) : [];
       const angle = sideAngle(area);
-      const soil = slab(shrink(area), farm.soil, plot.border === farm.border ? 0.14 : 0.2, furrows(angle));
+      const soil = slab(shrink(area), new THREE.MeshLambertMaterial({ color: new THREE.Color(farm.soil).multiplyScalar(1.7), map: furrows(angle) }), plot.border === farm.border ? 0.14 : 0.2);
       soil.userData.tap = { kind: 'crop', id: plot.id } satisfies Tap;
       cropTaps.push(soil);
       crops.add(soil);
@@ -442,7 +505,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
         }
         return found;
       };
-      let gap = plot.cropId === 'wheat' ? 0.75 : 1;
+      let gap = closeTogether(plot.cropId) ? 0.75 : 1;
       let at = layout(gap);
       if (at.length > most) at = layout((gap *= Math.sqrt(at.length / most)));
       at = at.slice(0, Math.ceil(most));
@@ -452,7 +515,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
 
       const shape = plantShape(plot.cropId, plot.growth);
       if (shape && stands.length) {
-        const big = Math.min(1.7, Math.max(1, gap / (plot.cropId === 'wheat' ? 0.65 : 0.85)));
+        const big = Math.min(1.7, Math.max(1, gap / (closeTogether(plot.cropId) ? 0.65 : 0.85)));
         const dummy = new THREE.Object3D();
         const pair = [new THREE.InstancedMesh(shape, leafy, stands.length), new THREE.InstancedMesh(inkOf(shape, 0.028), leafyInk, stands.length)];
         stands.forEach(([x, z], i) => {
@@ -496,13 +559,50 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
       characters.set(plot.id, who);
       crops.add(who.group);
     });
-    scene.add(crops);
+    crops.add(new THREE.Mesh(lines.done(), painted));
+    shade(crops);
+    raised.add(crops);
   };
+
+  // The real photo of the land. Without internet the drawn one stays.
+  let gone = false;
+  groundPhoto(placeBack(-R, -R), placeBack(R, R))
+    .then((photo) => {
+      if (gone) return;
+      const picture = (repeat: number) => {
+        const texture = new THREE.CanvasTexture(photo);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        texture.repeat.set(repeat, repeat);
+        if (repeat !== 1) texture.offset.set(0.5, 0.5);
+        return texture;
+      };
+      const land = new THREE.Mesh(new THREE.CircleGeometry(R * 0.995, 56), new THREE.MeshLambertMaterial({ map: picture(1), color: new THREE.Color(1.45, 1.5, 1.45) })); // duller than the farm, so the farm stands out
+      land.rotation.x = -Math.PI / 2;
+      land.position.y = 0.01;
+      land.receiveShadow = true;
+      still.add(land);
+      drawn.visible = false;
+      for (const top of [landTop, emptyTop]) {
+        top.map = picture(1 / (2 * R)); // the tops are measured in world units
+        top.color.setScalar(2.3); // the photos are darker than a sunny day
+        top.needsUpdate = true;
+      }
+      on.photo();
+    })
+    .catch(() => undefined);
 
   // ---------- sky
   const soft = new THREE.HemisphereLight('#ffffff', '#9BBF8A', 1.6);
   const sunLight = new THREE.DirectionalLight('#FFF4D6', 2.2);
   scene.add(soft, sunLight);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.normalBias = 0.06;
+  sunLight.shadow.intensity = 0.7;
+  Object.assign(sunLight.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 4, far: 60 });
+  const mist = new THREE.FogExp2('#DDE5EA', 0);
+  scene.fog = mist;
   const sun = character(new Shapes().ball([0, 0, 0], 1, '#FFC933', [1, 1, 1], true).done(), 0, 1.02, 1.5, 9, glowing);
   for (let i = 0; i < 10; i++) {
     const ray = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 6), new THREE.MeshBasicMaterial({ color: '#FFB020' }));
@@ -567,8 +667,8 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
   scene.add(bits);
   let party: { kind: 'water' | 'work'; start: number } | null = null;
 
-  let sky: WorldSky = { hour: 10, rain: 0, cloud: 0.2, windKmh: 6, storm: false, hot: false };
-  const isNight = () => sky.hour < 5.5 || sky.hour >= 19.5;
+  let sky: WorldSky = { sun: { height: 45, direction: 180, across: 0.5 }, rain: 0, cloud: 0.2, windKmh: 6, storm: false, fog: false, hot: false };
+  const isNight = () => sky.sun.height < -4;
   const setSky = (next: WorldSky) => {
     sky = next;
   };
@@ -656,6 +756,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
 
   // ---------- every picture
   const colors = { day: new THREE.Color('#FFF4D6'), low: new THREE.Color('#FFB36B'), night: new THREE.Color('#8FA8FF'), grey: new THREE.Color('#C7D2DE') };
+  const mists = { day: new THREE.Color('#DDE5EA'), night: new THREE.Color('#2A3658') };
   const cloudColors = { fair: new THREE.Color('#FFFFFF'), rain: new THREE.Color('#8C9BB0'), night: new THREE.Color('#8794BE') };
   const wanted = new THREE.Color();
   const dummy = new THREE.Object3D();
@@ -663,6 +764,8 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
   let walked = 0;
   let time = 0;
   let brightness = 1;
+  let risen = quiet ? 1 : 0;
+  let pictures = 0;
 
   const pose = (c: Character, idle: Mood, now: number, name: number | 'farmer' | null, hops: boolean) => {
     const talks = name !== null && talking === name;
@@ -701,25 +804,38 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     camera.lookAt(look);
     const facing = (o: THREE.Object3D) => Math.atan2(camera.position.x - o.position.x, camera.position.z - o.position.z);
 
-    // sun, moon and light: up in the east, down in the west
-    const day = (sky.hour - 5.5) / 14;
+    // the farm comes up out of the land once
+    if (risen < 1) risen = Math.min(1, risen + dt / 1.3);
+    raised.position.y = -(LIFT + 0.3) * (1 - risen) ** 3;
+
+    // sun, moon and light, as they really are over this farm at this minute
+    const up = isUp(sky.sun);
+    const light = Math.min(1, Math.max(0, (sky.sun.height + 6) / 18)); // 0 when it is dark, 1 when the sun is well up
     const arc = (k: number, o: THREE.Object3D) => o.position.set(Math.cos(Math.PI * k) * R * 0.68, 4 + Math.sin(Math.PI * k) * 3.6, -R * 0.55);
-    sun.group.visible = !night && sky.rain < 2;
-    moon.group.visible = night;
-    arc(Math.min(0.96, Math.max(0.04, day)), sun.group);
-    arc(((sky.hour + 4.5) % 24) / 10, moon.group);
+    sun.group.visible = up && sky.rain < 2;
+    moon.group.visible = !up && sky.sun.height < -3;
+    arc(Math.min(0.96, Math.max(0.04, sky.sun.across)), sun.group);
+    arc(Math.min(0.96, Math.max(0.04, sky.sun.across)), moon.group);
     for (const c of [sun, moon]) {
       c.group.lookAt(camera.position);
       c.umbrella.visible = false;
     }
     setMood(sun, sky.hot ? 'cool' : party ? 'happy' : (now + 1) % 4.4 < 0.14 ? 'blink' : 'open');
-    const low = !night && (day < 0.14 || day > 0.86);
-    sunLight.position.set(night ? 6 : Math.cos(Math.PI * day) * 14, night ? 12 : 5 + Math.sin(Math.PI * day) * 12, 7);
-    sunLight.color.lerp(night ? colors.night : sky.rain ? colors.grey : low ? colors.low : colors.day, ease);
+    const low = Math.min(1, Math.max(0, 1 - sky.sun.height / 14));
+    const high = (Math.max(16, up ? sky.sun.height : 50) * Math.PI) / 180; // never so low that one shadow covers the farm
+    const from = up ? (sky.sun.direction * Math.PI) / 180 : 2.4;
+    sunLight.position.set(Math.sin(from) * Math.cos(high) * 28, Math.sin(high) * 28, -Math.cos(from) * Math.cos(high) * 28);
+    wanted.copy(colors.day).lerp(colors.low, low);
+    if (!up) wanted.copy(colors.night);
+    else wanted.lerp(colors.grey, sky.rain || sky.fog ? 0.9 : sky.cloud * 0.5);
+    sunLight.color.lerp(wanted, ease);
     const flash = sky.storm && now % 5 < 0.22;
-    brightness += ((night ? 0.42 : sky.rain ? 0.72 : 1) - brightness) * ease;
-    sunLight.intensity = 2.3 * brightness;
-    soft.intensity = 1.55 * brightness + (flash ? 0.7 : 0);
+    const covered = sky.rain || sky.fog ? 1 : Math.max(0, sky.cloud - 0.4); // few clouds hardly take light
+    brightness += ((0.3 + 0.7 * light) * (1 - 0.25 * covered) - brightness) * ease;
+    sunLight.intensity = 2.9 * brightness * (1 - 0.45 * covered);
+    soft.intensity = 1.5 * brightness * (1 + 0.25 * covered) + (flash ? 0.9 : 0);
+    mist.color.copy(mists.night).lerp(mists.day, light);
+    mist.density += ((sky.fog ? 0.8 : sky.rain === 2 ? 0.3 : 0) / distance - mist.density) * ease;
     lamp.color.set(night ? '#FFE07A' : '#7DB7DD');
     lantern.visible = night;
     bolt.visible = flash;
@@ -815,6 +931,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
       if (age > 3.2) party = null;
     } else bits.visible = false;
 
+    renderer.shadowMap.needsUpdate = pictures++ % SHADE_EVERY === 0;
     renderer.render(scene, camera);
   };
 
@@ -833,10 +950,15 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
     draw(Math.min(gone, 100) / 1000);
     if (!measured) return;
     measured.push(gone);
-    if (measured.length < 45) return;
-    const middle = measured.slice(10).sort((a, b) => a - b)[17]; // the first pictures are always slow
+    if (measured.length < PICTURES_TO_JUDGE) return;
+    const middle = measured.slice(10).sort((a, b) => a - b)[(PICTURES_TO_JUDGE - 10) / 2]; // the first pictures are always slow
     measured = null;
-    if (middle > SLOW_FRAME_MS) on.slow();
+    if (middle <= SLOW_FRAME_MS) return;
+    if (!sunLight.castShadow || middle > FAR_TOO_SLOW_MS) return on.slow();
+    // first try it without shadows and a little less sharp
+    sunLight.castShadow = false;
+    renderer.setPixelRatio(1);
+    measured = [];
   };
   frame = requestAnimationFrame(loop);
 
@@ -858,6 +980,7 @@ export function createWorld(holder: HTMLElement, farm: WorldFarm, on: { tap: (ta
       if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
     },
     dispose() {
+      gone = true;
       cancelAnimationFrame(frame);
       watchSize.disconnect();
       watchView.disconnect();

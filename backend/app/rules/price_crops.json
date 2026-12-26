@@ -1,0 +1,583 @@
+{
+ "wheat": {
+  "market_names": [
+   "Wheat"
+  ],
+  "name": {
+   "en": "Wheat",
+   "gu": "ઘઉં",
+   "hi": "गेहूं"
+  },
+  "heard": "\\b(?:wheat)|\\b(?:gehu)|\\b(?:gheu)|\\b(?:ghau)|(?:ઘઉ)|(?:गेहू)|(?:गेंहू)",
+  "kind": "field"
+ },
+ "groundnut": {
+  "market_names": [
+   "Groundnut"
+  ],
+  "name": {
+   "en": "Groundnut",
+   "gu": "મગફળી",
+   "hi": "मूंगफली"
+  },
+  "heard": "\\b(?:ground ?nut)|\\b(?:peanut)|\\b(?:magfa?li)|\\b(?:mung ?fali)|(?:મગફળી)|(?:શીંગ)|(?:સીંગ)|(?:मूंगफली)|(?:मूँगफली)|(?:मुंगफली)",
+  "kind": "field"
+ },
+ "cotton": {
+  "market_names": [
+   "Cotton"
+  ],
+  "name": {
+   "en": "Cotton",
+   "gu": "કપાસ",
+   "hi": "कपास"
+  },
+  "heard": "\\b(?:cotton(?! ?seed))|\\b(?:kapaa?s)|(?:કપાસ(?!િયા))|(?:कपास(?!िया))",
+  "kind": "field"
+ },
+ "tomato": {
+  "market_names": [
+   "Tomato"
+  ],
+  "name": {
+   "en": "Tomato",
+   "gu": "ટામેટા",
+   "hi": "टमाटर"
+  },
+  "heard": "\\b(?:tomato)|\\b(?:tamata)|(?:ટામેટ)|(?:ટમેટ)|(?:ટમાટ)|(?:टमाटर)",
+  "kind": "vegetable"
+ },
+ "castor": {
+  "market_names": [
+   "Castor Seed"
+  ],
+  "name": {
+   "en": "Castor",
+   "gu": "દિવેલા",
+   "hi": "अरंडी"
+  },
+  "heard": "\\b(?:castor)|\\b(?:divela)|\\b(?:erand)|\\b(?:arandi)|(?:દિવેલા)|(?:એરંડ)|(?:अरंडी)|(?:अरण्डी)|(?:एरंड)",
+  "kind": "field"
+ },
+ "bajra": {
+  "market_names": [
+   "Bajra(Pearl Millet/Cumbu)"
+  ],
+  "name": {
+   "en": "Bajra (pearl millet)",
+   "gu": "બાજરી",
+   "hi": "बाजरा"
+  },
+  "heard": "\\b(?:bajr[aio])|\\b(?:pearl millet)|(?:બાજરી)|(?:બાજરો)|(?:બાજરા)|(?:बाजरा)|(?:बाजरी)",
+  "kind": "field"
+ },
+ "maize": {
+  "market_names": [
+   "Maize"
+  ],
+  "name": {
+   "en": "Maize",
+   "gu": "મકાઈ",
+   "hi": "मक्का"
+  },
+  "heard": "\\b(?:maize)|\\b(?:makk?ai)|\\b(?:makka)|(?:મકાઈ)|(?:મકાઇ)|(?:मक्का)|(?:मक्की)|(?:मकई)",
+  "kind": "field"
+ },
+ "rice": {
+  "market_names": [
+   "Paddy(Common)",
+   "Paddy(Dhan)(Common)"
+  ],
+  "name": {
+   "en": "Rice (paddy)",
+   "gu": "ડાંગર",
+   "hi": "धान"
+  },
+  "heard": "\\b(?:rice)\\b|\\b(?:paddy)|\\b(?:dangar)|\\b(?:dhaa?n)\\b|(?:ડાંગર)|(?<![઀-૿])(?:ચોખા)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![ऀ-ॿ])(?:धान)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))|(?<![ऀ-ॿ])(?:चावल)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "field"
+ },
+ "soybean": {
+  "market_names": [
+   "Soyabean"
+  ],
+  "name": {
+   "en": "Soybean",
+   "gu": "સોયાબીન",
+   "hi": "सोयाबीन"
+  },
+  "heard": "\\b(?:soya?)|(?:સોયા)|(?:सोया)",
+  "kind": "field"
+ },
+ "sesame": {
+  "market_names": [
+   "Sesamum(Sesame,Gingelly,Til)"
+  ],
+  "name": {
+   "en": "Sesame",
+   "gu": "તલ",
+   "hi": "तिल"
+  },
+  "heard": "\\b(?:sesam)|\\b(?:til)\\b|\\b(?:tal)\\b|(?<![઀-૿])(?:તલ)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![ऀ-ॿ])(?:तिल)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "field"
+ },
+ "moong": {
+  "market_names": [
+   "Green Gram(Moong)(Whole)"
+  ],
+  "name": {
+   "en": "Moong (green gram)",
+   "gu": "મગ",
+   "hi": "मूंग"
+  },
+  "heard": "\\b(?:moong)\\b|\\b(?:mung)\\b|\\b(?:mag)\\b|\\b(?:green gram)|(?<![઀-૿])(?:મગ)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![ऀ-ॿ])(?:मूंग)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))|(?<![ऀ-ॿ])(?:मूँग)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "field"
+ },
+ "tur": {
+  "market_names": [
+   "Red gram/Arhar/Tur(whole)",
+   "Arhar(Tur/Red Gram)(Whole)"
+  ],
+  "name": {
+   "en": "Tur (pigeon pea)",
+   "gu": "તુવેર",
+   "hi": "अरहर (तुअर)"
+  },
+  "heard": "\\b(?:tur)\\b|\\b(?:tuver)\\b|\\b(?:arhar)|\\b(?:pigeon pea)|(?:તુવેર)|(?:अरहर)|(?:तुअर)|(?:तुवर)",
+  "kind": "field"
+ },
+ "cumin": {
+  "market_names": [
+   "Cummin Seed(Jeera)",
+   "Cumin Seed(Jeera)"
+  ],
+  "name": {
+   "en": "Cumin",
+   "gu": "જીરું",
+   "hi": "जीरा"
+  },
+  "heard": "\\b(?:cumm?in)|\\b(?:jee?r[aou])|(?:જીરું)|(?:જીરુ)|(?:જીરૂ)|(?:જીરા)|(?:जीरा)|(?:जीरे)",
+  "kind": "spice"
+ },
+ "chickpea": {
+  "market_names": [
+   "Bengal Gram(Gram)(Whole)"
+  ],
+  "name": {
+   "en": "Chickpea (chana)",
+   "gu": "ચણા",
+   "hi": "चना"
+  },
+  "heard": "\\b(?:chick ?pea)|\\b(?:chana)\\b|\\b(?:bengal gram)|(?:ચણા)|(?<![ऀ-ॿ])(?:चना)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))|(?<![ऀ-ॿ])(?:चने)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "field"
+ },
+ "mustard": {
+  "market_names": [
+   "Mustard"
+  ],
+  "name": {
+   "en": "Mustard",
+   "gu": "રાઈ",
+   "hi": "सरसों"
+  },
+  "heard": "\\b(?:mustard)|\\b(?:rai)\\b|\\b(?:raido)\\b|\\b(?:sarson)|(?<![઀-૿])(?:રાઈ)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![઀-૿])(?:રાઇ)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![઀-૿])(?:રાયડો)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![઀-૿])(?:રાયડા)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?:सरसों)|(?:सरसो)|(?<![ऀ-ॿ])(?:राई)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "field"
+ },
+ "onion": {
+  "market_names": [
+   "Onion"
+  ],
+  "name": {
+   "en": "Onion",
+   "gu": "ડુંગળી",
+   "hi": "प्याज"
+  },
+  "heard": "\\b(?:onions?)\\b|\\b(?:dungl?a?[lr]i)|\\b(?:pyaa?[jz])|(?:ડુંગળી)|(?:ડુંગરી)|(?:કાંદા)|(?:प्याज)|(?:प्याज़)",
+  "kind": "stored"
+ },
+ "potato": {
+  "market_names": [
+   "Potato"
+  ],
+  "name": {
+   "en": "Potato",
+   "gu": "બટાકા",
+   "hi": "आलू"
+  },
+  "heard": "\\b(?:(?<!sweet )potato)|\\b(?:batata)|\\b(?:bataka)|\\b(?:aloo)\\b|(?:બટાક)|(?:બટાટ)|(?:બટેટ)|(?<![ऀ-ॿ])(?:आलू)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "stored"
+ },
+ "garlic": {
+  "market_names": [
+   "Garlic"
+  ],
+  "name": {
+   "en": "Garlic",
+   "gu": "લસણ",
+   "hi": "लहसुन"
+  },
+  "heard": "\\b(?:garlic)|\\b(?:lasan)|\\b(?:lahsun)|(?:લસણ)|(?:लहसुन)",
+  "kind": "stored"
+ },
+ "urad": {
+  "market_names": [
+   "Black Gram(Urd Beans)(Whole)"
+  ],
+  "name": {
+   "en": "Urad (black gram)",
+   "gu": "અડદ",
+   "hi": "उड़द"
+  },
+  "heard": "\\b(?:urad)\\b|\\b(?:adad)\\b|\\b(?:black gram)|(?:અડદ)|(?:उड़द)|(?:उड़द)",
+  "kind": "field"
+ },
+ "jowar": {
+  "market_names": [
+   "Jowar(Sorghum)"
+  ],
+  "name": {
+   "en": "Jowar (sorghum)",
+   "gu": "જુવાર",
+   "hi": "ज्वार"
+  },
+  "heard": "\\b(?:jowar)|\\b(?:juvar)|\\b(?:sorghum)|(?:જુવાર)|(?:ज्वार)",
+  "kind": "field"
+ },
+ "coriander_seed": {
+  "market_names": [
+   "Corriander seed",
+   "Coriander Seed"
+  ],
+  "name": {
+   "en": "Coriander seed",
+   "gu": "ધાણા",
+   "hi": "धनिया बीज"
+  },
+  "heard": "\\b(?:coriander(?! lea))|\\b(?:dhana)|\\b(?:dhaniya)|(?<![઀-૿])(?:ધાણા)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?:(?<!हरा )धनिया(?! पत्त))",
+  "kind": "spice"
+ },
+ "fenugreek": {
+  "market_names": [
+   "Methi Seeds"
+  ],
+  "name": {
+   "en": "Fenugreek seed",
+   "gu": "મેથી",
+   "hi": "मेथी दाना"
+  },
+  "heard": "\\b(?:fenugreek)|\\b(?:methi)\\b|(?:મેથી)|(?:मेथी)",
+  "kind": "spice"
+ },
+ "fennel": {
+  "market_names": [
+   "Soanf"
+  ],
+  "name": {
+   "en": "Fennel",
+   "gu": "વરિયાળી",
+   "hi": "सौंफ"
+  },
+  "heard": "\\b(?:fennel)|\\b(?:saunf)\\b|\\b(?:variyali)|(?:વરિયાળી)|(?:વરીયાળી)|(?:सौंफ)",
+  "kind": "spice"
+ },
+ "ajwain": {
+  "market_names": [
+   "Ajwan"
+  ],
+  "name": {
+   "en": "Ajwain",
+   "gu": "અજમો",
+   "hi": "अजवाइन"
+  },
+  "heard": "\\b(?:ajwa)|\\b(?:ajmo)\\b|(?:અજમો)|(?:અજમા)|(?:अजवाइन)|(?:अजवायन)",
+  "kind": "spice"
+ },
+ "isabgol": {
+  "market_names": [
+   "Isabgul(Psyllium)"
+  ],
+  "name": {
+   "en": "Isabgol",
+   "gu": "ઇસબગુલ",
+   "hi": "इसबगोल"
+  },
+  "heard": "\\b(?:isabg)|\\b(?:psyllium)|(?:ઇસબગુલ)|(?:ઈસબગુલ)|(?:इसबगोल)|(?:ईसबगोल)",
+  "kind": "spice"
+ },
+ "dill": {
+  "market_names": [
+   "Suva(Dill Seed)"
+  ],
+  "name": {
+   "en": "Dill seed",
+   "gu": "સુવા",
+   "hi": "सोया बीज (सुवा)"
+  },
+  "heard": "\\b(?:dill)|\\b(?:suva)\\b|(?<![઀-૿])(?:સુવા)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![ऀ-ॿ])(?:सुवा)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "spice"
+ },
+ "guar_seed": {
+  "market_names": [
+   "Guar Seed(Cluster Beans Seed)"
+  ],
+  "name": {
+   "en": "Guar seed",
+   "gu": "ગુવાર બીજ",
+   "hi": "ग्वार बीज"
+  },
+  "heard": "\\b(?:guar seed)|(?:ગુવાર ?(?:ના )?બીજ)|(?:ग्वार ?(?:का |के )?बीज)",
+  "kind": "field"
+ },
+ "dry_chilli": {
+  "market_names": [
+   "Dry Chillies"
+  ],
+  "name": {
+   "en": "Dry red chilli",
+   "gu": "સૂકાં મરચાં",
+   "hi": "सूखी लाल मिर्च"
+  },
+  "heard": "\\b(?:(?:dry|red) (?:red )?chill)|(?:(?:સૂકા|સુકા|સૂકાં|સુકાં|લાલ) મરચ)|(?:(?:सूखी|लाल|सूखी लाल) मिर्च)",
+  "kind": "spice"
+ },
+ "okra": {
+  "market_names": [
+   "Bhindi(Ladies Finger)"
+  ],
+  "name": {
+   "en": "Okra",
+   "gu": "ભીંડા",
+   "hi": "भिंडी"
+  },
+  "heard": "\\b(?:okra)|\\b(?:bhind[ai])|\\b(?:lad(?:y|ies) ?finger)|(?:ભીંડ)|(?:भिंडी)|(?:भिण्डी)",
+  "kind": "vegetable"
+ },
+ "brinjal": {
+  "market_names": [
+   "Brinjal"
+  ],
+  "name": {
+   "en": "Brinjal",
+   "gu": "રીંગણ",
+   "hi": "बैंगन"
+  },
+  "heard": "\\b(?:brinjal)|\\b(?:egg ?plant)|\\b(?:ring[ae]?n)|\\b(?:baingan)|(?:રીંગણ)|(?:રિંગણ)|(?:बैंगन)|(?:बैगन)",
+  "kind": "vegetable"
+ },
+ "green_chilli": {
+  "market_names": [
+   "Green Chilli"
+  ],
+  "name": {
+   "en": "Green chilli",
+   "gu": "લીલાં મરચાં",
+   "hi": "हरी मिर्च"
+  },
+  "heard": "\\b(?:(?<!dry )(?<!red )chill[iy])|\\b(?:march[au])|\\b(?:mirch)|(?:(?<!સૂકા )(?<!સુકા )(?<!સૂકાં )(?<!સુકાં )(?<!લાલ )મરચ)|(?:(?<!सूखी )(?<!लाल )मिर्च)",
+  "kind": "vegetable"
+ },
+ "cauliflower": {
+  "market_names": [
+   "Cauliflower"
+  ],
+  "name": {
+   "en": "Cauliflower",
+   "gu": "ફૂલકોબી",
+   "hi": "फूलगोभी"
+  },
+  "heard": "\\b(?:cauli ?flower)|\\b(?:ful ?kobi)|(?:ફૂલ ?કોબી)|(?:ફુલ ?કોબી)|(?:ફ્લાવર)|(?:ફ્લાવર)|(?:फूल ?गोभी)",
+  "kind": "vegetable"
+ },
+ "cabbage": {
+  "market_names": [
+   "Cabbage"
+  ],
+  "name": {
+   "en": "Cabbage",
+   "gu": "કોબી",
+   "hi": "पत्तागोभी"
+  },
+  "heard": "\\b(?:cabbage)|\\b(?:kobi)\\b|(?:(?<!ફૂલ)(?<!ફૂલ )(?<!ફુલ)(?<!ફુલ )કોબી)|(?:पत्ता ?गोभी)|(?:बंद ?गोभी)",
+  "kind": "vegetable"
+ },
+ "bottle_gourd": {
+  "market_names": [
+   "Bottle gourd"
+  ],
+  "name": {
+   "en": "Bottle gourd",
+   "gu": "દૂધી",
+   "hi": "लौकी"
+  },
+  "heard": "\\b(?:bottle gourd)|\\b(?:dudhi)\\b|\\b(?:lauki)|(?:દૂધી)|(?:દુધી)|(?:लौकी)",
+  "kind": "vegetable"
+ },
+ "bitter_gourd": {
+  "market_names": [
+   "Bitter gourd"
+  ],
+  "name": {
+   "en": "Bitter gourd",
+   "gu": "કારેલા",
+   "hi": "करेला"
+  },
+  "heard": "\\b(?:bitter gourd)|\\b(?:karela)|(?:કારેલ)|(?:करेल)",
+  "kind": "vegetable"
+ },
+ "cucumber": {
+  "market_names": [
+   "Cucumbar(Kheera)"
+  ],
+  "name": {
+   "en": "Cucumber",
+   "gu": "કાકડી",
+   "hi": "खीरा"
+  },
+  "heard": "\\b(?:cucumber)|\\b(?:kakdi)|\\b(?:kheera)|(?:કાકડી)|(?<![ऀ-ॿ])(?:खीरा)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))|(?<![ऀ-ॿ])(?:खीरे)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "vegetable"
+ },
+ "carrot": {
+  "market_names": [
+   "Carrot"
+  ],
+  "name": {
+   "en": "Carrot",
+   "gu": "ગાજર",
+   "hi": "गाजर"
+  },
+  "heard": "\\b(?:carrot)|\\b(?:gajar)|(?:ગાજર)|(?:गाजर)",
+  "kind": "vegetable"
+ },
+ "ginger": {
+  "market_names": [
+   "Ginger(Green)"
+  ],
+  "name": {
+   "en": "Ginger",
+   "gu": "આદુ",
+   "hi": "अदरक"
+  },
+  "heard": "\\b(?:ginger)\\b|\\b(?:adu)\\b|\\b(?:adrak)|(?<![઀-૿])(?:આદુ)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![઀-૿])(?:આદું)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?:अदरक)",
+  "kind": "vegetable"
+ },
+ "guar": {
+  "market_names": [
+   "Guar",
+   "Cluster beans"
+  ],
+  "name": {
+   "en": "Guar (green pods)",
+   "gu": "ગુવાર",
+   "hi": "ग्वार फली"
+  },
+  "heard": "\\b(?:cluster bean)|\\b(?:guar(?! seed))\\b|(?:ગુવાર(?! ?(?:ના )?બીજ))|(?:ग्वार(?! ?(?:का |के )?बीज))",
+  "kind": "vegetable"
+ },
+ "coriander_leaves": {
+  "market_names": [
+   "Coriander(Leaves)"
+  ],
+  "name": {
+   "en": "Coriander leaves",
+   "gu": "કોથમીર",
+   "hi": "हरा धनिया"
+  },
+  "heard": "\\b(?:coriander lea)|\\b(?:kothmir)|(?:કોથમીર)|(?:કોથમરી)|(?:हरा धनिया)|(?:धनिया पत्त)",
+  "kind": "vegetable"
+ },
+ "drumstick": {
+  "market_names": [
+   "Drumstick"
+  ],
+  "name": {
+   "en": "Drumstick",
+   "gu": "સરગવો",
+   "hi": "सहजन"
+  },
+  "heard": "\\b(?:drumstick)|\\b(?:saragv)|(?:સરગવ)|(?:सहजन)",
+  "kind": "vegetable"
+ },
+ "lemon": {
+  "market_names": [
+   "Lemon"
+  ],
+  "name": {
+   "en": "Lemon",
+   "gu": "લીંબુ",
+   "hi": "नींबू"
+  },
+  "heard": "\\b(?:lemons?)\\b|\\b(?:limbu)|\\b(?:nimbu)|(?:લીંબુ)|(?:नींबू)|(?:नीबू)",
+  "kind": "fruit"
+ },
+ "banana": {
+  "market_names": [
+   "Banana"
+  ],
+  "name": {
+   "en": "Banana",
+   "gu": "કેળા",
+   "hi": "केला"
+  },
+  "heard": "\\b(?:banana)|\\b(?:kela)\\b|(?<![઀-૿])(?:કેળા)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![઀-૿])(?:કેળાં)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![઀-૿])(?:કેળું)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![ऀ-ॿ])(?:केला)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))|(?<![ऀ-ॿ])(?:केले)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "fruit"
+ },
+ "mango": {
+  "market_names": [
+   "Mango"
+  ],
+  "name": {
+   "en": "Mango",
+   "gu": "કેરી",
+   "hi": "आम"
+  },
+  "heard": "\\b(?:mango(?:es)?)\\b|\\b(?:keri)\\b|(?<![઀-૿])(?:કેરી)(?=$|[^઀-૿]|ન(?:ો|ા|ી|ું|ે)|માં|થી)|(?<![ऀ-ॿ])(?:आम)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "fruit"
+ },
+ "papaya": {
+  "market_names": [
+   "Papaya"
+  ],
+  "name": {
+   "en": "Papaya",
+   "gu": "પપૈયા",
+   "hi": "पपीता"
+  },
+  "heard": "\\b(?:papaya)|\\b(?:papita)|(?:પપૈયા)|(?:પપૈયું)|(?:पपीता)",
+  "kind": "fruit"
+ },
+ "pomegranate": {
+  "market_names": [
+   "Pomegranate"
+  ],
+  "name": {
+   "en": "Pomegranate",
+   "gu": "દાડમ",
+   "hi": "अनार"
+  },
+  "heard": "\\b(?:pomegranate)|\\b(?:dadam)|\\b(?:anar)\\b|(?:દાડમ)|(?<![ऀ-ॿ])(?:अनार)(?=$|[^ऀ-ॿ]|(?:का|के|की|को|में)(?![ऀ-ॿ]))",
+  "kind": "fruit"
+ },
+ "sapota": {
+  "market_names": [
+   "Chikoos(Sapota)"
+  ],
+  "name": {
+   "en": "Sapota (chikoo)",
+   "gu": "ચીકુ",
+   "hi": "चीकू"
+  },
+  "heard": "\\b(?:sapota)|\\b(?:chik[ou])|(?:ચીકુ)|(?:ચીકૂ)|(?:चीकू)",
+  "kind": "fruit"
+ },
+ "watermelon": {
+  "market_names": [
+   "Water Melon"
+  ],
+  "name": {
+   "en": "Watermelon",
+   "gu": "તરબૂચ",
+   "hi": "तरबूज"
+  },
+  "heard": "\\b(?:water ?melon)|\\b(?:tarbu[cj])|(?:તરબૂચ)|(?:તરબુચ)|(?:तरबूज)",
+  "kind": "fruit"
+ }
+}

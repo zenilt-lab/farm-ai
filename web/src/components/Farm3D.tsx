@@ -30,6 +30,7 @@ export function Farm3D({
   const [world, setWorld] = useState<World | null>(null);
   const latest = useRef({ onTap, onSlow, onFail });
   latest.current = { onTap, onSlow, onFail };
+  const [photo, setPhoto] = useState(false);
   const land = JSON.stringify(farm);
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export function Farm3D({
         if (gone || !holder.current) return;
         made = createWorld(holder.current, farm, {
           tap: (tap, x) => latest.current.onTap(tap, x),
+          photo: () => setPhoto(true),
           slow: () => latest.current.onSlow(),
           fail: () => latest.current.onFail(),
         });
@@ -53,6 +55,7 @@ export function Farm3D({
       gone = true;
       made?.dispose();
       setWorld(null);
+      setPhoto(false);
     };
   }, [land]);
 
@@ -67,7 +70,8 @@ export function Farm3D({
   return (
     <>
       {!world && children}
-      <div ref={holder} data-farm3d={world ? 'ready' : 'loading'} className="absolute inset-0" />
+      <div ref={holder} data-farm3d={world ? 'ready' : 'loading'} data-photo={photo} className="absolute inset-0" />
+      {photo && <span className={`pointer-events-none absolute right-2 rounded ${free ? 'top-24' : 'top-2'} bg-black/40 px-1.5 text-[11px] text-white`}>Photo © Esri</span>}
     </>
   );
 }

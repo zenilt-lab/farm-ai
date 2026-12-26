@@ -46,10 +46,10 @@ def create_demo_farmer(db: Session) -> User:
 
     # Realistic field polygon near Gondal, Rajkot, Gujarat
     boundary = [
-        [21.9645, 70.7995],
-        [21.9646, 70.8012],
-        [21.9631, 70.8013],
-        [21.9630, 70.7994],
+        [21.9467, 70.8351],
+        [21.9468, 70.8368],
+        [21.9453, 70.8369],
+        [21.9452, 70.835],
     ]
     metrics = calculate_polygon_metrics(boundary)
     today = today_in_india()
@@ -73,8 +73,8 @@ def create_demo_farmer(db: Session) -> User:
         village="Gondal",
         district="Rajkot",
         state="Gujarat",
-        latitude=21.9638,
-        longitude=70.8004,
+        latitude=21.946,
+        longitude=70.836,
         boundary_geojson=boundary,
         mapping_method="gps_walk",
         area_ha=metrics["area_ha"],
@@ -93,7 +93,7 @@ def create_demo_farmer(db: Session) -> User:
     plot_a = Plot(
         farm_id=farm.id,
         name="Plot A — East Drip",
-        boundary_geojson=[[21.9645, 70.8003], [21.9646, 70.8012], [21.9631, 70.8013], [21.96305, 70.8003]],
+        boundary_geojson=[[21.9467, 70.8359], [21.9468, 70.8368], [21.9453, 70.8369], [21.94525, 70.8359]],
         area_ha=round(metrics["area_ha"] * 0.52, 4),
         farming_method="drip",
         current_crop_id="wheat",
@@ -102,7 +102,7 @@ def create_demo_farmer(db: Session) -> User:
     plot_b = Plot(
         farm_id=farm.id,
         name="Plot B — West Organic",
-        boundary_geojson=[[21.9645, 70.7995], [21.9645, 70.8003], [21.96305, 70.8003], [21.9630, 70.7994]],
+        boundary_geojson=[[21.9467, 70.8351], [21.9467, 70.8359], [21.94525, 70.8359], [21.9452, 70.835]],
         area_ha=round(metrics["area_ha"] * 0.48, 4),
         farming_method="organic",
         current_crop_id="tomato",
@@ -113,9 +113,9 @@ def create_demo_farmer(db: Session) -> User:
 
     db.add_all(
         [
-            Landmark(farm_id=farm.id, kind="borewell", label="Main Borewell (7.5 HP)", latitude=21.9643, longitude=70.8002, notes="Good flow till March"),
-            Landmark(farm_id=farm.id, kind="tank", label="Rainwater Tank", latitude=21.9641, longitude=70.7997, notes="15,000 L storage"),
-            Landmark(farm_id=farm.id, kind="shed", label="Equipment & Fertilizer Shed", latitude=21.9632, longitude=70.7996, notes="Dry storage for seeds & neem oil"),
+            Landmark(farm_id=farm.id, kind="borewell", label="Main Borewell (7.5 HP)", latitude=21.9465, longitude=70.8358, notes="Good flow till March"),
+            Landmark(farm_id=farm.id, kind="tank", label="Rainwater Tank", latitude=21.9463, longitude=70.8353, notes="15,000 L storage"),
+            Landmark(farm_id=farm.id, kind="shed", label="Equipment & Fertilizer Shed", latitude=21.9454, longitude=70.8352, notes="Dry storage for seeds & neem oil"),
         ]
     )
 

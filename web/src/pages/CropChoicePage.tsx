@@ -5,6 +5,7 @@ import { api } from '../api';
 import { CropCosts } from '../components/Costs';
 import { NeedFarm } from '../components/NeedFarm';
 import { Badge, Choices, PageTitle } from '../components/ui';
+import { cropPicture } from '../crops';
 import { localDay, useI18n } from '../i18n';
 import type { CropRec, Farm, SeasonPlan } from '../types';
 
@@ -15,6 +16,7 @@ const RISK = {
   High: { text: 'riskHigh', tone: 'bad' },
 } as const;
 const WHOLE_FARM = 0;
+const SHOWN = 3;
 
 export function CropChoicePage({
   farm,
@@ -26,7 +28,7 @@ export function CropChoicePage({
   guided?: boolean;
   onPlanCreated: () => Promise<void>;
 }) {
-  const { lang, t, formatArea, money, litres, day } = useI18n();
+  const { lang, t, formatArea, money, litres, price, day, month } = useI18n();
   const navigate = useNavigate();
   const [plotId, setPlotId] = useState(WHOLE_FARM);
   const [method, setMethod] = useState('drip');
@@ -34,6 +36,7 @@ export function CropChoicePage({
   const [recs, setRecs] = useState<CropRec[] | null>(null);
   const [busyId, setBusyId] = useState('');
   const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
   const [costsChanged, setCostsChanged] = useState(0);
 
   const plot = farm?.plots.find((p) => p.id === plotId);
@@ -82,6 +85,9 @@ export function CropChoicePage({
   const inTime = recs?.filter((c) => !wrongTime(c)) ?? [];
   const late = recs?.filter(wrongTime) ?? [];
 
+  const shown = all ? inTime : inTime.slice(0, SHOWN);
+  const sowMonths = (c: CropRec) => c.sowing_months.map((m) => month(m, 'short')).join(', ');
+
   const card = (c: CropRec, i: number) => {
     const risk = RISK[c.risk_level];
     const profit = c.profit_range_inr;
@@ -95,7 +101,7 @@ export function CropChoicePage({
         <div className="flex items-start justify-between gap-2">
           <div>
             {i === 0 && c.risk_level !== 'High' && <div className="text-sm font-bold text-farm-primary">★ {t('bestForYou')}</div>}
-            <h2 className="text-xl font-extrabold">{c.name[lang]}</h2>
+            <h2 className="text-xl font-extrabold"><span aria-hidden>{cropPicture(c.crop_id)}</span> {c.name[lang]}</h2>
             <div className="text-base text-farm-muted">{t('sowOnDate', { date: day(c.sowing_date) })}, {t('days', { n: c.duration_days })}</div>
           </div>
           <Badge tone={risk.tone}>{t(risk.text)}</Badge>
@@ -141,6 +147,11 @@ export function CropChoicePage({
                   <b className={amount < 0 ? 'text-red-700' : ''}>{money(amount)}{amount < 0 && ` (${t('loss')})`}</b>
                 </div>
               ))}
+            </div>
+            <div>
+              <h3 className="font-bold">{t('priceThen', { month: month(c.harvest_price.month) })}</h3>
+              <p>{price(c.harvest_price.price)}</p>
+              {c.harvest_price.low !== null && c.harvest_price.high !== null && <p>{t('priceBand', { low: price(c.harvest_price.low), high: price(c.harvest_price.high) })}</p>}
             </div>
             <div>
               <h3 className="font-bold">{t('costParts')}</h3>
@@ -214,13 +225,27 @@ export function CropChoicePage({
       {failed && <p className="rounded-xl bg-amber-100 p-4 text-base">{t('tryAgain')}</p>}
       {!recs && !failed && <div className="farm-card h-60 animate-pulse" />}
 
-      {inTime.map(card)}
+      {shown.map(card)}
+      {inTime.length > shown.length && (
+        <button type="button" onClick={() => setAll(true)} className="farm-btn-secondary w-full">{t('moreCrops', { n: inTime.length - shown.length })}</button>
+      )}
       {late.length > 0 && (
-        <details className="group space-y-4" open={!inTime.length}>
+        <details className="group space-y-2" open={!inTime.length}>
           <summary className="farm-card flex min-h-[56px] items-center justify-between p-4 text-base font-bold">
             {t('notNow', { n: late.length })} <ChevronDown className="h-5 w-5 transition group-open:rotate-180" />
           </summary>
-          {late.map((c, i) => card(c, inTime.length + i))}
+          {late.map((c, i) => (
+            <details key={c.crop_id} className="space-y-2">
+              <summary className="farm-card flex min-h-[56px] items-center gap-3 px-4 py-2">
+                <span aria-hidden className="text-2xl">{cropPicture(c.crop_id)}</span>
+                <span>
+                  <b className="block text-base">{c.name[lang]}</b>
+                  <span className="text-sm text-farm-muted">{t('sowIn', { months: sowMonths(c) })}</span>
+                </span>
+              </summary>
+              {card(c, inTime.length + i)}
+            </details>
+          ))}
         </details>
       )}
     </div>

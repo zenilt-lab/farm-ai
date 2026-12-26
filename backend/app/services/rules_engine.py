@@ -35,7 +35,7 @@ def load_all_crops() -> dict[str, dict[str, Any]]:
         return _CACHE["crops"]
     crops: dict[str, dict[str, Any]] = {}
     for f in sorted(RULES_DIR.glob("*.json")):
-        if f.name in ("treatments.json", "leaf_advice.json"):
+        if f.name in ("treatments.json", "leaf_advice.json", "price_crops.json"):
             continue
         data = json.loads(f.read_text(encoding="utf-8"))
         crops[data["crop_id"]] = data
@@ -48,6 +48,14 @@ def load_crop(crop_id: str) -> dict[str, Any]:
     if crop_id not in crops:
         raise ValueError(f"Unknown crop rule: {crop_id}")
     return crops[crop_id]
+
+
+def for_sowing(crop_rule: dict[str, Any], sowing_date: Optional[date]) -> dict[str, Any]:
+    """Some crops grow in two seasons, with other water, fertilizer and harvest. This is the plan for the day of sowing."""
+    other = crop_rule.get("other_season")
+    if other and sowing_date and sowing_date.month in other["sowing_months"]:
+        return {**crop_rule, **other}
+    return crop_rule
 
 
 def load_treatments() -> list[dict[str, Any]]:
@@ -170,6 +178,12 @@ def irrigation_plan(crop_rule: dict[str, Any], farming_method: str) -> tuple[int
     return len(turns), round(sum(turns) * water_factor(farming_method))
 
 
+def usual_sowing_months(crop_rule: dict[str, Any]) -> Optional[tuple[int, ...]]:
+    """The crop's own months where its source names them, in both seasons if it has two, else those of its season."""
+    own = [*crop_rule.get("sowing_months", ()), *(crop_rule.get("other_season") or {}).get("sowing_months", ())]
+    return tuple(sorted(set(own))) if own else SOWING_MONTHS.get(crop_rule["season"].split()[0])
+
+
 def evaluate_crop_fit(
     crop_rule: dict[str, Any],
     area_ha: float,
@@ -181,6 +195,8 @@ def evaluate_crop_fit(
     rent_inr: float = 0,
     price_per_qtl: Optional[float] = None,
     own: Optional[dict[str, Any]] = None,
+    price_jumps: bool = False,
+    price_range: Optional[tuple[float, float]] = None,
 ) -> dict[str, Any]:
     """Deterministically score crop suitability, profit range, water demand, and risk."""
     score = 50.0
@@ -197,8 +213,8 @@ def evaluate_crop_fit(
         reasons.append(f"Sub-optimal match for {soil_type.replace('_', ' ')} soil")
         fit_notes.append({"code": "soil_bad", "good": False})
 
-    ph_lo, ph_hi = crop_rule["optimal_ph"]
-    if soil_test:
+    if soil_test and crop_rule.get("optimal_ph"):  # left out where no source gives a range
+        ph_lo, ph_hi = crop_rule["optimal_ph"]
         ph = float(soil_test["ph"])
         if ph_lo <= ph <= ph_hi:
             score += 14
@@ -222,7 +238,7 @@ def evaluate_crop_fit(
         reasons.append(f"Needs more water than a {water_availability} supply usually gives")
         fit_notes.append({"code": "water_short", "good": False})
 
-    sowing_months = SOWING_MONTHS.get(crop_rule["season"].split()[0])
+    sowing_months = usual_sowing_months(crop_rule)
     if farming_method == "polyhouse" and "Year-round" in crop_rule["season"]:
         sowing_months = None
     wrong_season = bool(sowing_date and sowing_months and sowing_date.month not in sowing_months)
@@ -239,9 +255,11 @@ def evaluate_crop_fit(
     price = price_per_qtl or crop_rule["reference_msp_or_modal_inr_per_qtl"]
     costs = costs_per_ha(crop_rule, own.get("parts"))
     cost_total = sum(costs.values()) * area_ha + rent_inr
-    rev_low = y["low"] * area_ha * price
+    price_low, price_high = price_range or (price, price)
+    # A bad season is a small harvest or a low price, whichever costs more. Both at once is rare.
+    rev_low = min(y["low"] * price, y["expected"] * price_low) * area_ha
     rev_exp = y["expected"] * area_ha * price
-    rev_high = y["high"] * area_ha * price
+    rev_high = max(y["high"] * price, y["expected"] * price_high) * area_ha
     profit_low = round(rev_low - cost_total)
     profit_exp = round(rev_exp - cost_total)
     profit_high = round(rev_high - cost_total)
@@ -256,7 +274,11 @@ def evaluate_crop_fit(
     elif risk == "High" and farming_method == "polyhouse":
         risk = "Medium"
 
-    fit_notes.append({"code": "heat", "good": False, "temp_c": crop_rule["heat_stress_threshold_c"]})
+    if price_jumps:
+        risk = "Medium" if risk == "Low" else risk
+        fit_notes.append({"code": "price_jumps", "good": False})
+    if crop_rule.get("heat_stress_threshold_c"):
+        fit_notes.append({"code": "heat", "good": False, "temp_c": crop_rule["heat_stress_threshold_c"]})
     if profit_low < 0:
         fit_notes.append({"code": "can_lose", "good": False})
 
@@ -266,6 +288,7 @@ def evaluate_crop_fit(
         "crop_id": crop_rule["crop_id"],
         "name": crop_rule["name"],
         "season": crop_rule["season"],
+        "sowing_months": list(usual_sowing_months(crop_rule) or ()),
         "duration_days": crop_rule["duration_days"],
         "score": round(max(10, min(99, score)), 1),
         "water_needed_mm": eff_water_mm,
@@ -349,8 +372,13 @@ def generate_plan_tasks(
             q_break = {"fym_kg": qty}
         elif qtype == "seed":
             qty = round(qr["per_ha"] * area_ha, 2)
-            q_text = f"{qty} kg certified seed (+ Trichoderma 4 g/kg = {round(qty * 4, 1)} g)"
-            q_break = {"seed_kg": qty, "trichoderma_g": round(qty * 4, 1)}
+            q_text = f"{qty} kg {qr.get('what', 'certified seed')}"
+            q_break = {"seed_kg": qty}
+            per_kg = qr.get("trichoderma_g_per_kg", 4)
+            if per_kg:
+                grams = round(qty * per_kg, 1)
+                q_text += f" (+ Trichoderma {per_kg} g/kg = {grams} g)"
+                q_break["trichoderma_g"] = grams
         elif qtype == "fertilizer_basal":
             nf = float(qr.get("n_fraction", 0.5))
             pf = float(qr.get("p_fraction", 1.0))
@@ -393,7 +421,7 @@ def generate_plan_tasks(
                 "quantity_text": q_text,
                 "quantity_breakdown": q_break,
                 "rule_source": item.get("source", crop_rule["source"]),
-                "is_organic": item["category"] in ("spraying", "land_preparation", "nursery", "watering", "sowing", "seed_quantity", "harvest", "selling"),
+                "is_organic": item["category"] in ("spraying", "land_preparation", "nursery", "watering", "sowing", "seed_quantity", "field_work", "harvest", "selling"),
                 "weather_sensitive": item.get("weather_sensitive", []),
                 "priority": "normal",
             }

@@ -1,6 +1,27 @@
 import type { Language } from './types';
 
 const en = {
+  // more crops and prices by month
+  cropSearch: 'Other crop',
+  findCrop: 'Write the crop name',
+  noCrop: 'No crop with this name.',
+  priceByMonth: 'Price by month',
+  usualIn: 'Usual price in {month}',
+  nowMark: 'now',
+  harvestMark: 'your harvest',
+  dearCheap: 'Usually highest in {dear}, lowest in {cheap}.',
+  sameAllYear: 'The price is almost the same all year.',
+  sinceYear: 'Usual prices in Gujarat markets since {year}.',
+  priceThen: 'Price at harvest, {month}',
+  priceBand: 'It can be {low} to {high}.',
+  priceLastMonth: 'No market reports this crop now. This is the usual price in {month}.',
+  noMarkets: 'No market near you reports this crop now.',
+  price_jumps: 'The price goes up and down a lot',
+  moreCrops: 'See {n} more crops',
+  sowIn: 'Sow in {months}',
+  onlyPrices: 'We show only prices for this crop, not a season plan.',
+  fruitPods: 'Around now the pods grow.',
+  fruitBulbs: 'Around now they grow big under the soil.',
   // own costs, people, map names and leaf photo
   beforeTransport: 'before transport',
   transportAsk: 'What does transport to {name} cost?',
@@ -48,7 +69,7 @@ const en = {
   alsoNear: 'Also near',
   villageWrong: 'Not your village? Then the farm is marked in the wrong place.',
   // the living farm
-  openBig: 'Open big', view3D: '3D view', simpleView: 'Simple view', liveNow: 'Live', skyNow: 'Now', skyClear: 'Clear', skyCloudy: 'Cloudy', skyRain: 'Rain', skyStorm: 'Thunderstorm', skyFog: 'Fog',
+  openBig: 'Open big', sunRises: 'Sunrise at {time}', sunSets: 'Sunset at {time}', view3D: '3D view', simpleView: 'Simple view', liveNow: 'Live', skyNow: 'Now', skyClear: 'Clear', skyCloudy: 'Cloudy', skyRain: 'Rain', skyStorm: 'Thunderstorm', skyFog: 'Fog',
   farmerHello: 'Namaste!', emptyPlot: '{name}: nothing is growing here yet.', turnHint: 'Turn with one finger. Zoom with two. Tap anything.',
   yourField: 'Your field', hearToday: "Hear today's work", stopReading: 'Stop', wellDone: 'Well done! {n} of {total} jobs finished.',
   sceneNote: 'A drawing, not a photo. Tap a crop, it talks.',
@@ -157,6 +178,27 @@ const en = {
 export type StringKey = keyof typeof en;
 
 const gu: Record<StringKey, string> = {
+  // more crops and prices by month
+  cropSearch: 'બીજો પાક',
+  findCrop: 'પાકનું નામ લખો',
+  noCrop: 'આ નામનો પાક નથી.',
+  priceByMonth: 'મહિના પ્રમાણે ભાવ',
+  usualIn: '{month}માં સામાન્ય ભાવ',
+  nowMark: 'હમણાં',
+  harvestMark: 'તમારી કાપણી',
+  dearCheap: 'સામાન્ય રીતે {dear}માં સૌથી વધુ, {cheap}માં સૌથી ઓછો.',
+  sameAllYear: 'આખું વર્ષ ભાવ લગભગ સરખો રહે છે.',
+  sinceYear: '{year}થી ગુજરાતનાં બજારોના સામાન્ય ભાવ.',
+  priceThen: 'કાપણી વખતે ભાવ, {month}',
+  priceBand: '{low} થી {high} સુધી હોઈ શકે.',
+  priceLastMonth: 'હમણાં કોઈ બજાર આ પાકનો ભાવ આપતું નથી. આ {month}નો સામાન્ય ભાવ છે.',
+  noMarkets: 'તમારી નજીકનું કોઈ બજાર હમણાં આ પાકનો ભાવ આપતું નથી.',
+  price_jumps: 'ભાવમાં બહુ વધઘટ થાય છે',
+  moreCrops: 'બીજા {n} પાક જુઓ',
+  sowIn: 'વાવવાનો સમય: {months}',
+  onlyPrices: 'આ પાક માટે ફક્ત ભાવ છે, સીઝનનું આયોજન નથી.',
+  fruitPods: 'હવે શીંગો મોટી થવાનો સમય છે.',
+  fruitBulbs: 'હવે જમીનમાં મોટાં થવાનો સમય છે.',
   // own costs, people, map names and leaf photo
   beforeTransport: 'ભાડા પહેલાં',
   transportAsk: '{name} સુધીનું ભાડું કેટલું છે?',
@@ -204,7 +246,7 @@ const gu: Record<StringKey, string> = {
   alsoNear: 'બીજાં નજીકનાં',
   villageWrong: 'તમારું ગામ નથી? તો ખેતર ખોટી જગ્યાએ મૂકાયું છે.',
   // the living farm
-  openBig: 'મોટું કરો', view3D: '3D જુઓ', simpleView: 'સાદું ચિત્ર', liveNow: 'લાઈવ', skyNow: 'અત્યારે', skyClear: 'ચોખ્ખું આકાશ', skyCloudy: 'વાદળછાયું', skyRain: 'વરસાદ', skyStorm: 'ગાજવીજ', skyFog: 'ધુમ્મસ',
+  openBig: 'મોટું કરો', sunRises: 'સૂરજ ઊગશે: {time}', sunSets: 'સૂરજ આથમશે: {time}', view3D: '3D જુઓ', simpleView: 'સાદું ચિત્ર', liveNow: 'લાઈવ', skyNow: 'અત્યારે', skyClear: 'ચોખ્ખું આકાશ', skyCloudy: 'વાદળછાયું', skyRain: 'વરસાદ', skyStorm: 'ગાજવીજ', skyFog: 'ધુમ્મસ',
   farmerHello: 'નમસ્તે!', emptyPlot: '{name}: અહીં હજી કંઈ વાવ્યું નથી.', turnHint: 'એક આંગળીથી ફેરવો. બે આંગળીથી મોટું કરો. ગમે ત્યાં અડો.',
   yourField: 'તમારું ખેતર', hearToday: 'આજનું કામ સાંભળો', stopReading: 'બંધ કરો', wellDone: 'શાબાશ! {total} માંથી {n} કામ પૂરાં.',
   sceneNote: 'આ ચિત્ર છે, ફોટો નથી. પાક પર અડો, તે બોલશે.',
@@ -299,6 +341,27 @@ const gu: Record<StringKey, string> = {
 };
 
 const hi: Record<StringKey, string> = {
+  // more crops and prices by month
+  cropSearch: 'दूसरी फसल',
+  findCrop: 'फसल का नाम लिखें',
+  noCrop: 'इस नाम की फसल नहीं है।',
+  priceByMonth: 'महीने के हिसाब से भाव',
+  usualIn: '{month} में आम भाव',
+  nowMark: 'अभी',
+  harvestMark: 'आपकी कटाई',
+  dearCheap: 'आम तौर पर {dear} में सबसे ज़्यादा, {cheap} में सबसे कम।',
+  sameAllYear: 'पूरे साल भाव लगभग एक जैसा रहता है।',
+  sinceYear: '{year} से गुजरात की मंडियों के आम भाव।',
+  priceThen: 'कटाई के समय भाव, {month}',
+  priceBand: '{low} से {high} तक हो सकता है।',
+  priceLastMonth: 'अभी कोई मंडी इस फसल का भाव नहीं दे रही। यह {month} का आम भाव है।',
+  noMarkets: 'आपके पास की कोई मंडी अभी इस फसल का भाव नहीं दे रही।',
+  price_jumps: 'भाव बहुत घटता-बढ़ता है',
+  moreCrops: '{n} और फसलें देखें',
+  sowIn: 'बोने का समय: {months}',
+  onlyPrices: 'इस फसल के सिर्फ भाव हैं, सीज़न की योजना नहीं।',
+  fruitPods: 'अब फलियां बढ़ने का समय है।',
+  fruitBulbs: 'अब मिट्टी में बड़े होने का समय है।',
   // own costs, people, map names and leaf photo
   beforeTransport: 'भाड़े से पहले',
   transportAsk: '{name} तक का भाड़ा कितना है?',
@@ -346,7 +409,7 @@ const hi: Record<StringKey, string> = {
   alsoNear: 'और पास में',
   villageWrong: 'आपका गांव नहीं है? तो खेत गलत जगह लगा है।',
   // the living farm
-  openBig: 'बड़ा करें', view3D: '3D देखें', simpleView: 'सादा चित्र', liveNow: 'लाइव', skyNow: 'अभी', skyClear: 'साफ आसमान', skyCloudy: 'बादल', skyRain: 'बारिश', skyStorm: 'आंधी-बिजली', skyFog: 'कोहरा',
+  openBig: 'बड़ा करें', sunRises: 'सूरज निकलेगा: {time}', sunSets: 'सूरज डूबेगा: {time}', view3D: '3D देखें', simpleView: 'सादा चित्र', liveNow: 'लाइव', skyNow: 'अभी', skyClear: 'साफ आसमान', skyCloudy: 'बादल', skyRain: 'बारिश', skyStorm: 'आंधी-बिजली', skyFog: 'कोहरा',
   farmerHello: 'नमस्ते!', emptyPlot: '{name}: यहां अभी कुछ नहीं बोया है।', turnHint: 'एक उंगली से घुमाएं। दो उंगली से बड़ा करें। कहीं भी छुएं।',
   yourField: 'आपका खेत', hearToday: 'आज का काम सुनें', stopReading: 'बंद करें', wellDone: 'शाबाश! {total} में से {n} काम पूरे।',
   sceneNote: 'यह चित्र है, फोटो नहीं। फसल को छुएं, वह बोलेगी।',

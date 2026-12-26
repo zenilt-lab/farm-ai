@@ -1,0 +1,357 @@
+{
+  "crop_id": "cumin",
+  "name": {
+    "en": "Cumin",
+    "gu": "જીરું",
+    "hi": "जीरा"
+  },
+  "season": "Rabi",
+  "sowing_months": [
+    11
+  ],
+  "duration_days": 105,
+  "suitable_soil_types": [
+    "sandy_loam",
+    "loamy",
+    "black_cotton"
+  ],
+  "water_level": "Low",
+  "temp_range_c": [
+    25,
+    30
+  ],
+  "risk_base": "High",
+  "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 14,
+  "seed_rate_note": "12-16 kg per hectare. Soak 8 hours and dry in the shade before sowing.",
+  "has_nursery": false,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 30,
+    "p": 15,
+    "k": 0,
+    "fym_tonnes": 5
+  },
+  "yield_qtl_per_ha": {
+    "low": 6.0,
+    "expected": 7.9,
+    "high": 9.0,
+    "note": "Directorate of Agriculture Gujarat, average of 2022-23 to 2024-25; low and high are district averages."
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 6200,
+    "seed": 8700,
+    "fertilizer": 14400,
+    "irrigation": 14600,
+    "labour_and_harvest": 20400,
+    "organic_protection": 2700,
+    "total": 67000,
+    "note": "NABARD total for Gujarat 2015-16 (Rs 56,749), less rent for own land, raised by the consumer price index to 2024-25. Split as in a 2012-13 Banaskantha study. The farmer's own numbers replace it."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 19200,
+  "market_note": "No MSP. Usual price in Gujarat markets in the last 12 months, about Rs 19,200 a quintal (data.gov.in).",
+  "schedule": [
+    {
+      "day_offset": -12,
+      "category": "land_preparation",
+      "title": {
+        "en": "Plough the field and mix compost",
+        "gu": "ખેતર ખેડો અને છાણિયું ખાતર ભેળવો",
+        "hi": "खेत जोतें और गोबर की खाद मिलाएं"
+      },
+      "description": {
+        "en": "Make small flat beds, 6 x 2 m. Do not use land that grew cumin last year.",
+        "gu": "6 x 2 મીટરના નાના સપાટ ક્યારા બનાવો. ગયા વર્ષે જીરું વાવ્યું હોય તે જમીન ન લો.",
+        "hi": "6 x 2 मीटर की छोटी समतल क्यारियां बनाएं। पिछले साल जीरा बोया हो वह ज़मीन न लें।"
+      },
+      "quantity_rule": {
+        "type": "fym",
+        "per_ha": 5000,
+        "unit": "kg",
+        "label": "Well-rotted FYM / Compost"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": -1,
+      "category": "seed_quantity",
+      "title": {
+        "en": "Prepare the seed",
+        "gu": "બી તૈયાર કરો",
+        "hi": "बीज तैयार करें"
+      },
+      "description": {
+        "en": "Keep the seed in water for 8 hours, then dry it in the shade.",
+        "gu": "બી 8 કલાક પાણીમાં પલાળો, પછી છાંયડામાં સૂકવો.",
+        "hi": "बीज 8 घंटे पानी में भिगोएं, फिर छाया में सुखाएं।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 14,
+        "unit": "kg",
+        "label": "Seed",
+        "trichoderma_g_per_kg": null
+      },
+      "weather_sensitive": [],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Put fertilizer before sowing",
+        "gu": "વાવણી પહેલાં ખાતર આપો",
+        "hi": "बुवाई से पहले खाद डालें"
+      },
+      "description": {
+        "en": "Spread it evenly and mix it into the soil.",
+        "gu": "સરખું ફેલાવો અને જમીનમાં ભેળવો.",
+        "hi": "समान रूप से फैलाएं और मिट्टी में मिलाएं।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 0.5,
+        "p_fraction": 1.0,
+        "k_fraction": 1.0
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Sow the cumin",
+        "gu": "જીરું વાવો",
+        "hi": "जीरा बोएं"
+      },
+      "description": {
+        "en": "Keep 30 cm between lines. Put the seed only 1 cm deep.",
+        "gu": "બે હાર વચ્ચે 30 સે.મી. રાખો. બી ફક્ત 1 સે.મી. ઊંડું વાવો.",
+        "hi": "कतारों में 30 सेमी दूरी रखें। बीज सिर्फ 1 सेमी गहरा बोएं।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "30 cm between lines, 1 cm deep"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 0,
+      "category": "watering",
+      "title": {
+        "en": "Give water after sowing",
+        "gu": "વાવણી પછી પાણી આપો",
+        "hi": "बुवाई के बाद पानी दें"
+      },
+      "description": {
+        "en": "Let the water flow slowly, so that the seed does not wash away.",
+        "gu": "પાણી ધીમે આપો, જેથી બી તણાઈ ન જાય.",
+        "hi": "पानी धीरे दें, ताकि बीज बह न जाए।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 9,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 9",
+        "gu": "પાણી આપો: દિવસ 9",
+        "hi": "पानी दें: दिन 9"
+      },
+      "description": {
+        "en": "Give only light water. It helps the seed come up.",
+        "gu": "હળવું પાણી જ આપો. તેનાથી બી સારું ઊગે છે.",
+        "hi": "हल्का पानी ही दें। इससे बीज अच्छा उगता है।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 27,
+      "category": "field_work",
+      "title": {
+        "en": "Remove the weeds",
+        "gu": "નીંદણ કાઢો",
+        "hi": "खरपतवार निकालें"
+      },
+      "description": {
+        "en": "Pull them out by hand or use a hoe. Weeds eat the crop's food and water.",
+        "gu": "હાથથી કે કોદાળીથી કાઢો. નીંદણ પાકનું ખાતર અને પાણી ખાઈ જાય છે.",
+        "hi": "हाथ से या खुरपी से निकालें। खरपतवार फसल की खाद और पानी खा जाते हैं।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 30,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 30",
+        "gu": "પાણી આપો: દિવસ 30",
+        "hi": "पानी दें: दिन 30"
+      },
+      "description": {
+        "en": "Do not water when it is cloudy or foggy. It brings blight.",
+        "gu": "વાદળ કે ધુમ્મસ હોય ત્યારે પાણી ન આપો. તેનાથી કાળિયો રોગ આવે છે.",
+        "hi": "बादल या कोहरा हो तब पानी न दें। इससे झुलसा रोग आता है।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 31,
+      "category": "fertilizer",
+      "title": {
+        "en": "Give urea",
+        "gu": "યુરિયા આપો",
+        "hi": "यूरिया दें"
+      },
+      "description": {
+        "en": "Give it in the evening, when you can walk in the field.",
+        "gu": "સાંજે, ખેતરમાં ચાલી શકાય ત્યારે આપો.",
+        "hi": "शाम को, जब खेत में चल सकें तब दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.5
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 40,
+      "category": "field_work",
+      "title": {
+        "en": "Remove the weeds",
+        "gu": "નીંદણ કાઢો",
+        "hi": "खरपतवार निकालें"
+      },
+      "description": {
+        "en": "Pull them out by hand or use a hoe. Weeds eat the crop's food and water.",
+        "gu": "હાથથી કે કોદાળીથી કાઢો. નીંદણ પાકનું ખાતર અને પાણી ખાઈ જાય છે.",
+        "hi": "हाथ से या खुरपी से निकालें। खरपतवार फसल की खाद और पानी खा जाते हैं।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 45,
+      "category": "spraying",
+      "title": {
+        "en": "Look for insects and spray neem oil",
+        "gu": "જીવાત જુઓ અને લીમડાનું તેલ છાંટો",
+        "hi": "कीड़े देखें और नीम तेल छिड़कें"
+      },
+      "description": {
+        "en": "Look under the leaves for small insects. Pull out sick, brown plants and burn them.",
+        "gu": "પાન નીચે નાની જીવાત જુઓ. રોગવાળા કથ્થઈ છોડ ઉપાડીને બાળી નાખો.",
+        "hi": "पत्तियों के नीचे छोटे कीड़े देखें। बीमार भूरे पौधे उखाड़कर जला दें।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm (3 ml/L water)"
+      },
+      "weather_sensitive": [
+        "rain",
+        "heat"
+      ],
+      "source": "NCONF Organic IPM"
+    },
+    {
+      "day_offset": 60,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 60, last time",
+        "gu": "પાણી આપો: દિવસ 60, છેલ્લી વાર",
+        "hi": "पानी दें: दिन 60, आखिरी बार"
+      },
+      "description": {
+        "en": "Stop here. If it is cloudy, foggy or the crop is sick, do not water at all.",
+        "gu": "આ પછી પાણી બંધ કરો. વાદળ, ધુમ્મસ કે રોગ હોય તો પાણી ન જ આપો.",
+        "hi": "इसके बाद पानी बंद करें। बादल, कोहरा या रोग हो तो पानी बिल्कुल न दें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 105,
+      "category": "harvest",
+      "title": {
+        "en": "Cut the cumin",
+        "gu": "જીરું કાપો",
+        "hi": "जीरा काटें"
+      },
+      "description": {
+        "en": "Cut when the plants are fully yellow, in the morning before the dew dries. Dry 2-3 days on a clean floor.",
+        "gu": "છોડ પૂરા પીળા થાય ત્યારે સવારે ઝાકળ ઊડે તે પહેલાં કાપો. ચોખ્ખી જગ્યાએ 2-3 દિવસ સૂકવો.",
+        "hi": "पौधे पूरे पीले हों तब सुबह ओस सूखने से पहले काटें। साफ जगह पर 2-3 दिन सुखाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "SDAU / AICRP on Spices, Cumin package of practices (Gujarati)"
+    },
+    {
+      "day_offset": 110,
+      "category": "selling",
+      "title": {
+        "en": "Sell the cumin",
+        "gu": "જીરું વેચો",
+        "hi": "जीरा बेचें"
+      },
+      "description": {
+        "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+        "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
+    }
+  ],
+  "irrigation_count": 4,
+  "water_need_mm": 200
+}

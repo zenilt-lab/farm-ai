@@ -15,7 +15,7 @@ from app.schemas import PivotRequest, PlanTaskOut, SeasonPlanCreate, SeasonPlanO
 from app.security import get_current_user
 from app.services.formatting import litres_text, today_in_india
 from app.services.pivot_engine import add_disease_task
-from app.services.rules_engine import fit_to_today, generate_plan_tasks, load_crop, possible_sowing_date
+from app.services.rules_engine import fit_to_today, for_sowing, generate_plan_tasks, load_crop, possible_sowing_date
 from app.services.share_page import render_checklist, render_missing
 from app.services.storage import save_photo
 from app.services.weather_moves import apply_weather_moves, current_plans, forecast_is_usable
@@ -82,6 +82,7 @@ def create_plan(
 
     today = today_in_india()
     sowing_date = possible_sowing_date(crop_rule, payload.sowing_date, today)
+    crop_rule = for_sowing(crop_rule, sowing_date)
     summary, task_dicts = generate_plan_tasks(
         crop_rule=crop_rule,
         sowing_date=sowing_date,

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bug, Camera, Check, Droplets, Package, Scissors, ShieldPlus, Shovel, Sprout, Store, Wheat, type LucideIcon } from 'lucide-react';
+import { Bug, Camera, Check, Droplets, Hand, Package, Scissors, ShieldPlus, Shovel, Sprout, Store, Wheat, type LucideIcon } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
 import { indianNumber, localDay, useI18n } from '../i18n';
 import type { PlanTask } from '../types';
@@ -12,6 +12,7 @@ const LOOK: Record<string, { icon: LucideIcon; color: string }> = {
   nursery: { icon: Sprout, color: 'bg-lime-100 text-lime-800' },
   fertilizer: { icon: Package, color: 'bg-orange-100 text-orange-700' },
   land_preparation: { icon: Shovel, color: 'bg-amber-100 text-amber-800' },
+  field_work: { icon: Hand, color: 'bg-lime-100 text-lime-800' },
   spraying: { icon: Bug, color: 'bg-purple-100 text-purple-700' },
   treatment: { icon: ShieldPlus, color: 'bg-red-100 text-red-700' },
   harvest: { icon: Scissors, color: 'bg-yellow-100 text-yellow-800' },

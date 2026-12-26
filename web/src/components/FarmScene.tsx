@@ -1,5 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { lookOf, type CropLook } from '../cropLooks';
 import { TURNS, type Growth } from '../growth';
+import type { WorldSky } from '../farm3d/world';
+import { skyColors } from '../sky';
+import { isUp } from '../sun';
 
 const W = 360;
 const H = 215;
@@ -22,11 +26,7 @@ export interface ScenePlot {
   badge?: 'water' | 'work';
 }
 
-export interface Sky {
-  hour: number;
-  rain: boolean;
-  windy: boolean;
-}
+export type Sky = Pick<WorldSky, 'sun' | 'rain' | 'cloud' | 'fog'> & { windy: boolean };
 
 export type Cheer = 'water' | 'work' | null;
 
@@ -39,6 +39,52 @@ const between = (from: number, to: number, x: number) => Math.min(1, Math.max(0,
 
 function Leaf({ x, y, r, turn, fill }: { x: number; y: number; r: number; turn: number; fill: string }) {
   return <ellipse cx={x} cy={y} rx={r} ry={r * 0.55} fill={fill} transform={`rotate(${turn} ${x} ${y})`} />;
+}
+
+/** A plant drawn from its description in cropLooks.ts */
+function PlantOf({ look, growth: { part, phase }, size }: { look: CropLook; growth: Growth; size: number }) {
+  const flowers = phase === 'flower';
+  const fruit = phase === 'fruit' || phase === 'ripe';
+  const dry = between(0.8, 1, part);
+  const green = mix(look.leaf, '#D8B24A', look.below ? dry * 0.5 : dry * 0.8);
+  const fruitColor = mix(look.fruit, look.ripe, between(0.75, 0.95, part));
+  const k = size * look.tall;
+
+  if (look.shape === 'grass') {
+    return (
+      <g transform={`scale(${k})`} strokeLinecap="round">
+        {[[-8, -27], [0, -39], [8, -30]].map(([x, y]) => (
+          <g key={x}>
+            <path d={`M${x * 0.25} 0Q${x * 0.4} ${y * 0.6} ${x} ${y}`} stroke={green} strokeWidth="2.6" fill="none" />
+            {(flowers || fruit) && <ellipse cx={x} cy={y - 3} rx="2.8" ry={flowers ? 4.5 : 6.5} fill={flowers ? look.flower : fruitColor} transform={`rotate(${x * 1.5} ${x} ${y})`} />}
+          </g>
+        ))}
+        {[[-7, -15, 40], [7, -18, -40]].map(([x, y, a]) => <Leaf key={x} x={x} y={y} r={8} turn={a} fill={green} />)}
+      </g>
+    );
+  }
+  if (look.shape === 'bulb') {
+    return (
+      <g strokeLinecap="round">
+        {fruit && <ellipse cy="1" rx={5.5 * between(0.3, 0.85, part) + 1} ry={4.5 * between(0.3, 0.85, part) + 1} fill={fruitColor} stroke="#00000030" strokeWidth=".6" />}
+        <g transform={`scale(${k})`} fill="none">
+          {[[-10, -27], [-4, -36], [3, -38], [9, -28]].map(([x, y]) => <path key={x} d={`M${x * 0.2} 0Q${x * 0.3} ${y * 0.7} ${x} ${y}`} stroke={green} strokeWidth="3" />)}
+        </g>
+      </g>
+    );
+  }
+  const spots = [[-8, -14], [8, -18], [-6, -27], [6, -31], [0, -38]];
+  return (
+    <>
+      {fruit && look.below && [-7, 0, 7].map((x) => <ellipse key={x} cx={x} cy="6" rx={3.4 * between(0.4, 0.85, part) + 1} ry={2.6 * between(0.4, 0.85, part) + 0.8} fill={fruitColor} stroke="#00000030" strokeWidth=".5" />)}
+      <g transform={`scale(${k})`}>
+        <path d="M0 0V-35M0 -8L-8 -15M0 -12L8 -19M0 -21L-6 -28" stroke={mix(look.leaf, '#7C5A3A', 0.5)} strokeWidth="2" fill="none" strokeLinecap="round" />
+        {[[-8, -12, 25], [8, -16, -25], [-7, -23, 25], [7, -26, -25], [-3, -33, 50], [4, -8, -10]].map(([x, y, a]) => <Leaf key={`${x}${y}`} x={x} y={y} r={6.5} turn={a} fill={green} />)}
+        {flowers && spots.map(([x, y]) => <circle key={y} cx={x} cy={y} r="2.8" fill={look.flower} />)}
+        {fruit && !look.below && spots.map(([x, y]) => <ellipse key={y} cx={x} cy={y + 1} rx="2" ry="4.2" fill={fruitColor} transform={`rotate(${x * 3} ${x} ${y})`} />)}
+      </g>
+    </>
+  );
 }
 
 /** One plant, standing on 0,0 and about 40 high when it is grown */
@@ -118,7 +164,10 @@ function Plant({ cropId, growth: { part, phase } }: { cropId: string; growth: Gr
     );
   }
 
-  // wheat, and any crop without its own drawing
+  const look = lookOf(cropId);
+  if (look) return <PlantOf look={look} growth={{ day: 0, part, phase }} size={size} />;
+
+  // wheat
   const green = mix('#22C55E', '#E0A526', between(0.74, 0.92, part));
   const dark = mix('#15803D', '#C88A15', between(0.74, 0.92, part));
   return (
@@ -133,14 +182,6 @@ function Plant({ cropId, growth: { part, phase } }: { cropId: string; growth: Gr
       ))}
     </g>
   );
-}
-
-export function skyColors(hour: number, rain: boolean): [string, string] {
-  if (hour < 5 || hour >= 20) return ['#0F1B3D', '#33457F'];
-  if (rain) return ['#64748B', '#B6C3D1'];
-  if (hour < 7.5) return ['#7DA8E0', '#FFD9A8'];
-  if (hour >= 17.5) return ['#6C7BC4', '#FDBA74'];
-  return ['#38A5F0', '#D5F0FF'];
 }
 
 const DROPS = [[14, 0], [52, 34], [88, 12], [121, 50], [158, 22], [196, 44], [231, 6], [262, 38], [299, 18], [338, 48], [35, 66], [142, 74], [215, 80], [318, 78]];
@@ -177,9 +218,9 @@ export function FarmScene({
     return () => watch.disconnect();
   }, []);
 
-  const night = sky.hour < 5 || sky.hour >= 20;
-  const [top, low] = skyColors(sky.hour, sky.rain);
-  const across = between(5, 20, sky.hour);
+  const night = sky.sun.height < -4;
+  const [top, low] = skyColors(sky);
+  const { across } = sky.sun;
   const sun = { x: 24 + 312 * across, y: 78 - 56 * Math.sin(Math.PI * across) };
   const at = (u: number, y: number) => {
     const k = (y - FIELD_TOP) / (FIELD_END - FIELD_TOP);
@@ -202,7 +243,7 @@ export function FarmScene({
           <g className="scene-twinkle" fill="#fff">{STARS.map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.2" />)}</g>
           <path d="M296 20a17 17 0 1 0 12 28a14 14 0 0 1 -12 -28Z" fill="#FEF9C3" />
         </>
-      ) : !sky.rain && (
+      ) : !sky.rain && isUp(sky.sun) && (
         <g transform={`translate(${sun.x} ${sun.y})`}>
           <circle className="scene-glow" r="22" fill="#FDE68A" opacity=".45" /><circle r="13" fill="#FBBF24" />
         </g>
@@ -210,7 +251,7 @@ export function FarmScene({
       <g className="scene-cloud" fill={sky.rain ? '#475569' : '#fff'} opacity={night ? 0.25 : 0.88}>
         <path d="M40 40a11 11 0 0 1 20 -7a14 14 0 0 1 25 5a9 9 0 0 1 -2 18h-40a8 8 0 0 1 -3 -16Z" />
         <path d="M206 30a9 9 0 0 1 16 -6a12 12 0 0 1 21 5a8 8 0 0 1 -2 15h-33a7 7 0 0 1 -2 -14Z" opacity=".85" />
-        {sky.rain && <path d="M116 26a13 13 0 0 1 24 -8a16 16 0 0 1 29 6a10 10 0 0 1 -2 20h-48a9 9 0 0 1 -3 -18Z" />}
+        {sky.rain > 0 && <path d="M116 26a13 13 0 0 1 24 -8a16 16 0 0 1 29 6a10 10 0 0 1 -2 20h-48a9 9 0 0 1 -3 -18Z" />}
       </g>
       {!night && !sky.rain && (
         <g className="scene-birds" fill="none" stroke="#33415599" strokeWidth="1.6" strokeLinecap="round">

@@ -1,13 +1,13 @@
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 
 import httpx
 import pytest
 
 from app.config import settings
 from app.database import SessionLocal
-from app.models import MandiPrice
-from app.services import market_service, price_talk
+from app.models import MandiPrice, PriceMonth
+from app.services import market_service, price_feed, price_history, price_talk
 from app.services.formatting import today_in_india
 from app.services.places import locate_market
 from tests.test_farmer_basics import API, client, demo  # noqa: F401
@@ -20,7 +20,7 @@ def record(market, price, day, commodity="Wheat", district="Rajkot", state="Guja
 
 @pytest.fixture
 def government(monkeypatch):
-    """A pretend government server. Change .records or .down to change its answer."""
+    """A pretend government server with both lists. Change .records or .down to change its answer."""
     class Server:
         records, down, calls = [], False, 0
 
@@ -28,16 +28,32 @@ def government(monkeypatch):
         Server.calls += 1
         if Server.down:
             raise httpx.ReadTimeout("no answer")
-        rows = [r for r in Server.records if r["commodity"].startswith(params["filters[commodity]"])]
-        return httpx.Response(200, json={"records": rows}, request=httpx.Request("GET", url))
+        wanted = {k[8:-1].lower(): v for k, v in params.items() if k.startswith("filters")}
+        rows = [r for r in Server.records if all(r[k] == v for k, v in wanted.items())]
+        if url == price_feed.DAILY_URL:  # this list writes its columns another way, and does not have today yet
+            rows = [{k.title(): v for k, v in r.items()} for r in rows if r["arrival_date"] != today_in_india().strftime("%d/%m/%Y")]
+        else:
+            rows = [r for r in rows if r["arrival_date"] == today_in_india().strftime("%d/%m/%Y")]
+        return httpx.Response(200, json={"records": rows[params["offset"]:][: params["limit"]]}, request=httpx.Request("GET", url))
 
     monkeypatch.setattr(settings, "DATA_GOV_IN_API_KEY", "test-key")
-    monkeypatch.setattr(market_service.httpx, "get", get)
-    monkeypatch.setattr(market_service, "_next_refresh", 0.0)
+    monkeypatch.setattr(price_feed.httpx, "get", get)
+    monkeypatch.setattr(price_feed, "add_finished_months", lambda _db: None)
+    monkeypatch.setattr(price_feed, "_next_refresh", 0.0)
     yield Server
+    settle()
     with SessionLocal() as db:
         db.query(MandiPrice).filter(MandiPrice.is_sample.is_(False)).delete()
         db.commit()
+
+
+def settle():
+    """Waits until the background update is over."""
+    for _ in range(100):
+        if price_feed._lock.acquire(blocking=False):
+            price_feed._lock.release()
+            return
+        time.sleep(0.02)
 
 
 def sell(client, headers, farm_id, crop="wheat"):
@@ -74,11 +90,13 @@ def test_government_server_is_asked_rarely_and_may_be_down(client, government, m
     yesterday = today_in_india() - timedelta(days=1)
     government.records = [record("Rajkot APMC", 3000, yesterday)]
     sell(client, headers, farm_id)
+    time.sleep(0.1)
+    settle()
     asked = government.calls
     sell(client, headers, farm_id)
     assert government.calls == asked, "saved prices are used in between"
     government.down = True
-    monkeypatch.setattr(market_service, "_next_refresh", 0.0)
+    monkeypatch.setattr(price_feed, "_next_refresh", 0.0)
     est = sell(client, headers, farm_id)
     assert est["mandis"][0]["price_date"] == str(yesterday), "the last real price stays, with its date"
     assert "test-key" not in caplog.text
@@ -90,7 +108,7 @@ def test_saved_prices_show_at_once_and_update_behind(client, government, monkeyp
     government.records = [record("Rajkot APMC", 3000, today)]
     sell(client, headers, farm_id)
     government.records = [record("Rajkot APMC", 3500, today)]
-    monkeypatch.setattr(market_service, "_next_refresh", 0.0)
+    monkeypatch.setattr(price_feed, "_next_refresh", 0.0)
     assert sell(client, headers, farm_id)["mandis"][0]["modal_price_inr_per_qtl"] == 3000
     for _ in range(50):
         if sell(client, headers, farm_id)["mandis"][0]["modal_price_inr_per_qtl"] == 3500:
@@ -106,9 +124,9 @@ def test_half_filled_government_list_loses_no_market(client, government, monkeyp
     government.records = [record("Rajkot APMC", 3000, today), record("Upleta APMC", 2900, today)]
     sell(client, headers, farm_id)
     government.records = [record("Upleta APMC", 2950, today)]
-    monkeypatch.setattr(market_service, "_next_refresh", 0.0)
+    monkeypatch.setattr(price_feed, "_next_refresh", 0.0)
     with SessionLocal() as db:
-        market_service.refresh_live_prices(db)
+        price_feed.refresh_india(db)
     prices = {m["mandi_name"]: m["modal_price_inr_per_qtl"] for m in sell(client, headers, farm_id)["mandis"]}
     assert prices == {"Rajkot APMC": 3000, "Upleta APMC": 2950}
 
@@ -161,7 +179,7 @@ def test_helper_asks_which_crop_then_answers_from_the_farm(client, government):
         ("ક્યાં વેચું?", "gu", "કપાસ"), ("कहां बेचूं?", "hi", "कपास"),
     ):
         first = ask(client, headers, farm_id, question, language)
-        assert len(first["choices"]) == 4 and answer in " ".join(first["choices"]) and "₹" not in first["reply"]
+        assert len(first["choices"]) == 8 and answer in " ".join(first["choices"]) and "₹" not in first["reply"]
         second = ask(client, headers, farm_id, answer, language, first["asked"])
         assert "Rajkot" in second["reply"] and "₹" in second["reply"] and "choices" not in second
     # an older app sends only the crop name
@@ -189,7 +207,7 @@ def test_helper_uses_the_place_the_farmer_names(client, government, monkeypatch)
     reply = ask(client, headers, farm_id, "price of kotan in Delhi")["reply"]
     assert "no Cotton price from Delhi" in reply and "Rajkot ₹7,300" in reply
     heard.update(crop="another", place=None)
-    assert ask(client, headers, farm_id, "price of onion")["reply"].startswith("I only have prices for")
+    assert ask(client, headers, farm_id, "price of dragon fruit")["reply"].startswith("I do not have the price of that crop")
 
 
 def test_road_goes_around_the_gulf():
@@ -206,3 +224,74 @@ def test_market_places():
     assert near(locate_market("Gujarat", "Gir Somnath", "Una APMC"), 20.82, 71.04)
     assert near(locate_market("Gujarat", "Bhavnagar", "Taleja APMC"), 21.35, 72.03)
     assert locate_market("Nowhere", "Nothing", "None APMC") is None
+
+
+def test_a_typing_mistake_is_not_a_price(client, government):
+    _, headers, farm_id = demo(client)
+    today = today_in_india()
+    good = [record(f"{town} APMC", 7000 + i, today, "Cotton") for i, town in enumerate(("Gondal", "Rajkot", "Jetpur", "Upleta", "Dhoraji"))]
+    government.records = [*good, record("Jasdan APMC", 1400, today, "Cotton")]  # the price for 20 kg
+    assert "Jasdan APMC" not in {m["mandi_name"] for m in sell(client, headers, farm_id, "cotton")["mandis"]}
+
+
+def test_a_crop_with_prices_only(client, government):
+    _, headers, farm_id = demo(client)
+    government.records = [record("Rajkot APMC", 1500, today_in_india(), "Brinjal")]
+    est = sell(client, headers, farm_id, "brinjal")
+    assert est["local_mandis"][0]["modal_price_inr_per_qtl"] == 1500 and "income_range_inr" not in est
+    assert len(est["price_history"]["usual"]) == 12
+    assert "₹1,500" in ask(client, headers, farm_id, "રીંગણનો ભાવ શું છે?", "gu")["reply"]
+    assert client.get(f"{API}/farms/{farm_id}/harvest-estimate?crop_id=gold", headers=headers).status_code == 404
+
+
+def test_old_spelling_and_yesterdays_list(client, government):
+    _, headers, farm_id = demo(client)
+    yesterday = today_in_india() - timedelta(days=1)
+    government.records = [record("Rajkot APMC", 7200, yesterday, "Green Gram (Moong)(Whole)"), record("Rajkot APMC", 9000, yesterday, "Green Gram Dal(Moong Dal)")]
+    best = sell(client, headers, farm_id, "moong")["local_mandis"][0]
+    assert best["modal_price_inr_per_qtl"] == 7200 and best["price_date"] == str(yesterday)
+
+
+def test_price_at_harvest():
+    year = today_in_india().year + 1
+    prices = {f"{y}-{m:02d}": (4000 if m == 7 else 1000) for y in range(year - 5, year) for m in range(1, 13)}
+    july = date(year, 7, 15) if (date(year, 7, 15) - today_in_india()).days > 40 else date(year + 1, 7, 15)
+    assert price_history.harvest_price(prices, "tomato", 1000, july)["price"] == 2000  # between today and a usual July
+    assert price_history.harvest_price(prices, "wheat", 1000, july)["price"] == 1000  # today's price is the best guess
+    assert price_history.harvest_price(prices, "tomato", 1000, today_in_india())["price"] == 1000
+    guess = price_history.harvest_price(prices, "tomato", 1000, july)
+    assert guess["low"] < guess["price"] < guess["high"]
+    shown = price_history.history_of(prices)
+    assert shown["dear_month"] == 7 and shown["usual"][6] == 4000 and len(shown["recent"]) == 12
+
+
+def test_real_history_is_whole():
+    for crop_id in price_history.price_crops():
+        months = price_history._bundled()[crop_id]["months"]
+        assert len(months) >= 24 and all(100 < p < 60000 for p in months.values()), crop_id
+
+
+def test_finished_months_join_the_history(client, monkeypatch):
+    monkeypatch.setattr(price_feed, "today_in_india", lambda: date(2027, 2, 3))
+    monkeypatch.setattr(price_feed, "last_bundled_month", lambda: "2026-11")
+    price = lambda p: {"day": date(2026, 12, 3), "low": p, "modal": p, "high": p}  # noqa: E731
+    markets = {("onion", "Gujarat", "Rajkot", "A"): price(1000), ("onion", "Gujarat", "Rajkot", "B"): price(2000), ("castor", "Gujarat", "Rajkot", "A"): price(6000)}
+    monkeypatch.setattr(price_feed, "_download", lambda *_a, **_k: markets)
+    with SessionLocal() as db:
+        try:
+            price_feed.add_finished_months(db)
+            saved = {(m.crop_id, m.month): m.price_inr_per_qtl for m in db.query(PriceMonth)}
+            assert saved == {("onion", "2026-12"): 1500, ("onion", "2027-01"): 1500}  # one market is too few for castor
+            assert list(price_history.monthly_prices(db, "onion"))[-1] == "2027-01"
+        finally:
+            db.query(PriceMonth).delete()
+            db.commit()
+
+
+@pytest.mark.parametrize("said,crops", [
+    ("મગફળીનો ભાવ શું છે", ["groundnut"]), ("મગનો ભાવ", ["moong"]), ("તલ વેચવા છે", ["sesame"]), ("તલાટી ક્યાં છે", []),
+    ("मूंगफली का भाव", ["groundnut"]), ("मूंग का भाव", ["moong"]), ("आमदनी कितनी", []), ("कपास और जीरा", ["cotton", "cumin"]),
+    ("cotton seed price", []), ("red chilli price", ["dry_chilli"]), ("price of 5 grams", []), ("total price today", []), ("sweet potato", []),
+])
+def test_crops_are_heard_in_three_languages(said, crops):
+    assert price_talk.crops_heard(said) == crops

@@ -170,7 +170,7 @@ class PlanTask(Base):
     plan_id = Column(Integer, ForeignKey("season_plans.id", ondelete="CASCADE"), nullable=False, index=True)
     due_date = Column(Date, nullable=False, index=True)
     original_date = Column(Date, nullable=False)
-    category = Column(String(48), nullable=False)  # land_preparation | seed_quantity | nursery | fertilizer | sowing | watering | spraying | harvest | selling | treatment
+    category = Column(String(48), nullable=False)  # land_preparation | seed_quantity | nursery | fertilizer | sowing | watering | field_work | spraying | harvest | selling | treatment
     title = Column(String(200), nullable=False)
     title_i18n = Column(JSON, default=dict, nullable=False)
     description = Column(Text, default="", nullable=False)
@@ -209,6 +209,16 @@ class LeafCheck(Base):
     inorganic_options = Column(JSON, default=list, nullable=False)
     data_label = Column(String(32), default="SIMULATED", nullable=False)  # LIVE_AI | SIMULATED
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class PriceMonth(Base):
+    """The middle price of a crop in Gujarat in one month, for months newer than data/price_history.json."""
+
+    __tablename__ = "price_months"
+
+    crop_id = Column(String(48), primary_key=True)
+    month = Column(String(7), primary_key=True)  # 2026-12
+    price_inr_per_qtl = Column(Float, nullable=False)
 
 
 class StoredPhoto(Base):

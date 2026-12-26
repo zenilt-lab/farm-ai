@@ -1,0 +1,730 @@
+{
+  "crop_id": "sesame",
+  "name": {
+    "en": "Sesame",
+    "gu": "તલ",
+    "hi": "तिल"
+  },
+  "season": "Kharif",
+  "sowing_months": [
+    6,
+    7
+  ],
+  "duration_days": 88,
+  "suitable_soil_types": [
+    "loamy",
+    "sandy_loam",
+    "black_cotton",
+    "alluvial"
+  ],
+  "optimal_ph": [
+    5.5,
+    8.0
+  ],
+  "water_need_mm": 150,
+  "water_level": "Low",
+  "temp_range_c": [
+    25,
+    35
+  ],
+  "heat_stress_threshold_c": 40,
+  "risk_base": "High",
+  "source": "JAU package of practices for sesame; NAU water tables",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 3,
+  "seed_rate_note": "2.5-3 kg per hectare.",
+  "has_nursery": false,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 50,
+    "p": 25,
+    "k": 40,
+    "fym_tonnes": 10
+  },
+  "yield_qtl_per_ha": {
+    "low": 2.7,
+    "expected": 5.0,
+    "high": 8.5,
+    "note": "Directorate of Agriculture Gujarat, average of 2022-23 to 2024-25, kharif crop; low and high are district averages."
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 9900,
+    "seed": 1900,
+    "fertilizer": 4300,
+    "irrigation": 2400,
+    "labour_and_harvest": 24700,
+    "organic_protection": 2600,
+    "total": 45800,
+    "note": "Gujarat, 2024-25: paid costs and family labour, no rent for own land. The farmer's own numbers replace it."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 10346,
+  "market_note": "MSP for kharif 2026-27 (PIB, 13 May 2026).",
+  "schedule": [
+    {
+      "day_offset": -10,
+      "category": "land_preparation",
+      "title": {
+        "en": "Plough the field and mix compost",
+        "gu": "ખેતર ખેડો અને છાણિયું ખાતર ભેળવો",
+        "hi": "खेत जोतें और गोबर की खाद मिलाएं"
+      },
+      "description": {
+        "en": "Make drains, so that rain water does not stand in the field.",
+        "gu": "નીક બનાવો, જેથી વરસાદનું પાણી ખેતરમાં ન ભરાય.",
+        "hi": "नालियां बनाएं, ताकि बारिश का पानी खेत में न रुके।"
+      },
+      "quantity_rule": {
+        "type": "fym",
+        "per_ha": 10000,
+        "unit": "kg",
+        "label": "Well-rotted FYM / Compost"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": -2,
+      "category": "seed_quantity",
+      "title": {
+        "en": "Prepare the seed",
+        "gu": "બી તૈયાર કરો",
+        "hi": "बीज तैयार करें"
+      },
+      "description": {
+        "en": "Keep the seed in water for 8 hours, then dry it for 12 hours in the shade. Mix with fine sand to sow evenly.",
+        "gu": "બી 8 કલાક પાણીમાં પલાળો, પછી 12 કલાક છાંયડે સૂકવો. સરખું વાવવા ઝીણી રેતી ભેળવો.",
+        "hi": "बीज 8 घंटे पानी में भिगोएं, फिर 12 घंटे छाया में सुखाएं। बराबर बोने के लिए बारीक रेत मिलाएं।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 3,
+        "unit": "kg",
+        "label": "Seed",
+        "trichoderma_g_per_kg": null
+      },
+      "weather_sensitive": [],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Put fertilizer before sowing",
+        "gu": "વાવણી પહેલાં ખાતર આપો",
+        "hi": "बुवाई से पहले खाद डालें"
+      },
+      "description": {
+        "en": "Spread it evenly and mix it into the soil.",
+        "gu": "સરખું ફેલાવો અને જમીનમાં ભેળવો.",
+        "hi": "समान रूप से फैलाएं और मिट्टी में मिलाएं।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 0.5,
+        "p_fraction": 1.0,
+        "k_fraction": 1.0
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Sow the sesame",
+        "gu": "તલ વાવો",
+        "hi": "तिल बोएं"
+      },
+      "description": {
+        "en": "Keep 45 cm between lines and 10 cm between plants. Put the seed 2-3 cm deep.",
+        "gu": "બે હાર વચ્ચે 45 સે.મી. અને બે છોડ વચ્ચે 10 સે.મી. રાખો. બી 2-3 સે.મી. ઊંડું વાવો.",
+        "hi": "कतारों में 45 सेमी और पौधों में 10 सेमी दूरी रखें। बीज 2-3 सेमी गहरा बोएं।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "45 cm x 10 cm"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 14,
+      "category": "field_work",
+      "title": {
+        "en": "Remove extra plants and weeds",
+        "gu": "વધારાના છોડ અને નીંદણ કાઢો",
+        "hi": "ज़्यादा पौधे और खरपतवार निकालें"
+      },
+      "description": {
+        "en": "Keep 10 cm between two plants. Remove weeds too.",
+        "gu": "બે છોડ વચ્ચે 10 સે.મી. રાખો. નીંદણ પણ કાઢો.",
+        "hi": "दो पौधों में 10 सेमी दूरी रखें। खरपतवार भी निकालें।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 30,
+      "category": "field_work",
+      "title": {
+        "en": "Remove the weeds",
+        "gu": "નીંદણ કાઢો",
+        "hi": "खरपतवार निकालें"
+      },
+      "description": {
+        "en": "Pull them out by hand or use a hoe. Weeds eat the crop's food and water.",
+        "gu": "હાથથી કે કોદાળીથી કાઢો. નીંદણ પાકનું ખાતર અને પાણી ખાઈ જાય છે.",
+        "hi": "हाथ से या खुरपी से निकालें। खरपतवार फसल की खाद और पानी खा जाते हैं।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 35,
+      "category": "fertilizer",
+      "title": {
+        "en": "Give urea",
+        "gu": "યુરિયા આપો",
+        "hi": "यूरिया दें"
+      },
+      "description": {
+        "en": "Give it after watering, when you can walk in the field. Keep it off wet leaves.",
+        "gu": "પાણી આપ્યા પછી, ખેતરમાં ચાલી શકાય ત્યારે આપો. ભીનાં પાન પર ન પડવા દો.",
+        "hi": "पानी देने के बाद, जब खेत में चल सकें तब दें। गीली पत्तियों पर न पड़ने दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.5
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 42,
+      "category": "spraying",
+      "title": {
+        "en": "Look for insects and spray neem oil",
+        "gu": "જીવાત જુઓ અને લીમડાનું તેલ છાંટો",
+        "hi": "कीड़े देखें और नीम तेल छिड़कें"
+      },
+      "description": {
+        "en": "Look for leaves tied together with threads, and flowers that turn into small leaves. Pull out those plants.",
+        "gu": "તારથી બંધાયેલાં પાન અને ફૂલની જગ્યાએ નાનાં પાન જુઓ. તેવા છોડ ઉપાડી લો.",
+        "hi": "धागे से जुड़ी पत्तियां और फूल की जगह छोटी पत्तियां देखें। ऐसे पौधे उखाड़ दें।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm (3 ml/L water)"
+      },
+      "weather_sensitive": [
+        "rain",
+        "heat"
+      ],
+      "source": "NCONF Organic IPM"
+    },
+    {
+      "day_offset": 42,
+      "category": "watering",
+      "title": {
+        "en": "Give water, only if it has not rained",
+        "gu": "વરસાદ ન પડ્યો હોય તો જ પાણી આપો",
+        "hi": "बारिश न हुई हो तभी पानी दें"
+      },
+      "description": {
+        "en": "Flowers and grains need water now. If the soil is wet, skip it.",
+        "gu": "ફૂલ અને દાણા માટે અત્યારે પાણી જોઈએ. જમીન ભીની હોય તો જરૂર નથી.",
+        "hi": "फूल और दाने को अभी पानी चाहिए। मिट्टी गीली हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 60,
+      "category": "watering",
+      "title": {
+        "en": "Give water, only if it has not rained",
+        "gu": "વરસાદ ન પડ્યો હોય તો જ પાણી આપો",
+        "hi": "बारिश न हुई हो तभी पानी दें"
+      },
+      "description": {
+        "en": "Flowers and grains need water now. If the soil is wet, skip it.",
+        "gu": "ફૂલ અને દાણા માટે અત્યારે પાણી જોઈએ. જમીન ભીની હોય તો જરૂર નથી.",
+        "hi": "फूल और दाने को अभी पानी चाहिए। मिट्टी गीली हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 88,
+      "category": "harvest",
+      "title": {
+        "en": "Cut the sesame",
+        "gu": "તલ કાપો",
+        "hi": "तिल काटें"
+      },
+      "description": {
+        "en": "Cut when the plants turn yellow and the lower leaves drop. Stand the bundles up to dry, the seed falls out easily.",
+        "gu": "છોડ પીળા થાય અને નીચેનાં પાન ખરે ત્યારે કાપો. પૂળા ઊભા રાખી સૂકવો, દાણા સહેલાઈથી ખરે છે.",
+        "hi": "पौधे पीले हों और नीचे की पत्तियां झड़ें तब काटें। गट्ठर खड़े करके सुखाएं, दाने आसानी से गिरते हैं।"
+      },
+      "weather_sensitive": [],
+      "source": "JAU package of practices for sesame; NAU water tables"
+    },
+    {
+      "day_offset": 97,
+      "category": "selling",
+      "title": {
+        "en": "Sell the sesame",
+        "gu": "તલ વેચો",
+        "hi": "तिल बेचें"
+      },
+      "description": {
+        "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+        "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
+    }
+  ],
+  "irrigation_count": 2,
+  "other_season": {
+    "season": "Summer",
+    "sowing_months": [
+      2,
+      3
+    ],
+    "duration_days": 87,
+    "water_level": "Medium",
+    "risk_base": "Low",
+    "yield_qtl_per_ha": {
+      "low": 6.8,
+      "expected": 9.4,
+      "high": 12.6,
+      "note": "Directorate of Agriculture Gujarat, average of 2022-23 to 2024-25, summer crop; low and high are district averages."
+    },
+    "schedule": [
+      {
+        "day_offset": -10,
+        "category": "land_preparation",
+        "title": {
+          "en": "Plough the field and mix compost",
+          "gu": "ખેતર ખેડો અને છાણિયું ખાતર ભેળવો",
+          "hi": "खेत जोतें और गोबर की खाद मिलाएं"
+        },
+        "description": {
+          "en": "Make the soil fine and level, so that water does not stand anywhere.",
+          "gu": "જમીન ભરભરી અને સમતળ કરો, જેથી ક્યાંય પાણી ન ભરાય.",
+          "hi": "मिट्टी भुरभुरी और समतल करें, ताकि कहीं पानी न भरे।"
+        },
+        "quantity_rule": {
+          "type": "fym",
+          "per_ha": 10000,
+          "unit": "kg",
+          "label": "Well-rotted FYM / Compost"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": -2,
+        "category": "seed_quantity",
+        "title": {
+          "en": "Prepare the seed",
+          "gu": "બી તૈયાર કરો",
+          "hi": "बीज तैयार करें"
+        },
+        "description": {
+          "en": "Keep the seed in water for 8 hours, then dry it for 12 hours in the shade. Mix with fine sand to sow evenly.",
+          "gu": "બી 8 કલાક પાણીમાં પલાળો, પછી 12 કલાક છાંયડે સૂકવો. સરખું વાવવા ઝીણી રેતી ભેળવો.",
+          "hi": "बीज 8 घंटे पानी में भिगोएं, फिर 12 घंटे छाया में सुखाएं। बराबर बोने के लिए बारीक रेत मिलाएं।"
+        },
+        "quantity_rule": {
+          "type": "seed",
+          "per_ha": 3,
+          "unit": "kg",
+          "label": "Seed",
+          "trichoderma_g_per_kg": null
+        },
+        "weather_sensitive": [],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 0,
+        "category": "fertilizer",
+        "title": {
+          "en": "Put fertilizer before sowing",
+          "gu": "વાવણી પહેલાં ખાતર આપો",
+          "hi": "बुवाई से पहले खाद डालें"
+        },
+        "description": {
+          "en": "Spread it evenly and mix it into the soil.",
+          "gu": "સરખું ફેલાવો અને જમીનમાં ભેળવો.",
+          "hi": "समान रूप से फैलाएं और मिट्टी में मिलाएं।"
+        },
+        "quantity_rule": {
+          "type": "fertilizer_basal",
+          "n_fraction": 0.5,
+          "p_fraction": 1.0,
+          "k_fraction": 1.0
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 0,
+        "category": "sowing",
+        "title": {
+          "en": "Sow the sesame",
+          "gu": "તલ વાવો",
+          "hi": "तिल बोएं"
+        },
+        "description": {
+          "en": "Keep 30 cm between lines and 10 cm between plants. Put the seed 2-3 cm deep.",
+          "gu": "બે હાર વચ્ચે 30 સે.મી. અને બે છોડ વચ્ચે 10 સે.મી. રાખો. બી 2-3 સે.મી. ઊંડું વાવો.",
+          "hi": "कतारों में 30 सेमी और पौधों में 10 सेमी दूरी रखें। बीज 2-3 सेमी गहरा बोएं।"
+        },
+        "quantity_rule": {
+          "type": "spacing",
+          "label": "30 cm x 10 cm"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 0,
+        "category": "watering",
+        "title": {
+          "en": "Give water after sowing",
+          "gu": "વાવણી પછી પાણી આપો",
+          "hi": "बुवाई के बाद पानी दें"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 7,
+        "category": "watering",
+        "title": {
+          "en": "Give water: day 7",
+          "gu": "પાણી આપો: દિવસ 7",
+          "hi": "पानी दें: दिन 7"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 14,
+        "category": "field_work",
+        "title": {
+          "en": "Remove extra plants and weeds",
+          "gu": "વધારાના છોડ અને નીંદણ કાઢો",
+          "hi": "ज़्यादा पौधे और खरपतवार निकालें"
+        },
+        "description": {
+          "en": "Keep 10 cm between two plants. Remove weeds too.",
+          "gu": "બે છોડ વચ્ચે 10 સે.મી. રાખો. નીંદણ પણ કાઢો.",
+          "hi": "दो पौधों में 10 सेमी दूरी रखें। खरपतवार भी निकालें।"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 14,
+        "category": "watering",
+        "title": {
+          "en": "Give water: day 14",
+          "gu": "પાણી આપો: દિવસ 14",
+          "hi": "पानी दें: दिन 14"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 26,
+        "category": "watering",
+        "title": {
+          "en": "Give water: day 26",
+          "gu": "પાણી આપો: દિવસ 26",
+          "hi": "पानी दें: दिन 26"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 30,
+        "category": "field_work",
+        "title": {
+          "en": "Remove the weeds",
+          "gu": "નીંદણ કાઢો",
+          "hi": "खरपतवार निकालें"
+        },
+        "description": {
+          "en": "Pull them out by hand or use a hoe. Weeds eat the crop's food and water.",
+          "gu": "હાથથી કે કોદાળીથી કાઢો. નીંદણ પાકનું ખાતર અને પાણી ખાઈ જાય છે.",
+          "hi": "हाथ से या खुरपी से निकालें। खरपतवार फसल की खाद और पानी खा जाते हैं।"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 35,
+        "category": "fertilizer",
+        "title": {
+          "en": "Give urea",
+          "gu": "યુરિયા આપો",
+          "hi": "यूरिया दें"
+        },
+        "description": {
+          "en": "Give it after watering, when you can walk in the field. Keep it off wet leaves.",
+          "gu": "પાણી આપ્યા પછી, ખેતરમાં ચાલી શકાય ત્યારે આપો. ભીનાં પાન પર ન પડવા દો.",
+          "hi": "पानी देने के बाद, जब खेत में चल सकें तब दें। गीली पत्तियों पर न पड़ने दें।"
+        },
+        "quantity_rule": {
+          "type": "fertilizer_top_n",
+          "n_fraction": 0.5
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 38,
+        "category": "watering",
+        "title": {
+          "en": "Give water: day 38",
+          "gu": "પાણી આપો: દિવસ 38",
+          "hi": "पानी दें: दिन 38"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 42,
+        "category": "spraying",
+        "title": {
+          "en": "Look for insects and spray neem oil",
+          "gu": "જીવાત જુઓ અને લીમડાનું તેલ છાંટો",
+          "hi": "कीड़े देखें और नीम तेल छिड़कें"
+        },
+        "description": {
+          "en": "Look for leaves tied together with threads, and flowers that turn into small leaves. Pull out those plants.",
+          "gu": "તારથી બંધાયેલાં પાન અને ફૂલની જગ્યાએ નાનાં પાન જુઓ. તેવા છોડ ઉપાડી લો.",
+          "hi": "धागे से जुड़ी पत्तियां और फूल की जगह छोटी पत्तियां देखें। ऐसे पौधे उखाड़ दें।"
+        },
+        "quantity_rule": {
+          "type": "spray_ml",
+          "per_ha_ml": 1500,
+          "water_l_per_ha": 500,
+          "label": "Neem Oil 1500 ppm (3 ml/L water)"
+        },
+        "weather_sensitive": [
+          "rain",
+          "heat"
+        ],
+        "source": "NCONF Organic IPM"
+      },
+      {
+        "day_offset": 50,
+        "category": "watering",
+        "title": {
+          "en": "Give water: day 50",
+          "gu": "પાણી આપો: દિવસ 50",
+          "hi": "पानी दें: दिन 50"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 62,
+        "category": "watering",
+        "title": {
+          "en": "Give water: day 62",
+          "gu": "પાણી આપો: દિવસ 62",
+          "hi": "पानी दें: दिन 62"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 74,
+        "category": "watering",
+        "title": {
+          "en": "Give water: day 74, last time",
+          "gu": "પાણી આપો: દિવસ 74, છેલ્લી વાર",
+          "hi": "पानी दें: दिन 74, आखिरी बार"
+        },
+        "description": {
+          "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+          "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+          "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+        },
+        "quantity_rule": {
+          "type": "water_mm",
+          "per_ha_mm": 60,
+          "label": "Irrigation (~60 mm)"
+        },
+        "weather_sensitive": [
+          "rain"
+        ],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 87,
+        "category": "harvest",
+        "title": {
+          "en": "Cut the sesame",
+          "gu": "તલ કાપો",
+          "hi": "तिल काटें"
+        },
+        "description": {
+          "en": "Cut when the plants turn yellow and the lower leaves drop. Stand the bundles up to dry, the seed falls out easily.",
+          "gu": "છોડ પીળા થાય અને નીચેનાં પાન ખરે ત્યારે કાપો. પૂળા ઊભા રાખી સૂકવો, દાણા સહેલાઈથી ખરે છે.",
+          "hi": "पौधे पीले हों और नीचे की पत्तियां झड़ें तब काटें। गट्ठर खड़े करके सुखाएं, दाने आसानी से गिरते हैं।"
+        },
+        "weather_sensitive": [],
+        "source": "JAU package of practices for sesame; NAU water tables"
+      },
+      {
+        "day_offset": 96,
+        "category": "selling",
+        "title": {
+          "en": "Sell the sesame",
+          "gu": "તલ વેચો",
+          "hi": "तिल बेचें"
+        },
+        "description": {
+          "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+          "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+          "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+        },
+        "weather_sensitive": [],
+        "source": "Reminder, from the usual length of the crop"
+      }
+    ],
+    "irrigation_count": 8,
+    "water_need_mm": 480
+  }
+}

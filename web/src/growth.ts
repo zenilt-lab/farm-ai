@@ -14,6 +14,21 @@ export const TURNS: Record<string, { flower: number; fruit: number; ripe: number
   groundnut: { flower: 0.25, fruit: 0.45, ripe: 0.9 },
   cotton: { flower: 0.38, fruit: 0.5, ripe: 0.74 },
   tomato: { flower: 0.27, fruit: 0.41, ripe: 0.62 },
+  // onion and garlic are pulled out before they flower
+  cumin: { flower: 0.54, fruit: 0.62, ripe: 0.9 },
+  chickpea: { flower: 0.52, fruit: 0.63, ripe: 0.9 },
+  mustard: { flower: 0.35, fruit: 0.58, ripe: 0.9 },
+  onion: { flower: 0.5, fruit: 0.5, ripe: 0.92 },
+  garlic: { flower: 0.5, fruit: 0.5, ripe: 0.92 },
+  potato: { flower: 0.35, fruit: 0.45, ripe: 0.87 },
+  castor: { flower: 0.2, fruit: 0.35, ripe: 0.5 }, // the first of several pickings
+  bajra: { flower: 0.58, fruit: 0.7, ripe: 0.88 },
+  maize: { flower: 0.44, fruit: 0.6, ripe: 0.88 },
+  rice: { flower: 0.58, fruit: 0.7, ripe: 0.88 },
+  soybean: { flower: 0.39, fruit: 0.52, ripe: 0.88 },
+  sesame: { flower: 0.47, fruit: 0.6, ripe: 0.9 },
+  moong: { flower: 0.45, fruit: 0.6, ripe: 0.88 },
+  tur: { flower: 0.62, fruit: 0.72, ripe: 0.9 },
 };
 
 export interface Growth {
@@ -54,7 +69,11 @@ export function growthNow(plan: SeasonPlan, date: string): Growth {
 /** False while the farmer has not marked the sowing job as done */
 const isSown = (plan: SeasonPlan) => !plan.tasks.some((x) => x.category === 'sowing' && x.status === 'pending');
 
-const FRUIT: Record<string, StringKey> = { wheat: 'fruitWheat', groundnut: 'fruitGroundnut', cotton: 'fruitCotton', tomato: 'fruitTomato' };
+const FRUIT: Record<string, StringKey> = {
+  groundnut: 'fruitGroundnut', cotton: 'fruitCotton', tomato: 'fruitTomato', onion: 'fruitBulbs', garlic: 'fruitBulbs', potato: 'fruitBulbs',
+  chickpea: 'fruitPods', moong: 'fruitPods', tur: 'fruitPods', soybean: 'fruitPods', mustard: 'fruitPods', sesame: 'fruitPods',
+};
+const HAS_EARS = ['wheat', 'rice', 'bajra', 'maize'];
 
 export function phaseText(cropId: string, phase: Phase): StringKey {
   switch (phase) {
@@ -62,8 +81,8 @@ export function phaseText(cropId: string, phase: Phase): StringKey {
     case 'seed': return 'phaseSeed';
     case 'small': return 'phaseSmall';
     case 'leaves': return 'phaseLeaves';
-    case 'flower': return cropId === 'wheat' ? 'flowerWheat' : 'flowerOther';
-    case 'fruit': return FRUIT[cropId] ?? 'phaseLeaves';
+    case 'flower': return HAS_EARS.includes(cropId) ? 'flowerWheat' : 'flowerOther';
+    case 'fruit': return FRUIT[cropId] ?? 'fruitWheat';
     case 'ripe': return 'phaseRipe';
     case 'over': return 'phaseOver';
   }

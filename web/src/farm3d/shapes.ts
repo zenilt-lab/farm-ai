@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { lookOf } from '../cropLooks';
 import { TURNS, type Growth } from '../growth';
 
 type Color = string | THREE.Color;
@@ -136,7 +137,42 @@ export function plantShape(cropId: string, { part, phase }: Growth): THREE.Buffe
     return s.done(size);
   }
 
-  // wheat, and any crop without its own shape
+  const look = lookOf(cropId);
+  if (look) {
+    const green = mix(look.leaf, '#D8B24A', between(0.8, 1, part) * (look.below ? 0.5 : 0.8));
+    const color = mix(look.fruit, look.ripe, between(0.75, 0.95, part));
+    const grown = between(0.3, 0.85, part);
+    if (look.shape === 'grass') {
+      for (let i = 0; i < 3; i++) {
+        const a = i * 2.1;
+        const top: Vec = [Math.cos(a) * 0.14, 0.95 - i * 0.1, Math.sin(a) * 0.14];
+        s.stick([Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], top, 0.035, green, 0.015);
+        s.ball([Math.cos(a + 1) * 0.16, 0.4 + i * 0.1, Math.sin(a + 1) * 0.16], 0.17, green, [1.2, 0.2, 0.4], false, [0, -a - 1, 0.6]);
+        if (flowers || fruit) s.ball([top[0] * 1.1, top[1] + 0.07, top[2] * 1.1], 0.07, flowers ? look.flower : color, [1, flowers ? 1.8 : 2.4, 1]);
+      }
+    } else if (look.shape === 'bulb') {
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26;
+        s.stick([0, 0.05, 0], [Math.cos(a) * 0.22, 0.85 - (i % 2) * 0.15, Math.sin(a) * 0.22], 0.045, green, 0.012);
+      }
+      if (fruit) s.ball([0, 0.06, 0], 0.09 + 0.11 * grown, color, [1, 0.85, 1]);
+    } else {
+      s.stick([0, 0, 0], [0, 0.9, 0], 0.03, mix(look.leaf, '#7C5A3A', 0.5), 0.016);
+      const spots: Vec[] = [];
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.2;
+        const r = 0.24 - i * 0.02;
+        s.ball([Math.cos(a) * r, 0.2 + i * 0.11, Math.sin(a) * r], 0.15, i % 2 ? green : mix(look.leaf, '#0B5D2A', 0.25), [1, 0.38, 0.72], false, [0, -a, 0.3]);
+        if (i % 2 === 0) spots.push([Math.cos(a + 0.8) * (r + 0.06), 0.3 + i * 0.12, Math.sin(a + 0.8) * (r + 0.06)]);
+      }
+      if (flowers) spots.forEach((at) => s.ball(at, 0.07, look.flower));
+      if (fruit && look.below) for (const [x, z] of [[0.3, 0.1], [-0.24, 0.22], [0.02, -0.32]]) s.ball([x, 0.04, z], 0.06 + 0.06 * grown, color, [1.2, 0.85, 1]);
+      else if (fruit) spots.forEach((at) => s.ball(at, 0.05, color, [1, 2.1, 1]));
+    }
+    return s.done(size * look.tall);
+  }
+
+  // wheat
   const gold = between(0.74, 0.92, part);
   for (let i = 0; i < 5; i++) {
     const a = i * 1.26;
@@ -172,7 +208,17 @@ export function characterShape(cropId: string): { body: THREE.BufferGeometry; fa
     feet('#B98549');
     return { body: s.done(), faceY: 1.2, faceZ: 0.4, faceSize: 0.68 };
   }
-  s.ball([0, 0.72, 0], 0.5, '#F7C948', [1, 1.2, 0.95], true);
+  const look = lookOf(cropId);
+  if (look && look.shape !== 'grass') {
+    const round = look.shape === 'bulb' || look.below;
+    s.ball([0, 0.7, 0], 0.55, look.shape === 'bulb' ? look.ripe : look.fruit, round ? [1.05, 0.95, 1] : [0.85, 1.2, 0.9], true);
+    const top = round ? 1.2 : 1.32;
+    for (const x of [-0.2, 0, 0.2]) s.stick([x * 0.3, top - 0.08, 0], [x, top + (x ? 0.32 : 0.45), 0], 0.06, look.leaf, 0.025);
+    if (look.shape === 'bush') for (const x of [-0.24, 0.24]) s.ball([x, top + 0.2, 0], 0.2, look.leaf, [1.3, 0.35, 0.7], false, [0, 0, -x * 2]).ball([x * 1.2, top + 0.32, 0.05], 0.08, look.flower);
+    feet('#8B6B3F');
+    return { body: s.done(), faceY: 0.72, faceZ: round ? 0.56 : 0.5, faceSize: 0.86 };
+  }
+  s.ball([0, 0.72, 0], 0.5, look?.ripe ?? '#F7C948', [1, 1.2, 0.95], true);
   for (let row = 0; row < 3; row++) for (const x of [-0.2, 0.2]) s.ball([x * (1 - row * 0.3), 1.22 + row * 0.2, 0], 0.17, row % 2 ? '#F2B632' : '#FAD567', [0.9, 1.3, 0.9], false, [0, 0, -x * 1.6]);
   s.stick([0, 1.6, 0], [0, 2.05, 0], 0.025, '#D99A1C', 0.008).stick([-0.1, 1.6, 0], [-0.24, 2, 0], 0.025, '#D99A1C', 0.008).stick([0.1, 1.6, 0], [0.24, 2, 0], 0.025, '#D99A1C', 0.008);
   s.ball([-0.52, 0.5, 0], 0.22, '#34C759', [1.5, 0.35, 0.6], false, [0, 0, -0.6]).ball([0.52, 0.5, 0], 0.22, '#34C759', [1.5, 0.35, 0.6], false, [0, 0, 0.6]);

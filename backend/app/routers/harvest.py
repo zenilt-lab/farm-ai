@@ -11,6 +11,7 @@ from app.models import Farm, SeasonPlan, User
 from app.schemas import CostsUpdate
 from app.security import get_current_user
 from app.services.market_service import estimate_harvest_and_mandis
+from app.services.price_crops import price_crops
 from app.services.own_costs import save_crop, save_transport
 
 router = APIRouter(prefix="/farms/{farm_id}", tags=["Harvest, Mandis & Monitoring"])
@@ -32,6 +33,8 @@ def harvest_estimate(
     current_user: User = Depends(get_current_user),
 ):
     farm = _owned_farm(db, farm_id, current_user.id)
+    if crop_id not in price_crops():
+        raise HTTPException(status_code=404, detail="Unknown crop.")
     eff_area = area_ha or (farm.area_ha if farm.area_ha > 0 else 1.0)
     planted = (
         db.query(SeasonPlan).filter(SeasonPlan.farm_id == farm.id, SeasonPlan.crop_id == crop_id).order_by(SeasonPlan.id.desc()).first()

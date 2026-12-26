@@ -1,0 +1,357 @@
+{
+  "crop_id": "mustard",
+  "name": {
+    "en": "Mustard",
+    "gu": "રાઈ",
+    "hi": "सरसों"
+  },
+  "season": "Rabi",
+  "sowing_months": [
+    10
+  ],
+  "duration_days": 112,
+  "suitable_soil_types": [
+    "sandy_loam",
+    "loamy",
+    "clay_loam",
+    "alluvial"
+  ],
+  "water_level": "Low",
+  "temp_range_c": [
+    17,
+    22
+  ],
+  "risk_base": "Low",
+  "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 3.5,
+  "seed_rate_note": "3-3.5 kg per hectare.",
+  "has_nursery": false,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 50,
+    "p": 50,
+    "k": 0,
+    "fym_tonnes": 0
+  },
+  "yield_qtl_per_ha": {
+    "low": 16.2,
+    "expected": 19.5,
+    "high": 20.7,
+    "note": "Directorate of Agriculture Gujarat, average of 2022-23 to 2024-25; low and high are district averages."
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 12800,
+    "seed": 3200,
+    "fertilizer": 6900,
+    "irrigation": 7000,
+    "labour_and_harvest": 28500,
+    "organic_protection": 600,
+    "total": 59000,
+    "note": "Gujarat, 2024-25: paid costs and family labour, no rent for own land. The farmer's own numbers replace it."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 6613,
+  "market_note": "MSP for the 2027-28 rabi marketing season (PIB, 30 September 2026).",
+  "schedule": [
+    {
+      "day_offset": -10,
+      "category": "land_preparation",
+      "title": {
+        "en": "Plough the field",
+        "gu": "ખેતર ખેડો",
+        "hi": "खेत जोतें"
+      },
+      "description": {
+        "en": "Mustard seed is very small. Make the soil fine and level.",
+        "gu": "રાઈનું બી બહુ ઝીણું હોય છે. જમીન ભરભરી અને સમતળ કરો.",
+        "hi": "सरसों का बीज बहुत छोटा होता है। मिट्टी भुरभुरी और समतल करें।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": -5,
+      "category": "watering",
+      "title": {
+        "en": "Give water before sowing",
+        "gu": "વાવણી પહેલાં પાણી આપો",
+        "hi": "बुवाई से पहले पानी दें"
+      },
+      "description": {
+        "en": "Sow when the soil is moist but not sticky.",
+        "gu": "જમીન ભેજવાળી હોય પણ ચીકણી ન હોય ત્યારે વાવો.",
+        "hi": "मिट्टी नम हो पर चिपचिपी न हो तब बोएं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": -1,
+      "category": "seed_quantity",
+      "title": {
+        "en": "Prepare the seed",
+        "gu": "બી તૈયાર કરો",
+        "hi": "बीज तैयार करें"
+      },
+      "description": {
+        "en": "Mix the Trichoderma powder with the seed on the day before.",
+        "gu": "આગલા દિવસે બી સાથે ટ્રાયકોડર્મા પાવડર ભેળવો.",
+        "hi": "एक दिन पहले बीज में ट्राइकोडर्मा पाउडर मिलाएं।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 3.5,
+        "unit": "kg",
+        "label": "Seed",
+        "trichoderma_g_per_kg": 6
+      },
+      "weather_sensitive": [],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Put fertilizer before sowing",
+        "gu": "વાવણી પહેલાં ખાતર આપો",
+        "hi": "बुवाई से पहले खाद डालें"
+      },
+      "description": {
+        "en": "Spread it evenly and mix it into the soil.",
+        "gu": "સરખું ફેલાવો અને જમીનમાં ભેળવો.",
+        "hi": "समान रूप से फैलाएं और मिट्टी में मिलाएं।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 0.5,
+        "p_fraction": 1.0,
+        "k_fraction": 1.0
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Sow the mustard",
+        "gu": "રાઈ વાવો",
+        "hi": "सरसों बोएं"
+      },
+      "description": {
+        "en": "Keep 45-60 cm between lines and 20 cm between plants. Put the seed 3-4 cm deep.",
+        "gu": "બે હાર વચ્ચે 45-60 સે.મી. અને બે છોડ વચ્ચે 20 સે.મી. રાખો. બી 3-4 સે.મી. ઊંડું વાવો.",
+        "hi": "कतारों में 45-60 सेमी और पौधों में 20 सेमी दूरी रखें। बीज 3-4 सेमी गहरा बोएं।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "45-60 cm x 20 cm"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 25,
+      "category": "field_work",
+      "title": {
+        "en": "Remove extra plants and weeds",
+        "gu": "વધારાના છોડ અને નીંદણ કાઢો",
+        "hi": "ज़्यादा पौधे और खरपतवार निकालें"
+      },
+      "description": {
+        "en": "Pull out extra plants, so that 20 cm stays between two plants. Remove weeds too.",
+        "gu": "વધારાના છોડ ઉપાડો, જેથી બે છોડ વચ્ચે 20 સે.મી. રહે. નીંદણ પણ કાઢો.",
+        "hi": "ज़्यादा पौधे निकालें, ताकि दो पौधों में 20 सेमी दूरी रहे। खरपतवार भी निकालें।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 30,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 30",
+        "gu": "પાણી આપો: દિવસ 30",
+        "hi": "पानी दें: दिन 30"
+      },
+      "description": {
+        "en": "This is the most important water. Do not miss it.",
+        "gu": "આ સૌથી મહત્વનું પાણી છે. ચૂકશો નહીં.",
+        "hi": "यह सबसे ज़रूरी पानी है। इसे न छोड़ें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 31,
+      "category": "fertilizer",
+      "title": {
+        "en": "Give urea",
+        "gu": "યુરિયા આપો",
+        "hi": "यूरिया दें"
+      },
+      "description": {
+        "en": "Give it after watering, when you can walk in the field. Keep it off wet leaves.",
+        "gu": "પાણી આપ્યા પછી, ખેતરમાં ચાલી શકાય ત્યારે આપો. ભીનાં પાન પર ન પડવા દો.",
+        "hi": "पानी देने के बाद, जब खेत में चल सकें तब दें। गीली पत्तियों पर न पड़ने दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.5
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 45,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 45",
+        "gu": "પાણી આપો: દિવસ 45",
+        "hi": "पानी दें: दिन 45"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 55,
+      "category": "spraying",
+      "title": {
+        "en": "Look for insects and spray neem oil",
+        "gu": "જીવાત જુઓ અને લીમડાનું તેલ છાંટો",
+        "hi": "कीड़े देखें और नीम तेल छिड़कें"
+      },
+      "description": {
+        "en": "Look for small green insects on the flowers and tips. Break off and destroy the full tips.",
+        "gu": "ફૂલ અને ટોચ પર નાની લીલી મોલો જુઓ. ભરેલી ટોચ તોડીને નાશ કરો.",
+        "hi": "फूलों और सिरों पर छोटे हरे माहू देखें। भरे हुए सिरे तोड़कर नष्ट करें।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm (3 ml/L water)"
+      },
+      "weather_sensitive": [
+        "rain",
+        "heat"
+      ],
+      "source": "NCONF Organic IPM"
+    },
+    {
+      "day_offset": 60,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 60",
+        "gu": "પાણી આપો: દિવસ 60",
+        "hi": "पानी दें: दिन 60"
+      },
+      "description": {
+        "en": "Touch the soil first. If it is still wet, wait 2 or 3 days.",
+        "gu": "પહેલાં માટી અડીને જુઓ. ભીની હોય તો 2-3 દિવસ રાહ જુઓ.",
+        "hi": "पहले मिट्टी छूकर देखें। गीली हो तो 2-3 दिन रुकें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 70,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 70, last time",
+        "gu": "પાણી આપો: દિવસ 70, છેલ્લી વાર",
+        "hi": "पानी दें: दिन 70, आखिरी बार"
+      },
+      "description": {
+        "en": "The pods are filling. Stop watering after this.",
+        "gu": "શીંગો ભરાય છે. આ પછી પાણી બંધ કરો.",
+        "hi": "फलियां भर रही हैं। इसके बाद पानी बंद करें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 50,
+        "label": "Irrigation (~50 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 112,
+      "category": "harvest",
+      "title": {
+        "en": "Cut the mustard",
+        "gu": "રાઈ કાપો",
+        "hi": "सरसों काटें"
+      },
+      "description": {
+        "en": "Cut when most pods are golden, early in the morning. Dry the bundles 7-8 days.",
+        "gu": "મોટાભાગની શીંગો સોનેરી થાય ત્યારે વહેલી સવારે કાપો. પૂળા 7-8 દિવસ સૂકવો.",
+        "hi": "ज़्यादातर फलियां सुनहरी हों तब सुबह जल्दी काटें। गट्ठर 7-8 दिन सुखाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "NCCSD Gujarat farmer guide; SDAU trials; national mustard guides"
+    },
+    {
+      "day_offset": 121,
+      "category": "selling",
+      "title": {
+        "en": "Sell the mustard",
+        "gu": "રાઈ વેચો",
+        "hi": "सरसों बेचें"
+      },
+      "description": {
+        "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+        "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
+    }
+  ],
+  "irrigation_count": 5,
+  "water_need_mm": 250
+}

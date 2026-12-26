@@ -9,6 +9,7 @@ import { SOIL_COLOR } from './LandCheck';
 
 const DAY_MS = 86_400_000;
 const WHOLE_SEASON_MS = 9000;
+const MORNING = { sun: { height: 40, direction: 140, across: 0.35 }, rain: 0, cloud: 0.2, fog: false, windy: false } as const;
 
 const addDays = (date: string, n: number) => new Date(Date.parse(date) + n * DAY_MS).toISOString().slice(0, 10);
 
@@ -50,7 +51,7 @@ export function SeasonSlider({ farm, plan }: { farm: Farm; plan: SeasonPlan }) {
       <div className="relative overflow-hidden rounded-2xl">
         <FarmScene
           plots={[{ id: plan.id, cropId: plan.crop_id, growth, name: plan.crop_name }]}
-          sky={{ hour: 10, rain: false, windy: false }}
+          sky={MORNING}
           soil={SOIL_COLOR[farm.soil_type as keyof typeof SOIL_COLOR] ?? '#7A5C45'}
         />
         <div className="absolute left-2 top-2 rounded-full bg-white/95 px-3 py-1 text-base font-extrabold">

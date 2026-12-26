@@ -1,8 +1,70 @@
 import type { Language } from './types';
 
+/** Every crop with prices. The same list as backend/app/rules/price_crops.json; a server test compares them. */
 export const CROP_NAMES: Record<string, Record<Language, string>> = {
   wheat: { en: 'Wheat', gu: 'ઘઉં', hi: 'गेहूं' },
   groundnut: { en: 'Groundnut', gu: 'મગફળી', hi: 'मूंगफली' },
   cotton: { en: 'Cotton', gu: 'કપાસ', hi: 'कपास' },
   tomato: { en: 'Tomato', gu: 'ટામેટા', hi: 'टमाटर' },
+  castor: { en: 'Castor', gu: 'દિવેલા', hi: 'अरंडी' },
+  bajra: { en: 'Bajra (pearl millet)', gu: 'બાજરી', hi: 'बाजरा' },
+  maize: { en: 'Maize', gu: 'મકાઈ', hi: 'मक्का' },
+  rice: { en: 'Rice (paddy)', gu: 'ડાંગર', hi: 'धान' },
+  soybean: { en: 'Soybean', gu: 'સોયાબીન', hi: 'सोयाबीन' },
+  sesame: { en: 'Sesame', gu: 'તલ', hi: 'तिल' },
+  moong: { en: 'Moong (green gram)', gu: 'મગ', hi: 'मूंग' },
+  tur: { en: 'Tur (pigeon pea)', gu: 'તુવેર', hi: 'अरहर (तुअर)' },
+  cumin: { en: 'Cumin', gu: 'જીરું', hi: 'जीरा' },
+  chickpea: { en: 'Chickpea (chana)', gu: 'ચણા', hi: 'चना' },
+  mustard: { en: 'Mustard', gu: 'રાઈ', hi: 'सरसों' },
+  onion: { en: 'Onion', gu: 'ડુંગળી', hi: 'प्याज' },
+  potato: { en: 'Potato', gu: 'બટાકા', hi: 'आलू' },
+  garlic: { en: 'Garlic', gu: 'લસણ', hi: 'लहसुन' },
+  urad: { en: 'Urad (black gram)', gu: 'અડદ', hi: 'उड़द' },
+  jowar: { en: 'Jowar (sorghum)', gu: 'જુવાર', hi: 'ज्वार' },
+  coriander_seed: { en: 'Coriander seed', gu: 'ધાણા', hi: 'धनिया बीज' },
+  fenugreek: { en: 'Fenugreek seed', gu: 'મેથી', hi: 'मेथी दाना' },
+  fennel: { en: 'Fennel', gu: 'વરિયાળી', hi: 'सौंफ' },
+  ajwain: { en: 'Ajwain', gu: 'અજમો', hi: 'अजवाइन' },
+  isabgol: { en: 'Isabgol', gu: 'ઇસબગુલ', hi: 'इसबगोल' },
+  dill: { en: 'Dill seed', gu: 'સુવા', hi: 'सोया बीज (सुवा)' },
+  guar_seed: { en: 'Guar seed', gu: 'ગુવાર બીજ', hi: 'ग्वार बीज' },
+  dry_chilli: { en: 'Dry red chilli', gu: 'સૂકાં મરચાં', hi: 'सूखी लाल मिर्च' },
+  okra: { en: 'Okra', gu: 'ભીંડા', hi: 'भिंडी' },
+  brinjal: { en: 'Brinjal', gu: 'રીંગણ', hi: 'बैंगन' },
+  green_chilli: { en: 'Green chilli', gu: 'લીલાં મરચાં', hi: 'हरी मिर्च' },
+  cauliflower: { en: 'Cauliflower', gu: 'ફૂલકોબી', hi: 'फूलगोभी' },
+  cabbage: { en: 'Cabbage', gu: 'કોબી', hi: 'पत्तागोभी' },
+  bottle_gourd: { en: 'Bottle gourd', gu: 'દૂધી', hi: 'लौकी' },
+  bitter_gourd: { en: 'Bitter gourd', gu: 'કારેલા', hi: 'करेला' },
+  cucumber: { en: 'Cucumber', gu: 'કાકડી', hi: 'खीरा' },
+  carrot: { en: 'Carrot', gu: 'ગાજર', hi: 'गाजर' },
+  ginger: { en: 'Ginger', gu: 'આદુ', hi: 'अदरक' },
+  guar: { en: 'Guar (green pods)', gu: 'ગુવાર', hi: 'ग्वार फली' },
+  coriander_leaves: { en: 'Coriander leaves', gu: 'કોથમીર', hi: 'हरा धनिया' },
+  drumstick: { en: 'Drumstick', gu: 'સરગવો', hi: 'सहजन' },
+  lemon: { en: 'Lemon', gu: 'લીંબુ', hi: 'नींबू' },
+  banana: { en: 'Banana', gu: 'કેળા', hi: 'केला' },
+  mango: { en: 'Mango', gu: 'કેરી', hi: 'आम' },
+  papaya: { en: 'Papaya', gu: 'પપૈયા', hi: 'पपीता' },
+  pomegranate: { en: 'Pomegranate', gu: 'દાડમ', hi: 'अनार' },
+  sapota: { en: 'Sapota (chikoo)', gu: 'ચીકુ', hi: 'चीकू' },
+  watermelon: { en: 'Watermelon', gu: 'તરબૂચ', hi: 'तरबूज' },
 };
+
+/** The crops with a full season plan and leaf advice */
+export const PLAN_CROPS = [
+  'wheat', 'groundnut', 'cotton', 'tomato', 'castor', 'bajra',
+  'maize', 'rice', 'soybean', 'sesame', 'moong', 'tur',
+  'cumin', 'chickpea', 'mustard', 'onion', 'potato', 'garlic',
+];
+
+const PICTURES: Record<string, string> = {
+  wheat: '🌾', rice: '🌾', bajra: '🌾', jowar: '🌾', groundnut: '🥜', cotton: '☁️',
+  tomato: '🍅', maize: '🌽', onion: '🧅', potato: '🥔', garlic: '🧄', brinjal: '🍆',
+  green_chilli: '🌶️', dry_chilli: '🌶️', cabbage: '🥬', cauliflower: '🥦', cucumber: '🥒', carrot: '🥕',
+  lemon: '🍋', banana: '🍌', mango: '🥭', watermelon: '🍉', mustard: '🌼', sesame: '🌼',
+  castor: '🌿', coriander_leaves: '🌿', cumin: '🌿', fennel: '🌿', dill: '🌿', fenugreek: '🌿',
+  isabgol: '🌿',
+};
+export const cropPicture = (cropId: string) => PICTURES[cropId] ?? '🌱';

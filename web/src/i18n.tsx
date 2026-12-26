@@ -42,6 +42,8 @@ function createHelpers(lang: Language, unit: AreaUnit, weightUnit: WeightUnit) {
         : iso === localDay(1)
         ? t('tomorrow')
         : new Date(`${iso}T00:00`).toLocaleDateString(LOCALE[lang], { weekday: 'short', day: 'numeric', month: 'short' }),
+    /** 1 is January */
+    month: (n: number, style: 'long' | 'short' | 'narrow' = 'long') => new Date(2024, n - 1, 15).toLocaleDateString(LOCALE[lang], { month: style }),
     clock: (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }),
   };
 }

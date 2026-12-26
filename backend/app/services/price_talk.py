@@ -18,24 +18,22 @@ from app.models import Farm
 from app.services.ai_service import call_structured_ai
 from app.services.formatting import day_text, indian_number, today_in_india
 from app.services.market_service import compare_markets
-from app.services.rules_engine import load_crop
+from app.services.price_crops import crop_name, crops_heard, price_crops
 
-CROP_WORDS = {
-    "wheat": r"\bwheat|\bgehu|\bgheu|\bghau|ઘઉ|गेहू|गेंहू",
-    "groundnut": r"\bground ?nut|\bpeanut|\bmagfa?li|\bmung ?fali|મગફળી|શીંગ|સીંગ|मूंगफली|मूँगफली|मुंगफली",
-    "cotton": r"\bcotton\b(?! ?seed)|\bkapaa?s\b|કપાસ(?!િયા)|कपास(?!िया)",
-    "tomato": r"\btomato|\btamata|ટામેટ|ટમેટ|ટમાટ|टमाटर",
-}
+COMMON_CROPS = ("wheat", "cotton", "groundnut", "cumin", "onion", "sesame", "castor", "tomato")  # offered as buttons
+MOST_CHOICES = 8
 # "ભાવ" is price, but Bhavnagar is a town and "પ્રભાવ" is an effect
 PRICE_WORDS = r"\bprices?\b|\brates?\b|\bmandi|\bmarket|\bbhaa?v\b|(?<![\u0900-\u0AFF])(?:ભાવ(?!નગર)|भाव(?!नगर)|દામ|दाम|રેટ|रेट)|બજાર|માર્કેટ|મંડી|मंडी|मण्डी|बाज़ार|बाजार"
 SELL_WORDS = r"\bsell|\bselling|\bvech|\bbech|વેચ|बेच"
 NOT_CROP_WORDS = r"\burea|\bdap\b|\bfertili[sz]er|\bseeds?\b|યુરિયા|ખાતર|બિયારણ|यूरिया|खाद|बीज"
+# These crops are themselves seeds, so "cumin seed price" is about the crop
+SOLD_AS_SEED = r"(?:castor|cumm?in|mustard|sesame|coriander|fenugreek|methi|dill|guar) seeds?|(?:धनिया|ग्वार)(?: का| के)? बीज|ગુવાર(?:ના)? ?બીજ"
 
 TEXT = {
     "en": {
         "which_price": "Which crop's price do you want?",
         "which_sell": "Which crop do you want to sell?",
-        "unknown": "I only have prices for these crops. Which one do you want?",
+        "unknown": "I do not have the price of that crop. Say another one.",
         "none": "I have no price for {crop} now. Please ask the market.",
         "price": "{crop} near {farm}, for one quintal: {list}.",
         "one": "{market} {price}",
@@ -55,7 +53,7 @@ TEXT = {
     "gu": {
         "which_price": "કયા પાકનો ભાવ જોઈએ છે?",
         "which_sell": "કયો પાક વેચવો છે?",
-        "unknown": "મારી પાસે ફક્ત આ પાકના ભાવ છે. કયા પાકનો ભાવ જોઈએ છે?",
+        "unknown": "મારી પાસે તે પાકનો ભાવ નથી. બીજો પાક બોલો.",
         "none": "{crop} નો ભાવ હમણાં મળ્યો નથી. બજારમાં પૂછો.",
         "price": "{farm} પાસે {crop} નો એક ક્વિન્ટલનો ભાવ: {list}.",
         "one": "{market} {price}",
@@ -75,7 +73,7 @@ TEXT = {
     "hi": {
         "which_price": "किस फसल का भाव चाहिए?",
         "which_sell": "कौन सी फसल बेचनी है?",
-        "unknown": "मेरे पास सिर्फ इन फसलों के भाव हैं। किस फसल का भाव चाहिए?",
+        "unknown": "मेरे पास उस फसल का भाव नहीं है। दूसरी फसल बोलें।",
         "none": "{crop} का भाव अभी नहीं मिला। मंडी में पूछें।",
         "price": "{farm} के पास {crop} का एक क्विंटल का भाव: {list}।",
         "one": "{market} {price}",
@@ -99,8 +97,10 @@ def _has(pattern: str, message: str) -> bool:
     return re.search(pattern, message, re.I) is not None
 
 
-def crops_in(message: str) -> list[str]:
-    return [crop for crop, words in CROP_WORDS.items() if _has(words, message)]
+def _choices(farm: Farm, lang: str) -> list[str]:
+    """The farmer's own crops first, then the ones most farmers here sell."""
+    own = [plan.crop_id for plan in farm.plans if plan.crop_id in price_crops()]
+    return [crop_name(crop_id, lang) for crop_id in list(dict.fromkeys([*own, *COMMON_CROPS]))[:MOST_CHOICES]]
 
 
 def _rupees(value: float) -> str:
@@ -122,7 +122,7 @@ async def _understand(message: str, was_asked: bool) -> Optional[dict[str, Any]]
         + ("The app had just asked which crop they want a mandi price for. " if was_asked else "")
         + "Say what they want. Return JSON: "
         '{"wants": "price" (a crop\'s mandi price) | "sell" (where to sell a crop) | "other" (anything else, also the price of fertilizer), '
-        '"crop": "wheat" | "groundnut" | "cotton" | "tomato" | "another" (a crop not in this list) | null, '
+        f'"crop": one of {", ".join(price_crops())} | "another" (a crop not in this list) | null, '
         '"place": the town or district they named, in English letters, or null}. '
         'Asking a price without saying of what, such as "what is price", is "price" with a null crop. '
         "Use null for the crop when they did not name one. Never guess it.\n"
@@ -144,7 +144,7 @@ def _market_at(place: str, rows: list[dict[str, Any]]) -> Optional[dict[str, Any
 
 def _answer(crop_id: str, wants: str, place: Optional[str], found: dict[str, Any], farm: Farm, lang: str) -> str:
     say = TEXT[lang]
-    crop = load_crop(crop_id)["name"][lang]
+    crop = crop_name(crop_id, lang)
     local, far = found["local"], found["far"]
     ask = "" if found["transport_known"] else "_ask"  # without the real transport cost, only market prices are told
     if not local:
@@ -197,10 +197,10 @@ async def talk_about_prices(
     db: Session, farm: Farm, message: str, lang: str, asked: Optional[dict[str, Any]] = None
 ) -> Optional[dict[str, Any]]:
     """The answer, or a question back. None when the farmer is asking about something else."""
-    crops = crops_in(message)
+    crops = crops_heard(message)
     just_a_crop = bool(crops) and len(message.split()) <= 2
     sell = _has(SELL_WORDS, message)
-    about_price = (sell or _has(PRICE_WORDS, message)) and not _has(NOT_CROP_WORDS, message)
+    about_price = (sell or _has(PRICE_WORDS, message)) and not _has(NOT_CROP_WORDS, re.sub(SOLD_AS_SEED, " ", message, flags=re.I))
     if not (about_price or asked or just_a_crop):
         return None
 
@@ -215,7 +215,7 @@ async def talk_about_prices(
             if heard.get("wants") == "sell":
                 wants = "sell"
             place = str(heard["place"])[:60] if heard.get("place") else place
-            if not crops and heard.get("crop") in CROP_WORDS:
+            if not crops and heard.get("crop") in price_crops():
                 crops = [heard["crop"]]
             unknown = not crops and heard.get("crop") == "another"
         elif not crops and not about_price:
@@ -226,7 +226,7 @@ async def talk_about_prices(
         return {
             "reply": TEXT[lang][question],
             "asked": {"wants": wants, "place": place},
-            "choices": [load_crop(crop)["name"][lang] for crop in CROP_WORDS],
+            "choices": _choices(farm, lang),
         }
     answers = [
         _answer(crop, wants, place, await run_in_threadpool(compare_markets, db, crop, farm), farm, lang) for crop in crops[:2]

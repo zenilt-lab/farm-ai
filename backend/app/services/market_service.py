@@ -2,42 +2,27 @@
 
 from __future__ import annotations
 
-import logging
-import threading
-import time
-from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from statistics import median
 from typing import Any, Optional
 
-import httpx
 from sqlalchemy.orm import Session
-
-from app.config import settings
-from app.database import SessionLocal
 
 from app.models import Farm, MandiPrice, SoilTest
 from app.services.formatting import today_in_india
 from app.services.geometry import haversine_m
-from app.services.places import locate_market
+from app.services import price_feed
 from app.services.own_costs import crop_answers, own_trip, transport_known, transport_per_qtl
-from app.services.rules_engine import evaluate_crop_fit, load_crop, possible_sowing_date
+from app.services.price_crops import has_plan, price_crops
+from app.services.price_history import harvest_price, history_of, monthly_prices, price_jumps
+from app.services.rules_engine import evaluate_crop_fit, for_sowing, load_crop, possible_sowing_date
 
-logger = logging.getLogger(__name__)
-logging.getLogger("httpx").setLevel(logging.WARNING)  # its info lines would show the private key in the address
-
-# "Current Daily Price of Various Commodities from Various Markets", Ministry of Agriculture
-PRICE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
-PRICE_SOURCE = "data.gov.in (Agmarknet), Government of India"
-GOVERNMENT_CROP_NAMES = {"wheat": "Wheat", "groundnut": "Groundnut", "cotton": "Cotton", "tomato": "Tomato"}
-REFRESH_SECONDS = 3 * 3600  # markets report through the day
-RETRY_SECONDS = 10 * 60
-KEEP_DAYS = 7  # a market that did not report today still shows its last price, with the date
 NEAR_KM = 200
 SHOWN_MARKETS = 6
 LOCAL_MARKETS = 3  # the nearest ones, which the farmer knows
-FAR_KM = {"tomato": 250}  # it spoils on the way
+SPOILS_FAR_KM = 250  # vegetables and fruit spoil on the way
 DEFAULT_FAR_KM = 600
+REACH_DEGREES = 6  # more than the farthest market we would ever name, so the rest of India is not read
 WORTH_GOING = 1.05  # the transport cost is rough, so a small gain far away means nothing
 TOO_GOOD = 1.4  # such a price is another quality, or a mistake
 FAR_PRICE_DAYS = 2
@@ -132,109 +117,19 @@ def seed_mandi_prices(db: Session) -> None:
     db.commit()
 
 
-_refresh_lock = threading.Lock()
-_next_refresh = 0.0
-
-
-def _fetch_prices(crop_id: str) -> list[dict[str, Any]]:
-    """Today's rows for one crop in all of India: one price per market, the middle one of its varieties."""
-    name = GOVERNMENT_CROP_NAMES[crop_id]
-    response = httpx.get(
-        PRICE_URL,
-        params={"api-key": settings.DATA_GOV_IN_API_KEY, "format": "json", "limit": 2000, "filters[commodity]": name},
-        # The server never answers the default name of this library
-        headers={"User-Agent": "mandi-prices/1.0", "Accept": "application/json"},
-        timeout=10,
-    )
-    response.raise_for_status()
-    markets: dict[tuple, list[dict]] = {}
-    for r in response.json().get("records", []):
-        try:
-            modal = float(r["modal_price"])
-            day = datetime.strptime(r["arrival_date"], "%d/%m/%Y").date()
-        except (KeyError, TypeError, ValueError):
-            continue
-        if r.get("commodity") == name and modal > 0:  # the search also finds "Wheat Atta" and "Cotton Seed"
-            markets.setdefault((r["state"], r["district"], " ".join(r["market"].split()), day), []).append(r)
-    rows = []
-    for (state, district, market, day), found in markets.items():
-        spot = locate_market(state, district, market)
-        if not spot:
-            continue
-        modals = [float(r["modal_price"]) for r in found]
-        rows.append(
-            {
-                "crop_id": crop_id, "mandi_name": market[:120], "district": district[:100], "state": state[:80],
-                "latitude": spot[0], "longitude": spot[1], "price_date": day,
-                "modal_price_inr_per_qtl": median(modals),
-                "min_price_inr_per_qtl": min([float(r.get("min_price") or 0) or m for r, m in zip(found, modals)]),
-                "max_price_inr_per_qtl": max([float(r.get("max_price") or 0) or m for r, m in zip(found, modals)]),
-                "source": PRICE_SOURCE, "is_sample": False,
-            }
-        )
-    return rows
-
-
-def _try_fetch(crop_id: str) -> list[dict[str, Any]]:
-    try:
-        return _fetch_prices(crop_id)
-    except Exception as exc:  # the saved prices are used instead
-        # Never log the exception text: it holds the address with the private key
-        logger.warning("Mandi prices for %s were not updated: %s", crop_id, type(exc).__name__)
-        return []
-
-
-def refresh_live_prices(db: Session) -> None:
-    """Asks the government server at most every 3 hours, for all farmers together."""
-    global _next_refresh
-    if not settings.DATA_GOV_IN_API_KEY or time.monotonic() < _next_refresh:
-        return
-    if not _refresh_lock.acquire(blocking=False):
-        return  # another request is doing it
-    try:
-        with ThreadPoolExecutor(len(GOVERNMENT_CROP_NAMES)) as pool:
-            results = list(pool.map(_try_fetch, GOVERNMENT_CROP_NAMES))
-        for rows in filter(None, results):
-            live = db.query(MandiPrice).filter(MandiPrice.crop_id == rows[0]["crop_id"], MandiPrice.is_sample.is_(False))
-            # Only the markets in this answer: the government empties and refills its list, so some can be missing for a while
-            new = {(r["state"], r["district"], r["mandi_name"], r["price_date"]) for r in rows}
-            replaced = [
-                p.id
-                for p in live.filter(MandiPrice.price_date.in_({r["price_date"] for r in rows}))
-                if (p.state, p.district, p.mandi_name, p.price_date) in new
-            ]
-            db.query(MandiPrice).filter(MandiPrice.id.in_(replaced)).delete(synchronize_session=False)
-            live.filter(MandiPrice.price_date < today_in_india() - timedelta(days=KEEP_DAYS)).delete(synchronize_session=False)
-            db.bulk_insert_mappings(MandiPrice, rows)
-        db.commit()
-        _next_refresh = time.monotonic() + (REFRESH_SECONDS if all(results) else RETRY_SECONDS)
-    except Exception:
-        db.rollback()  # the saved prices still work
-        _next_refresh = time.monotonic() + RETRY_SECONDS
-        logger.exception("Mandi prices were not saved")
-    finally:
-        _refresh_lock.release()
-
-
-def _refresh_in_background() -> None:
-    with SessionLocal() as db:
-        refresh_live_prices(db)
-
-
 def _all_markets(db: Session, crop_id: str, farm: Farm) -> list[dict[str, Any]]:
     """Every market with a price this week, as seen from this farm. Samples only if there is no real price."""
     seed_mandi_prices(db)
-    oldest = today_in_india() - timedelta(days=KEEP_DAYS)
-    if db.query(MandiPrice.id).filter(MandiPrice.is_sample.is_(False), MandiPrice.price_date >= oldest).first():
-        # The farmer sees the saved prices at once. The next look shows the new ones.
-        if settings.DATA_GOV_IN_API_KEY and time.monotonic() >= _next_refresh:
-            threading.Thread(target=_refresh_in_background, daemon=True).start()
-    else:
-        refresh_live_prices(db)
+    price_feed.keep_fresh(db, farm.state)
+    oldest = today_in_india() - timedelta(days=price_feed.KEEP_DAYS)
     rows = db.query(MandiPrice).filter(MandiPrice.crop_id == crop_id)
-    latest: dict[tuple, MandiPrice] = {}
-    for r in rows.filter(MandiPrice.is_sample.is_(False), MandiPrice.price_date >= oldest).order_by(MandiPrice.price_date):
-        latest[(r.state, r.district, r.mandi_name)] = r
+    live = rows.filter(MandiPrice.is_sample.is_(False), MandiPrice.price_date >= oldest).order_by(MandiPrice.price_date)
+    reachable = live.filter(
+        MandiPrice.latitude.between(farm.latitude - REACH_DEGREES, farm.latitude + REACH_DEGREES),
+        MandiPrice.longitude.between(farm.longitude - REACH_DEGREES, farm.longitude + REACH_DEGREES),
+    )
+    found = reachable.all() or live.all()
+    latest = {(r.state, r.district, r.mandi_name): r for r in found}
     chosen = list(latest.values()) or rows.filter(MandiPrice.is_sample.is_(True)).all()
 
     mandis = []
@@ -280,6 +175,7 @@ def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
     When prices are almost equal, the closest market is advised.
     """
     everywhere = sorted(_all_markets(db, crop_id, farm), key=lambda m: m["distance_km"])
+    far_km = SPOILS_FAR_KM if price_crops()[crop_id]["kind"] in ("vegetable", "fruit") else DEFAULT_FAR_KM
     local = sorted(everywhere[:LOCAL_MARKETS], key=lambda m: m["order_price"], reverse=True)
     best = local[0]["order_price"] if local else 0
     if local:
@@ -293,7 +189,7 @@ def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
         worth = [
             m
             for m in everywhere[LOCAL_MARKETS:]
-            if m["distance_km"] <= FAR_KM.get(crop_id, DEFAULT_FAR_KM)
+            if m["distance_km"] <= far_km
             and m["order_price"] >= best * WORTH_GOING
             and m["modal_price_inr_per_qtl"] <= usual * TOO_GOOD
             and m["price_date"] >= oldest
@@ -304,14 +200,29 @@ def compare_markets(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
     return {"local": local, "far": far, "all": everywhere, "transport_known": transport_known(farm)}
 
 
-def income_price(crop: dict[str, Any], mandis: list[dict[str, Any]]) -> float:
-    """Price per quintal for the income estimate: the middle one nearby, so one odd price cannot promise too much.
+def income_price(
+    crop: dict[str, Any], mandis: list[dict[str, Any]], prices: dict[str, float], harvest_on: date
+) -> tuple[float, dict[str, Any]]:
+    """What the farmer keeps for a quintal at harvest, and the market price it comes from.
 
-    Sample prices never change the estimate, only the farmer's own transport cost does.
+    It starts from the middle price nearby, so one odd price cannot promise too much. Sample prices never change the
+    estimate, only the farmer's own transport cost does.
     """
-    if mandis and not mandis[0]["is_sample"]:
-        return median(m["net_price_inr_per_qtl"] for m in mandis)
-    return crop["reference_msp_or_modal_inr_per_qtl"] - ((mandis[0]["transport_cost_per_qtl"] or 0) if mandis else 0)
+    live = bool(mandis) and not mandis[0]["is_sample"]
+    transport = 0.0
+    if live:
+        now = median(m["modal_price_inr_per_qtl"] for m in mandis)
+        transport = now - median(m["net_price_inr_per_qtl"] for m in mandis)
+        basis = "markets"
+    else:
+        if mandis:
+            transport = mandis[0]["transport_cost_per_qtl"] or 0
+        # No market near reports this crop now: its last month in Gujarat, else the price in the crop's rules
+        now, basis = (list(prices.values())[-1], "last_month") if prices else (crop["reference_msp_or_modal_inr_per_qtl"], "rules")
+    expected = harvest_price(prices, crop["crop_id"], now, harvest_on)
+    expected["basis"] = basis
+    expected["basis_month"] = list(prices)[-1] if basis == "last_month" else None
+    return expected["price"] - transport, expected
 
 
 def crop_outlook(
@@ -323,6 +234,11 @@ def crop_outlook(
     )
     today = today_in_india()
     sow_on = possible_sowing_date(crop, sowing_date or today, today)
+    crop = for_sowing(crop, sow_on)
+    price, expected = income_price(  # after transport
+        crop, markets_for(db, crop["crop_id"], farm), monthly_prices(db, crop["crop_id"]), sow_on + timedelta(days=crop["duration_days"])
+    )
+    transport = expected["price"] - price
     outlook = evaluate_crop_fit(
         crop,
         area_ha=area_ha,
@@ -332,24 +248,43 @@ def crop_outlook(
         farming_method=method,
         sowing_date=sow_on,
         rent_inr=rent_for(farm, area_ha),
-        price_per_qtl=income_price(crop, markets_for(db, crop["crop_id"], farm)),
+        price_per_qtl=price,
+        price_jumps=price_jumps(crop["crop_id"]),
+        price_range=(expected["low"] - transport, expected["high"] - transport) if expected["low"] else None,
         own=crop_answers(farm, crop["crop_id"]),
     )
-    return {**outlook, "sowing_date": sow_on}
+    return {**outlook, "sowing_date": sow_on, "harvest_price": expected}
+
+
+def market_view(db: Session, crop_id: str, farm: Farm) -> dict[str, Any]:
+    """Prices of a crop from this farm: the markets to choose from and the price by month."""
+    mandis = markets_for(db, crop_id, farm)
+    compared = compare_markets(db, crop_id, farm)
+    return {
+        "crop_id": crop_id,
+        "crop_name": price_crops()[crop_id]["name"],
+        "transport_known": compared["transport_known"],
+        "best_mandi": mandis[0] if mandis else None,
+        "mandis": mandis,
+        "local_mandis": compared["local"],
+        "far_mandi": compared["far"],
+        "price_history": history_of(monthly_prices(db, crop_id)),
+    }
 
 
 def estimate_harvest_and_mandis(
     db: Session, crop_id: str, area_ha: float, farm: Farm, method: str = "drip", sowing_date: Optional[date] = None
 ) -> dict[str, Any]:
+    view = market_view(db, crop_id, farm)
+    if not has_plan(crop_id):  # a crop with prices only
+        return view
     crop = load_crop(crop_id)
     outlook = crop_outlook(db, farm, crop, area_ha, method, sowing_date)
-    mandis = markets_for(db, crop_id, farm)
-    compared = compare_markets(db, crop_id, farm)
     harvest, profit, cost = outlook["yield_qtl_range"], outlook["profit_range_inr"], outlook["cost_estimate_inr"]
 
     return {
-        "crop_id": crop_id,
-        "crop_name": crop["name"],
+        **view,
+        "harvest_price": outlook["harvest_price"],
         "area_ha": round(area_ha, 4),
         "is_estimate": True,
         "disclaimer": "All yield, income, and mandi values are advisory estimates — never guaranteed profit.",
@@ -358,13 +293,8 @@ def estimate_harvest_and_mandis(
         "cost_breakdown_inr": outlook["cost_breakdown_inr"],
         "own_cost_parts": outlook["own_cost_parts"],
         "own_yield": outlook["own_yield"],
-        "transport_known": compared["transport_known"],
-        "best_mandi": mandis[0] if mandis else None,
         "income_range_inr": {
             **{f"gross_{k}": v + cost for k, v in profit.items()},
             **{f"net_{k}": v for k, v in profit.items()},
         },
-        "mandis": mandis,
-        "local_mandis": compared["local"],
-        "far_mandi": compared["far"],
     }

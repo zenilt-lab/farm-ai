@@ -68,7 +68,7 @@ def test_wrong_costs_and_other_farms_are_refused(client):
     good = {"crop": {"crop_id": "wheat", "area_ha": 1, "parts": {"seed": 1}}}
     assert client.put(url, headers=stranger, json=good).status_code == 404
     assert client.put(url, headers=headers, json={"crop": {"crop_id": "wheat", "area_ha": 1, "parts": {"total": 1}}}).status_code == 400
-    assert client.put(url, headers=headers, json={"crop": {"crop_id": "rice", "area_ha": 1}}).status_code == 400
+    assert client.put(url, headers=headers, json={"crop": {"crop_id": "mango", "area_ha": 1}}).status_code == 400
     assert client.put(url, headers=headers, json={"crop": {"crop_id": "wheat", "area_ha": 1, "parts": {"seed": -5}}}).status_code == 422
     trip = {"mandi_name": "x", "distance_km": 5, "trip_inr": 100, "load_qtl": 0}
     assert client.put(url, headers=headers, json={"transport": trip}).status_code == 422

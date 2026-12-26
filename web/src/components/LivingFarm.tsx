@@ -3,17 +3,19 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, CloudLightning, CloudRain, Flame, Maximize2, PartyPopper, Square, Sun, Volume2, X } from 'lucide-react';
 import { BACK, useBack } from '../back';
 import { CROP_NAMES } from '../crops';
+import type { LatLng } from '../geo';
 import { dangerText } from '../dangers';
 import type { Tap, WorldFarm, WorldPlot } from '../farm3d/world';
 import { cropsToDraw, growthNow, phaseText } from '../growth';
 import { localDay, useI18n } from '../i18n';
-import { skyNow, skyOn, skyWord, useLiveSky } from '../sky';
+import { skyColors, skyNow, skyOn, skyWord, useLiveSky } from '../sky';
+import { sunAt, sunTimes } from '../sun';
 import { isHarvested } from '../stages';
 import type { Farm, PlanTask, SeasonPlan } from '../types';
 import { installVoice, speak, stopSpeaking } from '../voice';
 import { dangersOf, isHot, isRainy, nextFourParts } from '../weather';
 import { Farm3D } from './Farm3D';
-import { FarmScene, skyColors, type Cheer, type ScenePlot } from './FarmScene';
+import { FarmScene, type Cheer, type ScenePlot } from './FarmScene';
 import { comingJobs, dueJobs, useAmount } from './Jobs';
 import { SOIL_COLOR } from './LandCheck';
 
@@ -76,8 +78,13 @@ export function LivingFarm({
   const clock = new Date();
 
   useEffect(() => {
-    const timer = setInterval(() => setMinute((n) => n + 1), 5 * 60_000); // the sun moves on
-    return () => clearInterval(timer);
+    const tick = () => !document.hidden && setMinute((n) => n + 1); // the sun moves on
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick); // opened again hours later: the right sky at once
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, []);
   useEffect(() => stopSpeaking, []);
   useEffect(() => {
@@ -192,12 +199,16 @@ export function LivingFarm({
   };
 
   const has = (...kinds: string[]) => farm.landmarks.some((l) => kinds.includes(l.kind));
-  const hour = clock.getHours() + clock.getMinutes() / 60;
+  const at: LatLng = [farm.latitude, farm.longitude];
+  const minute = Math.floor(clock.getTime() / 60_000);
+  const { rise, set } = sunTimes(clock.getTime(), at);
+  const oClock = (ms: number) => new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  const sunText = clock.getTime() < rise ? t('sunRises', { time: oClock(rise) }) : clock.getTime() < set ? t('sunSets', { time: oClock(set) }) : t('sunRises', { time: oClock(sunTimes(clock.getTime() + 86_400_000, at).rise) });
   const windKmh = dangers ? farm.env_snapshot.current?.wind_kmh ?? 0 : 0;
   const days = dangers ? (farm.env_snapshot.forecast_5d ?? []).filter((d) => d.date > today) : [];
   const pickedDay = days.find((d) => d.date === picked);
 
-  const sky = useMemo(() => (pickedDay ? skyOn(pickedDay) : skyNow(hour, live, now, windKmh)), [pickedDay, Math.round(hour * 12), live, now?.rain_mm, windKmh]);
+  const sky = useMemo(() => (pickedDay ? skyOn(pickedDay, farm) : skyNow(sunAt(minute * 60_000, at), live, now, windKmh)), [pickedDay, minute, live, now?.rain_mm, windKmh]);
   const worldFarm: WorldFarm = {
     border: farm.boundary_geojson,
     soil: SOIL_COLOR[farm.soil_type as keyof typeof SOIL_COLOR] ?? '#7A5C45',
@@ -225,7 +236,7 @@ export function LivingFarm({
       if (!reading) readDay();
       return setBubble({ text: `${t('farmerHello')} ${jobs.length ? `${t('todayTasks')}: ${jobs.map(title).join(', ')}.` : t('noWork')}`, x, who: 'farmer' });
     }
-    if (tap.kind === 'sky') return tell({ text: skyText, x, who: null });
+    if (tap.kind === 'sky') return tell({ text: pickedDay ? skyText : `${skyText.replace(/\.$/, '')}. ${sunText}`, x, who: null });
     const name = tap.kind === 'place' ? farm.landmarks[tap.index]?.label : t('emptyPlot', { name: farm.plots.find((p) => p.id === tap.plotId)?.name ?? t('plot') });
     if (name) tell({ text: name, x, who: null });
   };
@@ -249,14 +260,14 @@ export function LivingFarm({
   const simple = (
     <FarmScene
       plots={plots}
-      sky={{ hour, rain: sky.rain > 0, windy: windKmh >= WINDY_KMH }}
+      sky={{ ...sky, windy: windKmh >= WINDY_KMH }}
       soil={worldFarm.soil}
       water={{ well: has('well', 'borewell'), pond: has('pond', 'water', 'river', 'canal', 'tank') }}
       cheer={cheer?.kind}
       onTap={(plot, x) => talk(plot.id, x)}
     />
   );
-  const [skyTop, skyLow] = skyColors(sky.hour, sky.rain > 0);
+  const [skyTop, skyLow] = skyColors(sky);
   const hearButton = (
     <button type="button" onClick={readDay} className="farm-btn-primary w-full text-lg">
       {reading ? <Square className="h-5 w-5 fill-current" /> : <Volume2 className="h-7 w-7" />} {t(reading ? 'stopReading' : 'hearToday')}

@@ -7,8 +7,27 @@
         "gu": "અર્લી બ્લાઇટ / પાનના ટપકાં",
         "hi": "अगेती झुलसा / पत्ती धब्बा"
       },
-      "crops": ["tomato", "groundnut", "cotton", "wheat"],
-      "keywords": ["spot", "brown", "ring", "blight", "tikka", "circle", "dark"],
+      "crops": [
+        "tomato",
+        "groundnut",
+        "cotton",
+        "wheat",
+        "potato",
+        "mustard",
+        "soybean",
+        "moong",
+        "castor",
+        "sesame"
+      ],
+      "keywords": [
+        "spot",
+        "brown",
+        "ring",
+        "blight",
+        "tikka",
+        "circle",
+        "dark"
+      ],
       "severity": "Medium",
       "symptoms": {
         "en": "Dark brown concentric rings on older lower leaves with yellow halo.",
@@ -23,8 +42,33 @@
         "gu": "મોલોમશી / સફેદમાખી (ચૂસિયા જીવાત)",
         "hi": "माहूं / सफेद मक्खी (रस चूसक कीट)"
       },
-      "crops": ["cotton", "wheat", "tomato", "groundnut"],
-      "keywords": ["curl", "yellow", "sticky", "insect", "white", "fly", "aphid", "thrips", "pest"],
+      "crops": [
+        "cotton",
+        "wheat",
+        "tomato",
+        "groundnut",
+        "castor",
+        "maize",
+        "soybean",
+        "sesame",
+        "moong",
+        "tur",
+        "cumin",
+        "chickpea",
+        "mustard",
+        "potato"
+      ],
+      "keywords": [
+        "curl",
+        "yellow",
+        "sticky",
+        "insect",
+        "white",
+        "fly",
+        "aphid",
+        "thrips",
+        "pest"
+      ],
       "severity": "Medium",
       "symptoms": {
         "en": "Leaves curl upward/yellow with sticky honeydew or tiny insects underneath.",
@@ -39,8 +83,16 @@
         "gu": "પીળો ગેરુ રોગ",
         "hi": "पीला रतुआ रोग"
       },
-      "crops": ["wheat"],
-      "keywords": ["rust", "orange", "powder", "stripe", "streak"],
+      "crops": [
+        "wheat"
+      ],
+      "keywords": [
+        "rust",
+        "orange",
+        "powder",
+        "stripe",
+        "streak"
+      ],
       "severity": "High",
       "symptoms": {
         "en": "Yellow-orange powdery stripes along leaf veins that rub off on fingers.",
@@ -55,8 +107,32 @@
         "gu": "પાન સ્વસ્થ દેખાય છે",
         "hi": "पत्ती स्वस्थ दिख रही है"
       },
-      "crops": ["wheat", "cotton", "groundnut", "tomato"],
-      "keywords": ["healthy", "good", "green", "normal"],
+      "crops": [
+        "wheat",
+        "cotton",
+        "groundnut",
+        "tomato",
+        "castor",
+        "bajra",
+        "maize",
+        "rice",
+        "soybean",
+        "sesame",
+        "moong",
+        "tur",
+        "cumin",
+        "chickpea",
+        "mustard",
+        "onion",
+        "potato",
+        "garlic"
+      ],
+      "keywords": [
+        "healthy",
+        "good",
+        "green",
+        "normal"
+      ],
       "severity": "Low",
       "symptoms": {
         "en": "Uniform green colour with no visible fungal rings, rust streaks, or heavy pest damage.",

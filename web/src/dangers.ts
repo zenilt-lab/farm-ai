@@ -4,6 +4,8 @@
  * The app and the background check (background.ts) both use this file. The background check runs in a very small
  * JavaScript engine, so nothing here may use the browser, Intl or other parts of the app.
  */
+import { CROP_NAMES } from './crops';
+
 export type Lang = 'en' | 'gu' | 'hi';
 
 export interface DayWeather {
@@ -42,7 +44,7 @@ const HEAVY_RAIN_MM = 30; // water can stand in the field
 const WET_MM = 2.5; // a rainy day for the India Meteorological Department
 const FROST_C = 4;
 const HOT_C = 36;
-const HOT_FOR_CROP: Record<string, number> = { wheat: 34, tomato: 33, groundnut: 38, cotton: 39 }; // as in the crop rules
+const HOT_FOR_CROP: Record<string, number> = { wheat: 34, tomato: 33, groundnut: 38, cotton: 39, potato: 35, castor: 41, bajra: 42, maize: 35, rice: 35, soybean: 40, sesame: 40, moong: 40 }; // as in the crop rules
 const STRONG_GUST_KMH = 50;
 const SPRAY_WIND_KMH = 15;
 const RIPE_BEFORE_DAYS = 10;
@@ -131,12 +133,6 @@ const WEEKDAYS: Record<Lang, string[]> = {
   gu: ['રવિ', 'સોમ', 'મંગળ', 'બુધ', 'ગુરુ', 'શુક્ર', 'શનિ'],
   hi: ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'],
 };
-const CROPS: Record<string, Record<Lang, string>> = {
-  wheat: { en: 'wheat', gu: 'ઘઉં', hi: 'गेहूं' },
-  groundnut: { en: 'groundnut', gu: 'મગફળી', hi: 'मूंगफली' },
-  cotton: { en: 'cotton', gu: 'કપાસ', hi: 'कपास' },
-  tomato: { en: 'tomato', gu: 'ટામેટા', hi: 'टमाटर' },
-};
 
 const WORDS: Record<Lang, Record<DangerKind, [title: string, advice: string]> & Record<'today' | 'tomorrow' | 'to' | 'likely' | 'possible' | 'over' | 'overAdvice', string>> = {
   en: {
@@ -193,7 +189,7 @@ export function dangerText(d: Danger, lang: Lang, today: string): { title: strin
     text
       .replace('{when}', when(d, today, lang))
       .replace('{sure}', words[d.likely ? 'likely' : 'possible'])
-      .replace('{crop}', d.crops.map((c) => CROPS[c]?.[lang] ?? c).join(', '))
+      .replace('{crop}', d.crops.map((c) => (CROP_NAMES[c]?.[lang] ?? c).toLowerCase()).join(', '))
       .replace('{n}', String(Math.round(d.amount)));
   return { title: fill(words[d.kind][0]), body: fill(words[d.kind][1]) };
 }

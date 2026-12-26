@@ -1,0 +1,561 @@
+{
+  "crop_id": "rice",
+  "name": {
+    "en": "Rice (paddy)",
+    "gu": "ડાંગર",
+    "hi": "धान"
+  },
+  "season": "Kharif",
+  "sowing_months": [
+    6,
+    7,
+    8
+  ],
+  "duration_days": 103,
+  "suitable_soil_types": [
+    "clay_loam",
+    "black_cotton",
+    "loamy"
+  ],
+  "water_need_mm": 900,
+  "water_level": "High",
+  "temp_range_c": [
+    21,
+    36
+  ],
+  "heat_stress_threshold_c": 35,
+  "risk_base": "Medium",
+  "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam",
+  "source_verified": true,
+  "seed_rate_kg_per_ha": 25,
+  "seed_rate_note": "20-30 kg per hectare, by grain size. Nursery: 1,000 square metres for one hectare.",
+  "has_nursery": true,
+  "fertilizer_rdf_kg_per_ha": {
+    "n": 100,
+    "p": 25,
+    "k": 25,
+    "fym_tonnes": 10
+  },
+  "yield_qtl_per_ha": {
+    "low": 23.9,
+    "expected": 37.2,
+    "high": 44.0,
+    "note": "Paddy. Directorate of Agriculture Gujarat, average of 2022-23 to 2024-25, turned from cleaned rice into paddy at 67%."
+  },
+  "cost_estimate_inr_per_ha": {
+    "land_prep": 14200,
+    "seed": 6600,
+    "fertilizer": 10900,
+    "irrigation": 2800,
+    "labour_and_harvest": 23100,
+    "organic_protection": 1200,
+    "total": 58800,
+    "note": "Gujarat, 2024-25: paid costs and family labour, no rent for own land. The farmer's own numbers replace it."
+  },
+  "reference_msp_or_modal_inr_per_qtl": 2441,
+  "market_note": "MSP for kharif 2026-27 (PIB, 13 May 2026).",
+  "schedule": [
+    {
+      "day_offset": -25,
+      "category": "nursery",
+      "title": {
+        "en": "Sow seeds in the nursery",
+        "gu": "ધરુવાડિયામાં બી વાવો",
+        "hi": "नर्सरी में बीज बोएं"
+      },
+      "description": {
+        "en": "Use 10 guntha of nursery for one hectare. The plants stay here for 25 days.",
+        "gu": "એક હેક્ટર માટે 10 ગુંઠાનું ધરુવાડિયું કરો. છોડ અહીં 25 દિવસ રહેશે.",
+        "hi": "एक हेक्टेयर के लिए 10 गुंठा नर्सरी रखें। पौधे यहां 25 दिन रहेंगे।"
+      },
+      "quantity_rule": {
+        "type": "seed",
+        "per_ha": 25,
+        "unit": "kg",
+        "label": "Seed",
+        "trichoderma_g_per_kg": null
+      },
+      "weather_sensitive": [],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": -15,
+      "category": "land_preparation",
+      "title": {
+        "en": "Plough the field and mix compost",
+        "gu": "ખેતર ખેડો અને છાણિયું ખાતર ભેળવો",
+        "hi": "खेत जोतें और गोबर की खाद मिलाएं"
+      },
+      "description": {
+        "en": "Repair the borders, so that the water stays in the field.",
+        "gu": "પાળા સરખા કરો, જેથી ખેતરમાં પાણી રહે.",
+        "hi": "मेड़ ठीक करें, ताकि खेत में पानी रहे।"
+      },
+      "quantity_rule": {
+        "type": "fym",
+        "per_ha": 10000,
+        "unit": "kg",
+        "label": "Well-rotted FYM / Compost"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 0,
+      "category": "fertilizer",
+      "title": {
+        "en": "Put fertilizer before planting",
+        "gu": "રોપણી પહેલાં ખાતર આપો",
+        "hi": "रोपाई से पहले खाद डालें"
+      },
+      "description": {
+        "en": "Spread it evenly and mix it into the soil.",
+        "gu": "સરખું ફેલાવો અને જમીનમાં ભેળવો.",
+        "hi": "समान रूप से फैलाएं और मिट्टी में मिलाएं।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_basal",
+        "n_fraction": 0.4,
+        "p_fraction": 1.0,
+        "k_fraction": 1.0
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 0,
+      "category": "sowing",
+      "title": {
+        "en": "Plant the rice",
+        "gu": "ડાંગર રોપો",
+        "hi": "धान लगाएं"
+      },
+      "description": {
+        "en": "Keep 20 cm between lines and 15 cm between plants, with 1-2 plants in each place.",
+        "gu": "બે હાર વચ્ચે 20 સે.મી. અને બે છોડ વચ્ચે 15 સે.મી. રાખો, દરેક જગ્યાએ 1-2 છોડ.",
+        "hi": "कतारों में 20 सेमी और पौधों में 15 सेमी दूरी रखें, हर जगह 1-2 पौधे।"
+      },
+      "quantity_rule": {
+        "type": "spacing",
+        "label": "20 cm x 15 cm"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 3,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Only 2-3 cm now, so that the small plants stand well.",
+        "gu": "અત્યારે 2-3 સે.મી. જ, જેથી નાના છોડ ઊભા રહે.",
+        "hi": "अभी सिर्फ 2-3 सेमी, ताकि छोटे पौधे खड़े रहें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 30,
+        "label": "Irrigation (~30 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 10,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 18,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 20,
+      "category": "field_work",
+      "title": {
+        "en": "Remove the weeds",
+        "gu": "નીંદણ કાઢો",
+        "hi": "खरपतवार निकालें"
+      },
+      "description": {
+        "en": "Pull them out by hand or use a hoe. Weeds eat the crop's food and water.",
+        "gu": "હાથથી કે કોદાળીથી કાઢો. નીંદણ પાકનું ખાતર અને પાણી ખાઈ જાય છે.",
+        "hi": "हाथ से या खुरपी से निकालें। खरपतवार फसल की खाद और पानी खा जाते हैं।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 26,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 31,
+      "category": "field_work",
+      "title": {
+        "en": "Let the water out",
+        "gu": "પાણી કાઢી નાખો",
+        "hi": "पानी निकाल दें"
+      },
+      "description": {
+        "en": "Let all water out for 5 days. The roots get air and more shoots come.",
+        "gu": "5 દિવસ બધું પાણી કાઢી નાખો. મૂળને હવા મળે છે અને વધુ પીલા ફૂટે છે.",
+        "hi": "5 दिन सारा पानी निकाल दें। जड़ों को हवा मिलती है और ज़्यादा कल्ले आते हैं।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 36,
+      "category": "fertilizer",
+      "title": {
+        "en": "Give urea",
+        "gu": "યુરિયા આપો",
+        "hi": "यूरिया दें"
+      },
+      "description": {
+        "en": "Give it in shallow water or wet mud, then fill the field again.",
+        "gu": "છીછરા પાણીમાં કે ભીના કાદવમાં આપો, પછી ફરી પાણી ભરો.",
+        "hi": "उथले पानी या गीली मिट्टी में दें, फिर पानी भरें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.4
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 37,
+      "category": "field_work",
+      "title": {
+        "en": "Remove the weeds",
+        "gu": "નીંદણ કાઢો",
+        "hi": "खरपतवार निकालें"
+      },
+      "description": {
+        "en": "Pull them out by hand or use a hoe. Weeds eat the crop's food and water.",
+        "gu": "હાથથી કે કોદાળીથી કાઢો. નીંદણ પાકનું ખાતર અને પાણી ખાઈ જાય છે.",
+        "hi": "हाथ से या खुरपी से निकालें। खरपतवार फसल की खाद और पानी खा जाते हैं।"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 41,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 45,
+      "category": "spraying",
+      "title": {
+        "en": "Look for insects and spray neem oil",
+        "gu": "જીવાત જુઓ અને લીમડાનું તેલ છાંટો",
+        "hi": "कीड़े देखें और नीम तेल छिड़कें"
+      },
+      "description": {
+        "en": "Look at the bottom of the plants for small hoppers, and for folded leaves.",
+        "gu": "છોડના થડમાં ચૂસિયાં અને વળેલાં પાન જુઓ.",
+        "hi": "पौधों के नीचे फुदके और मुड़ी हुई पत्तियां देखें।"
+      },
+      "quantity_rule": {
+        "type": "spray_ml",
+        "per_ha_ml": 1500,
+        "water_l_per_ha": 500,
+        "label": "Neem Oil 1500 ppm (3 ml/L water)"
+      },
+      "weather_sensitive": [
+        "rain",
+        "heat"
+      ],
+      "source": "NCONF Organic IPM"
+    },
+    {
+      "day_offset": 49,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 57,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 60,
+      "category": "fertilizer",
+      "title": {
+        "en": "Give urea",
+        "gu": "યુરિયા આપો",
+        "hi": "यूरिया दें"
+      },
+      "description": {
+        "en": "Give it after watering, when you can walk in the field. Keep it off wet leaves.",
+        "gu": "પાણી આપ્યા પછી, ખેતરમાં ચાલી શકાય ત્યારે આપો. ભીનાં પાન પર ન પડવા દો.",
+        "hi": "पानी देने के बाद, जब खेत में चल सकें तब दें। गीली पत्तियों पर न पड़ने दें।"
+      },
+      "quantity_rule": {
+        "type": "fertilizer_top_n",
+        "n_fraction": 0.2
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 64,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 71,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 78,
+      "category": "watering",
+      "title": {
+        "en": "Fill the field with water",
+        "gu": "ક્યારીમાં પાણી ભરો",
+        "hi": "खेत में पानी भरें"
+      },
+      "description": {
+        "en": "Fill 5-7 cm, let it go down, then fill again. Skip it if rain has filled the field.",
+        "gu": "5-7 સે.મી. ભરો, ઊતરી જાય પછી ફરી ભરો. વરસાદથી ભરાયું હોય તો જરૂર નથી.",
+        "hi": "5-7 सेमी भरें, उतर जाए तब फिर भरें। बारिश से भर गया हो तो ज़रूरत नहीं।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 85,
+      "category": "watering",
+      "title": {
+        "en": "Give water: day 85, last time",
+        "gu": "પાણી આપો: દિવસ 85, છેલ્લી વાર",
+        "hi": "पानी दें: दिन 85, आखिरी बार"
+      },
+      "description": {
+        "en": "After this let the field dry for the harvest.",
+        "gu": "આ પછી કાપણી માટે ખેતર સુકાવા દો.",
+        "hi": "इसके बाद कटाई के लिए खेत सूखने दें।"
+      },
+      "quantity_rule": {
+        "type": "water_mm",
+        "per_ha_mm": 60,
+        "label": "Irrigation (~60 mm)"
+      },
+      "weather_sensitive": [
+        "rain"
+      ],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 103,
+      "category": "harvest",
+      "title": {
+        "en": "Cut the rice",
+        "gu": "ડાંગર કાપો",
+        "hi": "धान काटें"
+      },
+      "description": {
+        "en": "Cut when the grain is ripe but the stem is still a little green. Dry the grain well.",
+        "gu": "દાણા પાકે પણ દાંડી હજી થોડી લીલી હોય ત્યારે કાપો. દાણા બરાબર સૂકવો.",
+        "hi": "दाना पक जाए पर तना थोड़ा हरा हो तब काटें। दाना अच्छी तरह सुखाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "NCCSD Gujarat farmer guide; NAU water tables; AAU Nawagam"
+    },
+    {
+      "day_offset": 110,
+      "category": "selling",
+      "title": {
+        "en": "Sell the rice",
+        "gu": "ડાંગર વેચો",
+        "hi": "धान बेचें"
+      },
+      "description": {
+        "en": "The Sell page shows the best market near you. Press Done when all of it is sold.",
+        "gu": "\"વેચાણ\" પેજ પર તમારી નજીકનું સારું બજાર જુઓ. બધું વેચાઈ જાય પછી \"થઈ ગયું\" દબાવો.",
+        "hi": "\"बिक्री\" पेज पर अपने पास की अच्छी मंडी देखें। सब बिक जाए तब \"हो गया\" दबाएं।"
+      },
+      "weather_sensitive": [],
+      "source": "Reminder, from the usual length of the crop"
+    }
+  ],
+  "irrigation_count": 11
+}

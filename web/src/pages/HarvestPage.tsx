@@ -2,19 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { MapPin, Store, Truck, Warehouse } from 'lucide-react';
 import { api } from '../api';
 import { CropCosts, TransportForm } from '../components/Costs';
+import { CropPicker } from '../components/CropPicker';
 import { NeedFarm } from '../components/NeedFarm';
+import { PriceByMonth } from '../components/PriceByMonth';
 import { Choices, CountUp, PageTitle } from '../components/ui';
-import { CROP_NAMES } from '../crops';
 import { useI18n } from '../i18n';
-import type { Farm, HarvestEstimate, SeasonPlan, WeightUnit } from '../types';
+import type { Farm, HarvestEstimate, MarketView, SeasonPlan, WeightUnit } from '../types';
 
 const FAR_KM = 200;
 const UNITS: WeightUnit[] = ['kg', 'qtl', 'ton'];
 
 export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonPlan[] }) {
-  const { lang, t, formatArea, money, price, weight, day, weightUnit, setWeightUnit } = useI18n();
+  const { t, formatArea, money, price, weight, day, month, weightUnit, setWeightUnit } = useI18n();
   const [cropId, setCropId] = useState(plans[0]?.crop_id ?? 'wheat');
-  const [est, setEst] = useState<HarvestEstimate | null>(null);
+  const [view, setView] = useState<MarketView | HarvestEstimate | null>(null);
   const [failed, setFailed] = useState(false);
   const [changed, setChanged] = useState(0);
   const [asking, setAsking] = useState<number | null>(null); // the market whose transport cost is being changed
@@ -27,10 +28,10 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
     if (!farm) return;
     let current = true;
     api
-      .get<HarvestEstimate>(`/farms/${farm.id}/harvest-estimate?crop_id=${cropId}${area ? `&area_ha=${area}` : ''}`)
+      .get<MarketView | HarvestEstimate>(`/farms/${farm.id}/harvest-estimate?crop_id=${cropId}${area ? `&area_ha=${area}` : ''}`)
       .then((res) => {
         if (!current) return;
-        setEst(res);
+        setView(res);
         setFailed(false);
       })
       .catch(() => current && setFailed(true));
@@ -40,30 +41,31 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
   }, [farm?.id, cropId, area, changed]);
 
   if (!farm) return <NeedFarm />;
-  const own = plans.map((p) => p.crop_id);
-  const cropIds = Object.keys(CROP_NAMES).sort((a, b) => Number(own.includes(b)) - Number(own.includes(a))); // the farmer's crops first
+  const est = view && 'income_range_inr' in view ? view : null; // null for a crop with prices only
   const income = est?.income_range_inr;
-  const best = est?.local_mandis[0];
-  const far = est?.far_mandi;
+  const then = est?.harvest_price;
+  const best = view?.local_mandis[0];
+  const far = view?.far_mandi;
   const live = best?.is_sample === false;
-  const known = !!est?.transport_known;
+  const known = !!view?.transport_known;
   const after = t(known ? 'afterTransport' : 'beforeTransport');
   const saved = () => {
     setAsking(null);
     setChanged((n) => n + 1);
   };
-  const dearer = est?.local_mandis.find((m) => best && m.net_price_inr_per_qtl > best.net_price_inr_per_qtl);
+  const dearer = view?.local_mandis.find((m) => best && m.net_price_inr_per_qtl > best.net_price_inr_per_qtl);
 
   return (
     <div className="space-y-4">
       <PageTitle title={t('sellTitle')} subtitle={formatArea(area)} />
-      <Choices value={cropId} onChange={setCropId} options={cropIds.map((value) => ({ value, label: CROP_NAMES[value][lang] }))} />
+      <CropPicker value={cropId} onChange={setCropId} own={plans.map((p) => p.crop_id)} />
       {failed && <p className="rounded-xl bg-amber-100 p-4 text-base">{t('tryAgain')}</p>}
 
-      {est && income && (
+      {view && (
         <>
           <section className="space-y-3">
             <h2 className="text-xl font-extrabold">{t('whereToSell')}</h2>
+            {!best && <p className="rounded-xl bg-amber-100 p-4 text-base text-amber-900">{t('noMarkets')}</p>}
             {best && !known && <TransportForm key={best.mandi_name} farmId={farm.id} market={best} onSaved={saved} />}
             {best && (
               <div className="rounded-2xl border-2 border-farm-primary bg-white p-4">
@@ -89,7 +91,7 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
                 <div className="mt-1 text-base">
                   {t(known ? 'youGet' : 'marketPrice')} <b>{price(far.net_price_inr_per_qtl)}</b> {after}
                 </div>
-                {known && <div className="text-base">{t('moreForHarvest', { money: money(Math.round((far.gain_inr_per_qtl * est.yield_qtl_range.expected) / 100) * 100) })}</div>}
+                {known && est && <div className="text-base">{t('moreForHarvest', { money: money(Math.round((far.gain_inr_per_qtl * est.yield_qtl_range.expected) / 100) * 100) })}</div>}
                 <div className="mt-2 text-base font-semibold text-amber-900">{t('callFirst')}</div>
               </div>
             )}
@@ -97,8 +99,8 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
               <div className="mb-1 text-sm font-semibold text-farm-muted">{t('priceIn')}</div>
               <Choices value={weightUnit} onChange={setWeightUnit} options={UNITS.map((u) => ({ value: u, label: t(u) }))} />
             </div>
-            <h3 className="text-lg font-bold">{t('nearMarkets')}</h3>
-            {est.local_mandis.map((m, i) => (
+            {best && <h3 className="text-lg font-bold">{t('nearMarkets')}</h3>}
+            {view.local_mandis.map((m, i) => (
               <div key={m.id} className={`farm-card p-4 ${i === 0 ? 'border-2 border-farm-primary' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -124,12 +126,16 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
                 ))}
               </div>
             ))}
-            <div className={`rounded-xl px-4 py-3 text-base ${live ? 'bg-green-100 text-farm-primary-dark' : 'bg-amber-100 text-amber-900'}`}>
+            {best && <div className={`rounded-xl px-4 py-3 text-base ${live ? 'bg-green-100 text-farm-primary-dark' : 'bg-amber-100 text-amber-900'}`}>
               <b>{t(live ? 'livePrice' : 'samplePrice')}.</b> {t(live ? 'liveBody' : 'sampleBody')}
-              {est.local_mandis.every((m) => m.distance_km > FAR_KM) && <> {t('farAway')}</>}
-            </div>
+              {view.local_mandis.every((m) => m.distance_km > FAR_KM) && <> {t('farAway')}</>}
+            </div>}
           </section>
 
+          {view.price_history && <PriceByMonth key={cropId} history={view.price_history} harvestMonth={then?.month} />}
+          {!est && <p className="rounded-xl bg-white p-4 text-base">{t('onlyPrices')}</p>}
+
+          {est && income && then && (<>
           <section className="rounded-2xl bg-farm-primary-dark p-5 text-white">
             <div className="text-base">{t('youMayGet')}</div>
             <div className="text-3xl font-extrabold"><CountUp value={income.net_expected} show={money} /></div>
@@ -138,6 +144,9 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
             <div className="mt-3 border-t border-white/25 pt-3 text-base">
               <div>{t('harvestAmount')}: <b>{weight(est.yield_qtl_range.low, false)}–{weight(est.yield_qtl_range.high)}</b></div>
               <div>{t('cost')}: <b>{money(est.cost_estimate_inr)}</b></div>
+              <div>{t('priceThen', { month: month(then.month) })}: <b>{price(then.price)}</b></div>
+              {then.low !== null && then.high !== null && <div>{t('priceBand', { low: price(then.low), high: price(then.high) })}</div>}
+              {then.basis_month && <div>{t('priceLastMonth', { month: `${month(Number(then.basis_month.slice(5)))} ${then.basis_month.slice(0, 4)}` })}</div>}
             </div>
             {!known && <div className="mt-2 text-base font-semibold">{t('transportNotCounted')}</div>}
             <div className="mt-2 text-sm text-green-100">{t('estimateOnly')}</div>
@@ -157,7 +166,7 @@ export function HarvestPage({ farm, plans }: { farm: Farm | null; plans: SeasonP
               onSaved={saved}
             />
           </section>
-
+          </>)}
         </>
       )}
     </div>

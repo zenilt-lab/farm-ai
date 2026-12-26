@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Camera } from 'lucide-react';
 import { api, getAssetUrl } from '../api';
 import { NeedFarm } from '../components/NeedFarm';
-import { Badge, Choices, PageTitle } from '../components/ui';
-import { CROP_NAMES } from '../crops';
+import { CropPicker } from '../components/CropPicker';
+import { Badge, PageTitle } from '../components/ui';
+import { PLAN_CROPS } from '../crops';
 import { useI18n } from '../i18n';
 import { photoProblem, type PhotoProblem } from '../photoCheck';
 import type { Farm, LeafCheck } from '../types';
@@ -86,7 +87,7 @@ export function CropHealthPage({
       <PageTitle title={t('leafTitle')} subtitle={t('leafBody')} />
 
       <form onSubmit={check} className="farm-card space-y-3 p-4">
-        <Choices value={cropId} onChange={setCropId} options={Object.entries(CROP_NAMES).map(([value, name]) => ({ value, label: name[lang] }))} />
+        <CropPicker value={cropId} onChange={setCropId} own={[plannedCrop]} crops={PLAN_CROPS} />
         <label className="flex min-h-[9rem] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed border-farm-secondary bg-farm-bg text-lg font-bold">
           {photo ? <span className={`relative block w-full ${busy ? 'scanning' : ''}`}><img src={photo.url} alt="" className="h-52 w-full object-cover" /></span> : <><Camera className="h-12 w-12 text-farm-primary" /> {t('takePhoto')}</>}
           <input

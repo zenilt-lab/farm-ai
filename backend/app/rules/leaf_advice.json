@@ -2,158 +2,1228 @@
   "about": "Natural steps first, a chemical or fertilizer last. Chemicals: only uses registered for that crop and problem in 'Major Uses of Pesticides', CIB&RC, Government of India, up to 30/09/2026. The dose per litre is the registered amount divided by the registered water. wait_days null: the list gives no waiting period.",
   "steps": {
     "remove": {
-      "name": {"en": "Remove the sick leaves", "gu": "બીમાર પાન કાઢી નાખો", "hi": "बीमार पत्तियां हटाएं"},
-      "how": {"en": "Pick them and bury or burn them away from the field", "gu": "તોડીને ખેતરથી દૂર દાટી દો અથવા બાળી નાખો", "hi": "तोड़कर खेत से दूर गाड़ दें या जला दें"},
-      "when": {"en": "Today, when the leaves are dry", "gu": "આજે, પાન કોરાં હોય ત્યારે", "hi": "आज, जब पत्तियां सूखी हों"},
+      "name": {
+        "en": "Remove the sick leaves",
+        "gu": "બીમાર પાન કાઢી નાખો",
+        "hi": "बीमार पत्तियां हटाएं"
+      },
+      "how": {
+        "en": "Pick them and bury or burn them away from the field",
+        "gu": "તોડીને ખેતરથી દૂર દાટી દો અથવા બાળી નાખો",
+        "hi": "तोड़कर खेत से दूर गाड़ दें या जला दें"
+      },
+      "when": {
+        "en": "Today, when the leaves are dry",
+        "gu": "આજે, પાન કોરાં હોય ત્યારે",
+        "hi": "आज, जब पत्तियां सूखी हों"
+      },
       "source": "TNAU Organic Farming"
     },
     "uproot": {
-      "name": {"en": "Pull out the sick plants", "gu": "બીમાર છોડ ઉખાડી નાખો", "hi": "बीमार पौधे उखाड़ दें"},
-      "how": {"en": "Bury or burn them away from the field. A virus has no cure, but this protects the other plants", "gu": "ખેતરથી દૂર દાટી દો અથવા બાળી નાખો. વાયરસની દવા નથી, પણ આનાથી બીજા છોડ બચે છે", "hi": "खेत से दूर गाड़ दें या जला दें। वायरस की दवा नहीं है, पर इससे दूसरे पौधे बचते हैं"},
-      "when": {"en": "Today", "gu": "આજે", "hi": "आज"},
+      "name": {
+        "en": "Pull out the sick plants",
+        "gu": "બીમાર છોડ ઉખાડી નાખો",
+        "hi": "बीमार पौधे उखाड़ दें"
+      },
+      "how": {
+        "en": "Bury or burn them away from the field. A virus has no cure, but this protects the other plants",
+        "gu": "ખેતરથી દૂર દાટી દો અથવા બાળી નાખો. વાયરસની દવા નથી, પણ આનાથી બીજા છોડ બચે છે",
+        "hi": "खेत से दूर गाड़ दें या जला दें। वायरस की दवा नहीं है, पर इससे दूसरे पौधे बचते हैं"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
       "source": "TNAU Organic Farming"
     },
     "keep_dry": {
-      "name": {"en": "Keep the leaves dry", "gu": "પાન કોરાં રાખો", "hi": "पत्तियां सूखी रखें"},
-      "how": {"en": "Give water only at the roots and let standing water out", "gu": "પાણી ફક્ત મૂળમાં આપો અને ભરાયેલું પાણી કાઢી નાખો", "hi": "पानी सिर्फ जड़ों में दें और रुका हुआ पानी निकाल दें"},
-      "when": {"en": "From today", "gu": "આજથી", "hi": "आज से"},
+      "name": {
+        "en": "Keep the leaves dry",
+        "gu": "પાન કોરાં રાખો",
+        "hi": "पत्तियां सूखी रखें"
+      },
+      "how": {
+        "en": "Give water only at the roots and let standing water out",
+        "gu": "પાણી ફક્ત મૂળમાં આપો અને ભરાયેલું પાણી કાઢી નાખો",
+        "hi": "पानी सिर्फ जड़ों में दें और रुका हुआ पानी निकाल दें"
+      },
+      "when": {
+        "en": "From today",
+        "gu": "આજથી",
+        "hi": "आज से"
+      },
       "source": "Good farm practice"
     },
     "neem_disease": {
-      "name": {"en": "Neem seed spray", "gu": "લીંબોળીના મીંજનો છંટકાવ", "hi": "नीम की निंबोली का छिड़काव"},
-      "how": {"en": "Soak 50 g crushed neem seed kernel in 1 litre of water overnight, strain and spray", "gu": "50 ગ્રામ ખાંડેલાં લીંબોળીનાં મીંજ 1 લિટર પાણીમાં રાતભર પલાળો, ગાળીને છાંટો", "hi": "50 ग्राम कुटी निंबोली की गिरी 1 लीटर पानी में रात भर भिगोएं, छानकर छिड़कें"},
-      "when": {"en": "In the evening, again after 2 weeks", "gu": "સાંજે, 2 અઠવાડિયાં પછી ફરી", "hi": "शाम को, 2 हफ्ते बाद फिर"},
+      "name": {
+        "en": "Neem seed spray",
+        "gu": "લીંબોળીના મીંજનો છંટકાવ",
+        "hi": "नीम की निंबोली का छिड़काव"
+      },
+      "how": {
+        "en": "Soak 50 g crushed neem seed kernel in 1 litre of water overnight, strain and spray",
+        "gu": "50 ગ્રામ ખાંડેલાં લીંબોળીનાં મીંજ 1 લિટર પાણીમાં રાતભર પલાળો, ગાળીને છાંટો",
+        "hi": "50 ग्राम कुटी निंबोली की गिरी 1 लीटर पानी में रात भर भिगोएं, छानकर छिड़कें"
+      },
+      "when": {
+        "en": "In the evening, again after 2 weeks",
+        "gu": "સાંજે, 2 અઠવાડિયાં પછી ફરી",
+        "hi": "शाम को, 2 हफ्ते बाद फिर"
+      },
       "source": "TNAU Groundnut Guide"
     },
     "neem_insect": {
-      "name": {"en": "Neem spray", "gu": "લીમડાનો છંટકાવ", "hi": "नीम का छिड़काव"},
-      "how": {"en": "5 ml ready neem medicine (1500 ppm) in 1 litre of water, or 50 g crushed neem seed kernel soaked overnight. Spray below the leaves", "gu": "1 લિટર પાણીમાં 5 મિલી લીમડાની તૈયાર દવા (1500 ppm), અથવા રાતભર પલાળેલાં 50 ગ્રામ લીંબોળીનાં મીંજ. પાનની નીચે છાંટો", "hi": "1 लीटर पानी में 5 मिली नीम की तैयार दवा (1500 ppm), या रात भर भिगोई 50 ग्राम निंबोली की गिरी। पत्तियों के नीचे छिड़कें"},
-      "when": {"en": "In the evening, again after 7 days", "gu": "સાંજે, 7 દિવસ પછી ફરી", "hi": "शाम को, 7 दिन बाद फिर"},
+      "name": {
+        "en": "Neem spray",
+        "gu": "લીમડાનો છંટકાવ",
+        "hi": "नीम का छिड़काव"
+      },
+      "how": {
+        "en": "5 ml ready neem medicine (1500 ppm) in 1 litre of water, or 50 g crushed neem seed kernel soaked overnight. Spray below the leaves",
+        "gu": "1 લિટર પાણીમાં 5 મિલી લીમડાની તૈયાર દવા (1500 ppm), અથવા રાતભર પલાળેલાં 50 ગ્રામ લીંબોળીનાં મીંજ. પાનની નીચે છાંટો",
+        "hi": "1 लीटर पानी में 5 मिली नीम की तैयार दवा (1500 ppm), या रात भर भिगोई 50 ग्राम निंबोली की गिरी। पत्तियों के नीचे छिड़कें"
+      },
+      "when": {
+        "en": "In the evening, again after 7 days",
+        "gu": "સાંજે, 7 દિવસ પછી ફરી",
+        "hi": "शाम को, 7 दिन बाद फिर"
+      },
       "source": "ICAR-CICR Advisory 2026"
     },
     "traps": {
-      "name": {"en": "Yellow sticky traps", "gu": "પીળાં ચીકણાં ટ્રેપ", "hi": "पीले चिपचिपे ट्रैप"},
-      "how": {"en": "Put about 10 in one acre, just above the plants", "gu": "એક એકરમાં લગભગ 10, છોડથી થોડે ઉપર લગાવો", "hi": "एक एकड़ में करीब 10, पौधों से थोड़ा ऊपर लगाएं"},
-      "when": {"en": "Today. Change them when they are full", "gu": "આજે. ભરાઈ જાય ત્યારે બદલો", "hi": "आज। भर जाएं तो बदल दें"},
+      "name": {
+        "en": "Yellow sticky traps",
+        "gu": "પીળાં ચીકણાં ટ્રેપ",
+        "hi": "पीले चिपचिपे ट्रैप"
+      },
+      "how": {
+        "en": "Put about 10 in one acre, just above the plants",
+        "gu": "એક એકરમાં લગભગ 10, છોડથી થોડે ઉપર લગાવો",
+        "hi": "एक एकड़ में करीब 10, पौधों से थोड़ा ऊपर लगाएं"
+      },
+      "when": {
+        "en": "Today. Change them when they are full",
+        "gu": "આજે. ભરાઈ જાય ત્યારે બદલો",
+        "hi": "आज। भर जाएं तो बदल दें"
+      },
       "source": "ICAR-CICR Advisory 2026"
     },
     "weeds": {
-      "name": {"en": "Remove weeds", "gu": "નીંદણ કાઢો", "hi": "खरपतवार निकालें"},
-      "how": {"en": "Clean the field and its borders. The insects and the disease hide there", "gu": "ખેતર અને શેઢા સાફ કરો. જીવાત અને રોગ ત્યાં રહે છે", "hi": "खेत और मेड़ साफ करें। कीट और रोग वहीं छिपते हैं"},
-      "when": {"en": "This week", "gu": "આ અઠવાડિયે", "hi": "इस हफ्ते"},
+      "name": {
+        "en": "Remove weeds",
+        "gu": "નીંદણ કાઢો",
+        "hi": "खरपतवार निकालें"
+      },
+      "how": {
+        "en": "Clean the field and its borders. The insects and the disease hide there",
+        "gu": "ખેતર અને શેઢા સાફ કરો. જીવાત અને રોગ ત્યાં રહે છે",
+        "hi": "खेत और मेड़ साफ करें। कीट और रोग वहीं छिपते हैं"
+      },
+      "when": {
+        "en": "This week",
+        "gu": "આ અઠવાડિયે",
+        "hi": "इस हफ्ते"
+      },
       "source": "TNAU Organic Farming"
     },
     "lantana": {
-      "name": {"en": "Lantana or eucalyptus leaf spray", "gu": "લેન્ટાના અથવા નીલગિરીનાં પાનનો છંટકાવ", "hi": "लैंटाना या नीलगिरी की पत्ती का छिड़काव"},
-      "how": {"en": "Crush 50 g leaves in 1 litre of water, strain and spray", "gu": "50 ગ્રામ પાન વાટીને 1 લિટર પાણીમાં ભેળવો, ગાળીને છાંટો", "hi": "50 ग्राम पत्तियां पीसकर 1 लीटर पानी में मिलाएं, छानकर छिड़कें"},
-      "when": {"en": "In the evening", "gu": "સાંજે", "hi": "शाम को"},
+      "name": {
+        "en": "Lantana or eucalyptus leaf spray",
+        "gu": "લેન્ટાના અથવા નીલગિરીનાં પાનનો છંટકાવ",
+        "hi": "लैंटाना या नीलगिरी की पत्ती का छिड़काव"
+      },
+      "how": {
+        "en": "Crush 50 g leaves in 1 litre of water, strain and spray",
+        "gu": "50 ગ્રામ પાન વાટીને 1 લિટર પાણીમાં ભેળવો, ગાળીને છાંટો",
+        "hi": "50 ग्राम पत्तियां पीसकर 1 लीटर पानी में मिलाएं, छानकर छिड़कें"
+      },
+      "when": {
+        "en": "In the evening",
+        "gu": "સાંજે",
+        "hi": "शाम को"
+      },
       "source": "TNAU Organic Farming"
     },
     "ash": {
-      "name": {"en": "Wood ash water", "gu": "લાકડાની રાખનું પાણી", "hi": "लकड़ी की राख का पानी"},
-      "how": {"en": "Mix 5 kg wood ash in 50 litres of water, wait 2 hours, strain and spray", "gu": "50 લિટર પાણીમાં 5 કિલો લાકડાની રાખ ભેળવો, 2 કલાક રાખો, ગાળીને છાંટો", "hi": "50 लीटर पानी में 5 किलो लकड़ी की राख मिलाएं, 2 घंटे रखें, छानकर छिड़कें"},
-      "when": {"en": "Today", "gu": "આજે", "hi": "आज"},
+      "name": {
+        "en": "Wood ash water",
+        "gu": "લાકડાની રાખનું પાણી",
+        "hi": "लकड़ी की राख का पानी"
+      },
+      "how": {
+        "en": "Mix 5 kg wood ash in 50 litres of water, wait 2 hours, strain and spray",
+        "gu": "50 લિટર પાણીમાં 5 કિલો લાકડાની રાખ ભેળવો, 2 કલાક રાખો, ગાળીને છાંટો",
+        "hi": "50 लीटर पानी में 5 किलो लकड़ी की राख मिलाएं, 2 घंटे रखें, छानकर छिड़कें"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
       "source": "TNAU Organic Farming"
     },
     "watch_patch": {
-      "name": {"en": "Mark the first sick patch and look every day", "gu": "પહેલી બીમાર જગ્યા પર નિશાની કરો અને રોજ જુઓ", "hi": "पहली बीमार जगह पर निशान लगाएं और रोज देखें"},
-      "how": {"en": "No natural spray surely stops rust, so see quickly if it grows", "gu": "કોઈ કુદરતી છંટકાવ ગેરુને ચોક્કસ રોકતો નથી, એટલે વધે છે કે નહીં તે જલદી જુઓ", "hi": "कोई प्राकृतिक छिड़काव रतुआ को पक्का नहीं रोकता, इसलिए जल्दी देखें कि बढ़ रहा है या नहीं"},
-      "when": {"en": "From today", "gu": "આજથી", "hi": "आज से"},
+      "name": {
+        "en": "Mark the first sick patch and look every day",
+        "gu": "પહેલી બીમાર જગ્યા પર નિશાની કરો અને રોજ જુઓ",
+        "hi": "पहली बीमार जगह पर निशान लगाएं और रोज देखें"
+      },
+      "how": {
+        "en": "No natural spray surely stops rust, so see quickly if it grows",
+        "gu": "કોઈ કુદરતી છંટકાવ ગેરુને ચોક્કસ રોકતો નથી, એટલે વધે છે કે નહીં તે જલદી જુઓ",
+        "hi": "कोई प्राकृतिक छिड़काव रतुआ को पक्का नहीं रोकता, इसलिए जल्दी देखें कि बढ़ रहा है या नहीं"
+      },
+      "when": {
+        "en": "From today",
+        "gu": "આજથી",
+        "hi": "आज से"
+      },
       "source": "Good farm practice"
     },
     "stop_urea": {
-      "name": {"en": "No extra urea or water now", "gu": "હમણાં વધારાનું યુરિયા કે પાણી ન આપો", "hi": "अभी ज्यादा यूरिया या पानी न दें"},
-      "how": {"en": "Soft, wet plants get sick faster", "gu": "કૂણા અને ભીના છોડ જલદી બીમાર પડે છે", "hi": "नरम और गीले पौधे जल्दी बीमार होते हैं"},
-      "when": {"en": "Until it stops growing", "gu": "રોગ વધતો અટકે ત્યાં સુધી", "hi": "रोग बढ़ना रुकने तक"},
+      "name": {
+        "en": "No extra urea or water now",
+        "gu": "હમણાં વધારાનું યુરિયા કે પાણી ન આપો",
+        "hi": "अभी ज्यादा यूरिया या पानी न दें"
+      },
+      "how": {
+        "en": "Soft, wet plants get sick faster",
+        "gu": "કૂણા અને ભીના છોડ જલદી બીમાર પડે છે",
+        "hi": "नरम और गीले पौधे जल्दी बीमार होते हैं"
+      },
+      "when": {
+        "en": "Until it stops growing",
+        "gu": "રોગ વધતો અટકે ત્યાં સુધી",
+        "hi": "रोग बढ़ना रुकने तक"
+      },
       "source": "Good farm practice"
     },
     "wash_leaves": {
-      "name": {"en": "Wash below the leaves", "gu": "પાનની નીચે પાણી છાંટો", "hi": "पत्तियों के नीचे पानी मारें"},
-      "how": {"en": "Spray plain water hard below the leaves. Mites like dry, dusty plants", "gu": "પાનની નીચે સાદું પાણી જોરથી છાંટો. કથીરીને સૂકા, ધૂળવાળા છોડ ગમે છે", "hi": "पत्तियों के नीचे सादा पानी जोर से छिड़कें। मकड़ी सूखे, धूल वाले पौधों पर बढ़ती है"},
-      "when": {"en": "In the morning, for 3 days", "gu": "સવારે, 3 દિવસ સુધી", "hi": "सुबह, 3 दिन तक"},
+      "name": {
+        "en": "Wash below the leaves",
+        "gu": "પાનની નીચે પાણી છાંટો",
+        "hi": "पत्तियों के नीचे पानी मारें"
+      },
+      "how": {
+        "en": "Spray plain water hard below the leaves. Mites like dry, dusty plants",
+        "gu": "પાનની નીચે સાદું પાણી જોરથી છાંટો. કથીરીને સૂકા, ધૂળવાળા છોડ ગમે છે",
+        "hi": "पत्तियों के नीचे सादा पानी जोर से छिड़कें। मकड़ी सूखे, धूल वाले पौधों पर बढ़ती है"
+      },
+      "when": {
+        "en": "In the morning, for 3 days",
+        "gu": "સવારે, 3 દિવસ સુધી",
+        "hi": "सुबह, 3 दिन तक"
+      },
       "source": "Good farm practice"
     },
     "compost": {
-      "name": {"en": "Give compost or jeevamrut", "gu": "સડેલું છાણિયું ખાતર અથવા જીવામૃત આપો", "hi": "सड़ी गोबर खाद या जीवामृत दें"},
-      "how": {"en": "Put well-rotted compost near the roots, then give light water", "gu": "મૂળ પાસે સારું સડેલું ખાતર નાખો, પછી હળવું પાણી આપો", "hi": "जड़ों के पास अच्छी सड़ी खाद डालें, फिर हल्का पानी दें"},
-      "when": {"en": "This week", "gu": "આ અઠવાડિયે", "hi": "इस हफ्ते"},
+      "name": {
+        "en": "Give compost or jeevamrut",
+        "gu": "સડેલું છાણિયું ખાતર અથવા જીવામૃત આપો",
+        "hi": "सड़ी गोबर खाद या जीवामृत दें"
+      },
+      "how": {
+        "en": "Put well-rotted compost near the roots, then give light water",
+        "gu": "મૂળ પાસે સારું સડેલું ખાતર નાખો, પછી હળવું પાણી આપો",
+        "hi": "जड़ों के पास अच्छी सड़ी खाद डालें, फिर हल्का पानी दें"
+      },
+      "when": {
+        "en": "This week",
+        "gu": "આ અઠવાડિયે",
+        "hi": "इस हफ्ते"
+      },
       "source": "Good farm practice"
     },
     "drain": {
-      "name": {"en": "Check the water", "gu": "પાણી તપાસો", "hi": "पानी जांचें"},
-      "how": {"en": "Let standing water out. If the soil is dry, give light water", "gu": "ભરાયેલું પાણી કાઢી નાખો. જમીન સૂકી હોય તો હળવું પાણી આપો", "hi": "रुका हुआ पानी निकालें। मिट्टी सूखी हो तो हल्का पानी दें"},
-      "when": {"en": "Today", "gu": "આજે", "hi": "आज"},
+      "name": {
+        "en": "Check the water",
+        "gu": "પાણી તપાસો",
+        "hi": "पानी जांचें"
+      },
+      "how": {
+        "en": "Let standing water out. If the soil is dry, give light water",
+        "gu": "ભરાયેલું પાણી કાઢી નાખો. જમીન સૂકી હોય તો હળવું પાણી આપો",
+        "hi": "रुका हुआ पानी निकालें। मिट्टी सूखी हो तो हल्का पानी दें"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
       "source": "Good farm practice"
     },
     "look_jassid": {
-      "name": {"en": "Look below the leaves for small green insects", "gu": "પાનની નીચે નાના લીલા તડતડીયા જુઓ", "hi": "पत्तियों के नीचे छोटे हरे फुदके देखें"},
-      "how": {"en": "Jassids also make leaves red. If you see them, use the neem spray", "gu": "તડતડીયાથી પણ પાન લાલ થાય છે. દેખાય તો લીમડાનો છંટકાવ કરો", "hi": "फुदके से भी पत्ती लाल होती है। दिखें तो नीम का छिड़काव करें"},
-      "when": {"en": "Today", "gu": "આજે", "hi": "आज"},
+      "name": {
+        "en": "Look below the leaves for small green insects",
+        "gu": "પાનની નીચે નાના લીલા તડતડીયા જુઓ",
+        "hi": "पत्तियों के नीचे छोटे हरे फुदके देखें"
+      },
+      "how": {
+        "en": "Jassids also make leaves red. If you see them, use the neem spray",
+        "gu": "તડતડીયાથી પણ પાન લાલ થાય છે. દેખાય તો લીમડાનો છંટકાવ કરો",
+        "hi": "फुदके से भी पत्ती लाल होती है। दिखें तो नीम का छिड़काव करें"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
       "source": "Good farm practice"
     },
     "wash_pump": {
-      "name": {"en": "Wash the spray pump", "gu": "દવાનો પંપ ધોઈ નાખો", "hi": "दवा का पंप धो लें"},
-      "how": {"en": "Wash it 3 times with soap water. Keep a separate pump for weed killer", "gu": "સાબુના પાણીથી 3 વાર ધોવો. નીંદણનાશક માટે અલગ પંપ રાખો", "hi": "साबुन के पानी से 3 बार धोएं। खरपतवारनाशक के लिए अलग पंप रखें"},
-      "when": {"en": "Before the next spray", "gu": "આગલા છંટકાવ પહેલાં", "hi": "अगले छिड़काव से पहले"},
+      "name": {
+        "en": "Wash the spray pump",
+        "gu": "દવાનો પંપ ધોઈ નાખો",
+        "hi": "दवा का पंप धो लें"
+      },
+      "how": {
+        "en": "Wash it 3 times with soap water. Keep a separate pump for weed killer",
+        "gu": "સાબુના પાણીથી 3 વાર ધોવો. નીંદણનાશક માટે અલગ પંપ રાખો",
+        "hi": "साबुन के पानी से 3 बार धोएं। खरपतवारनाशक के लिए अलग पंप रखें"
+      },
+      "when": {
+        "en": "Before the next spray",
+        "gu": "આગલા છંટકાવ પહેલાં",
+        "hi": "अगले छिड़काव से पहले"
+      },
       "source": "Good farm practice"
     },
     "wait_new_leaves": {
-      "name": {"en": "Give light water and wait for new leaves", "gu": "હળવું પાણી આપો અને નવાં પાનની રાહ જુઓ", "hi": "हल्का पानी दें और नई पत्तियों का इंतजार करें"},
-      "how": {"en": "Damaged leaves do not heal, but new ones can come normal", "gu": "બગડેલાં પાન સારાં થતાં નથી, પણ નવાં પાન સારાં આવી શકે", "hi": "खराब पत्तियां ठीक नहीं होतीं, पर नई अच्छी आ सकती हैं"},
-      "when": {"en": "For 2 weeks", "gu": "2 અઠવાડિયાં", "hi": "2 हफ्ते"},
+      "name": {
+        "en": "Give light water and wait for new leaves",
+        "gu": "હળવું પાણી આપો અને નવાં પાનની રાહ જુઓ",
+        "hi": "हल्का पानी दें और नई पत्तियों का इंतजार करें"
+      },
+      "how": {
+        "en": "Damaged leaves do not heal, but new ones can come normal",
+        "gu": "બગડેલાં પાન સારાં થતાં નથી, પણ નવાં પાન સારાં આવી શકે",
+        "hi": "खराब पत्तियां ठीक नहीं होतीं, पर नई अच्छी आ सकती हैं"
+      },
+      "when": {
+        "en": "For 2 weeks",
+        "gu": "2 અઠવાડિયાં",
+        "hi": "2 हफ्ते"
+      },
       "source": "Good farm practice"
+    },
+    "pull_sick": {
+      "name": {
+        "en": "Pull out the first sick plants",
+        "gu": "પહેલા બીમાર છોડ ઉખાડી નાખો",
+        "hi": "पहले बीमार पौधे उखाड़ दें"
+      },
+      "how": {
+        "en": "Burn or bury them away from the field, so that it does not spread",
+        "gu": "ખેતરથી દૂર બાળી કે દાટી દો, જેથી રોગ ન ફેલાય",
+        "hi": "खेत से दूर जला दें या गाड़ दें, ताकि रोग न फैले"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
+      "source": "SDAU / AICRP on Spices, cumin guide"
+    },
+    "stop_water": {
+      "name": {
+        "en": "Stop watering",
+        "gu": "પાણી બંધ કરો",
+        "hi": "पानी बंद करें"
+      },
+      "how": {
+        "en": "Give no water while it is cloudy or foggy. Wet air makes this disease spread very fast",
+        "gu": "વાદળ કે ધુમ્મસ હોય ત્યાં સુધી પાણી ન આપો. ભેજથી આ રોગ બહુ ઝડપથી ફેલાય છે",
+        "hi": "बादल या कोहरा रहे तब तक पानी न दें। नमी से यह रोग बहुत तेज़ फैलता है"
+      },
+      "when": {
+        "en": "From today, until the sky is clear",
+        "gu": "આજથી, આકાશ ચોખ્ખું થાય ત્યાં સુધી",
+        "hi": "आज से, आसमान साफ होने तक"
+      },
+      "source": "SDAU / AICRP on Spices, cumin guide"
+    },
+    "pick_caterpillars": {
+      "name": {
+        "en": "Pick the caterpillars by hand",
+        "gu": "ઈયળ હાથથી વીણી લો",
+        "hi": "इल्लियां हाथ से चुन लें"
+      },
+      "how": {
+        "en": "Drop them in soapy water. Also remove leaves with egg groups",
+        "gu": "સાબુવાળા પાણીમાં નાખો. ઈંડાંના ઝૂમખાંવાળાં પાન પણ તોડી લો",
+        "hi": "साबुन के पानी में डालें। अंडों के झुंड वाली पत्तियां भी हटाएं"
+      },
+      "when": {
+        "en": "Every morning for a week",
+        "gu": "એક અઠવાડિયું રોજ સવારે",
+        "hi": "एक हफ्ता रोज सुबह"
+      },
+      "source": "TNAU Agritech"
+    },
+    "bird_sticks": {
+      "name": {
+        "en": "Put sticks for birds",
+        "gu": "પક્ષી બેસે તેવી લાકડી ખોડો",
+        "hi": "पक्षियों के बैठने की लकड़ियां गाड़ें"
+      },
+      "how": {
+        "en": "About 40 in one acre, higher than the crop. Birds eat the caterpillars",
+        "gu": "એક એકરમાં લગભગ 40, પાકથી ઊંચી. પક્ષી ઈયળ ખાય છે",
+        "hi": "एक एकड़ में करीब 40, फसल से ऊंची। पक्षी इल्लियां खाते हैं"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
+      "source": "AAU Arnej"
+    },
+    "clip_tips": {
+      "name": {
+        "en": "Break off the full tips",
+        "gu": "જીવાતથી ભરેલી ટોચ તોડી નાખો",
+        "hi": "कीड़ों से भरे सिरे तोड़ दें"
+      },
+      "how": {
+        "en": "Put them in a bag and destroy them. Leave ladybirds alone, they eat these insects",
+        "gu": "થેલીમાં ભરીને નાશ કરો. દાળિયા (લેડીબર્ડ) રહેવા દો, તે આ જીવાત ખાય છે",
+        "hi": "थैली में भरकर नष्ट करें। लेडीबर्ड को रहने दें, वह ये कीड़े खाती है"
+      },
+      "when": {
+        "en": "Today, while there are few",
+        "gu": "આજે, ઓછી હોય ત્યારે જ",
+        "hi": "आज, जब कम हों"
+      },
+      "source": "NIPHM, mustard"
+    },
+    "whorl_sand": {
+      "name": {
+        "en": "Put sand or ash in the heart of the plant",
+        "gu": "છોડની ભૂંગળીમાં રેતી કે રાખ નાખો",
+        "hi": "पौधे की गोभ में रेत या राख डालें"
+      },
+      "how": {
+        "en": "One pinch of dry sand or ash in each sick plant. It kills the caterpillar inside",
+        "gu": "દરેક બીમાર છોડમાં એક ચપટી સૂકી રેતી કે રાખ. અંદરની ઈયળ મરે છે",
+        "hi": "हर बीमार पौधे में एक चुटकी सूखी रेत या राख। अंदर की इल्ली मरती है"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
+      "source": "ICAR advisory on fall armyworm"
+    },
+    "drain_field": {
+      "name": {
+        "en": "Let the water out for 3-4 days",
+        "gu": "3-4 દિવસ ખેતરનું પાણી કાઢી નાખો",
+        "hi": "3-4 दिन खेत का पानी निकाल दें"
+      },
+      "how": {
+        "en": "These insects like standing water between close plants",
+        "gu": "આ જીવાતને ગીચ છોડ વચ્ચે ભરાયેલું પાણી ગમે છે",
+        "hi": "इन कीड़ों को घने पौधों के बीच रुका पानी पसंद है"
+      },
+      "when": {
+        "en": "Today",
+        "gu": "આજે",
+        "hi": "आज"
+      },
+      "source": "Good farm practice"
+    },
+    "no_same_crop": {
+      "name": {
+        "en": "Do not grow it here next year",
+        "gu": "આવતા વર્ષે આ જમીનમાં આ પાક ન લો",
+        "hi": "अगले साल इस ज़मीन में यह फसल न लें"
+      },
+      "how": {
+        "en": "The disease stays in the soil. Change the crop for 2-3 years",
+        "gu": "રોગ જમીનમાં રહે છે. 2-3 વર્ષ પાક બદલો",
+        "hi": "रोग मिट्टी में रहता है। 2-3 साल फसल बदलें"
+      },
+      "when": {
+        "en": "Before the next sowing",
+        "gu": "આવતી વાવણી પહેલાં",
+        "hi": "अगली बुवाई से पहले"
+      },
+      "source": "NIPHM"
     }
   },
   "sprays": {
-    "azoxystrobin_tomato": {"name": "Azoxystrobin 23% SC", "amount": 1, "unit": "ml", "wait_days": 3},
-    "copper_tomato": {"name": "Copper oxychloride 50% WP", "amount": 3, "unit": "g", "wait_days": null},
-    "imidacloprid_tomato": {"name": "Imidacloprid 17.8% SL", "amount": 0.3, "unit": "ml", "wait_days": 3, "bees": true},
-    "cyantraniliprole_tomato": {"name": "Cyantraniliprole 10.26% OD", "amount": 1.8, "unit": "ml", "wait_days": 3, "bees": true},
-    "spiromesifen_tomato": {"name": "Spiromesifen 22.9% SC", "amount": 1.2, "unit": "ml", "wait_days": 3},
-    "propiconazole_cotton": {"name": "Propiconazole 25% EC", "amount": 1, "unit": "ml", "wait_days": 23},
-    "flonicamid_cotton": {"name": "Flonicamid 50% WG", "amount": 0.3, "unit": "g", "wait_days": 25, "bees": true},
-    "spiromesifen_cotton": {"name": "Spiromesifen 22.9% SC", "amount": 1.2, "unit": "ml", "wait_days": 10},
-    "kresoxim_cotton": {"name": "Kresoxim-methyl 44.3% SC", "amount": 1, "unit": "ml", "wait_days": 26},
-    "chlorothalonil_groundnut": {"name": "Chlorothalonil 75% WP", "amount": 1.5, "unit": "g", "wait_days": 14},
-    "imidacloprid_groundnut": {"name": "Imidacloprid 17.8% SL", "amount": 0.2, "unit": "ml", "wait_days": 40, "bees": true},
-    "deltamethrin_groundnut": {"name": "Deltamethrin 2.8% EC", "amount": 1, "unit": "ml", "wait_days": 3, "bees": true},
-    "propiconazole_wheat": {"name": "Propiconazole 25% EC", "amount": 0.7, "unit": "ml", "wait_days": 30},
-    "thiamethoxam_wheat": {"name": "Thiamethoxam 25% WG", "amount": 0.1, "unit": "g", "wait_days": 21, "bees": true},
-    "sulphur_wheat": {"name": "Sulphur 80% WG", "amount": 5, "unit": "g", "wait_days": 24},
-    "kresoxim_wheat": {"name": "Kresoxim-methyl 44.3% SC", "amount": 1, "unit": "ml", "wait_days": 34}
+    "azoxystrobin_tomato": {
+      "name": "Azoxystrobin 23% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 3
+    },
+    "copper_tomato": {
+      "name": "Copper oxychloride 50% WP",
+      "amount": 3,
+      "unit": "g",
+      "wait_days": null
+    },
+    "imidacloprid_tomato": {
+      "name": "Imidacloprid 17.8% SL",
+      "amount": 0.3,
+      "unit": "ml",
+      "wait_days": 3,
+      "bees": true
+    },
+    "cyantraniliprole_tomato": {
+      "name": "Cyantraniliprole 10.26% OD",
+      "amount": 1.8,
+      "unit": "ml",
+      "wait_days": 3,
+      "bees": true
+    },
+    "spiromesifen_tomato": {
+      "name": "Spiromesifen 22.9% SC",
+      "amount": 1.2,
+      "unit": "ml",
+      "wait_days": 3
+    },
+    "propiconazole_cotton": {
+      "name": "Propiconazole 25% EC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 23
+    },
+    "flonicamid_cotton": {
+      "name": "Flonicamid 50% WG",
+      "amount": 0.3,
+      "unit": "g",
+      "wait_days": 25,
+      "bees": true
+    },
+    "spiromesifen_cotton": {
+      "name": "Spiromesifen 22.9% SC",
+      "amount": 1.2,
+      "unit": "ml",
+      "wait_days": 10
+    },
+    "kresoxim_cotton": {
+      "name": "Kresoxim-methyl 44.3% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 26
+    },
+    "chlorothalonil_groundnut": {
+      "name": "Chlorothalonil 75% WP",
+      "amount": 1.5,
+      "unit": "g",
+      "wait_days": 14
+    },
+    "imidacloprid_groundnut": {
+      "name": "Imidacloprid 17.8% SL",
+      "amount": 0.2,
+      "unit": "ml",
+      "wait_days": 40,
+      "bees": true
+    },
+    "deltamethrin_groundnut": {
+      "name": "Deltamethrin 2.8% EC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 3,
+      "bees": true
+    },
+    "propiconazole_wheat": {
+      "name": "Propiconazole 25% EC",
+      "amount": 0.7,
+      "unit": "ml",
+      "wait_days": 30
+    },
+    "thiamethoxam_wheat": {
+      "name": "Thiamethoxam 25% WG",
+      "amount": 0.1,
+      "unit": "g",
+      "wait_days": 21,
+      "bees": true
+    },
+    "sulphur_wheat": {
+      "name": "Sulphur 80% WG",
+      "amount": 5,
+      "unit": "g",
+      "wait_days": 24
+    },
+    "kresoxim_wheat": {
+      "name": "Kresoxim-methyl 44.3% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 34
+    },
+    "azoxystrobin_cumin": {
+      "name": "Azoxystrobin 23% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 28
+    },
+    "thiamethoxam_cumin": {
+      "name": "Thiamethoxam 25% WG",
+      "amount": 0.2,
+      "unit": "g",
+      "wait_days": 5,
+      "bees": true
+    },
+    "thiamethoxam_mustard": {
+      "name": "Thiamethoxam 25% WG",
+      "amount": 0.1,
+      "unit": "g",
+      "wait_days": 21,
+      "bees": true
+    },
+    "metalaxyl_mustard": {
+      "name": "Metalaxyl 8% + Mancozeb 64% WP",
+      "amount": 2.5,
+      "unit": "g",
+      "wait_days": 56
+    },
+    "tebuconazole_onion": {
+      "name": "Tebuconazole 25.9% EC",
+      "amount": 1.25,
+      "unit": "ml",
+      "wait_days": 21
+    },
+    "lambda_onion": {
+      "name": "Lambda-cyhalothrin 5% EC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 5,
+      "bees": true
+    },
+    "azoxystrobin_potato": {
+      "name": "Azoxystrobin 23% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 12
+    },
+    "kresoxim_potato": {
+      "name": "Kresoxim-methyl 44.3% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 25
+    },
+    "flonicamid_potato": {
+      "name": "Flonicamid 50% WG",
+      "amount": 0.4,
+      "unit": "g",
+      "wait_days": 20,
+      "bees": true
+    },
+    "indoxacarb_chickpea": {
+      "name": "Indoxacarb 14.5% SC",
+      "amount": 0.8,
+      "unit": "ml",
+      "wait_days": 19,
+      "bees": true
+    },
+    "indoxacarb_tur": {
+      "name": "Indoxacarb 15.8% EC",
+      "amount": 0.66,
+      "unit": "ml",
+      "wait_days": 12,
+      "bees": true
+    },
+    "indoxacarb_soybean": {
+      "name": "Indoxacarb 15.8% EC",
+      "amount": 0.66,
+      "unit": "ml",
+      "wait_days": 31,
+      "bees": true
+    },
+    "kresoxim_soybean": {
+      "name": "Kresoxim-methyl 44.3% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 25
+    },
+    "flonicamid_soybean": {
+      "name": "Flonicamid 50% WG",
+      "amount": 0.4,
+      "unit": "g",
+      "wait_days": 35,
+      "bees": true
+    },
+    "chlorantraniliprole_moong": {
+      "name": "Chlorantraniliprole 18.5% SC",
+      "amount": 0.25,
+      "unit": "ml",
+      "wait_days": 14
+    },
+    "chlorantraniliprole_rice": {
+      "name": "Chlorantraniliprole 18.5% SC",
+      "amount": 0.3,
+      "unit": "ml",
+      "wait_days": 47
+    },
+    "kresoxim_rice": {
+      "name": "Kresoxim-methyl 44.3% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 30
+    },
+    "kresoxim_maize": {
+      "name": "Kresoxim-methyl 44.3% SC",
+      "amount": 1,
+      "unit": "ml",
+      "wait_days": 25
+    },
+    "flubendiamide_maize": {
+      "name": "Flubendiamide 20% WG",
+      "amount": 0.5,
+      "unit": "g",
+      "wait_days": 55,
+      "bees": true
+    }
   },
   "fertilizers": {
     "by_soil_test": {
-      "name": {"en": "Fertilizer by your soil test", "gu": "જમીન તપાસ પ્રમાણે ખાતર", "hi": "मिट्टी जांच के हिसाब से खाद"},
-      "how": {"en": "Give only the amount shown in Season. No soil test yet? Do that first", "gu": "સીઝનમાં બતાવેલું પ્રમાણ જ આપો. જમીન તપાસ નથી કરાવી? પહેલાં તે કરાવો", "hi": "सीजन में दिखी मात्रा ही दें। मिट्टी जांच नहीं हुई? पहले वह कराएं"},
+      "name": {
+        "en": "Fertilizer by your soil test",
+        "gu": "જમીન તપાસ પ્રમાણે ખાતર",
+        "hi": "मिट्टी जांच के हिसाब से खाद"
+      },
+      "how": {
+        "en": "Give only the amount shown in Season. No soil test yet? Do that first",
+        "gu": "સીઝનમાં બતાવેલું પ્રમાણ જ આપો. જમીન તપાસ નથી કરાવી? પહેલાં તે કરાવો",
+        "hi": "सीजन में दिखी मात्रा ही दें। मिट्टी जांच नहीं हुई? पहले वह कराएं"
+      },
       "source": "Soil Health Card"
     },
     "cotton_red": {
-      "name": {"en": "Magnesium sulphate and urea spray", "gu": "મેગ્નેશિયમ સલ્ફેટ અને યુરિયાનો છંટકાવ", "hi": "मैग्नीशियम सल्फेट और यूरिया का छिड़काव"},
-      "how": {"en": "10 g magnesium sulphate and 20 g urea in 1 litre of water (150 g and 300 g in a 15 litre pump)", "gu": "1 લિટર પાણીમાં 10 ગ્રામ મેગ્નેશિયમ સલ્ફેટ અને 20 ગ્રામ યુરિયા (15 લિટરના પંપમાં 150 ગ્રામ અને 300 ગ્રામ)", "hi": "1 लीटर पानी में 10 ग्राम मैग्नीशियम सल्फेट और 20 ग्राम यूरिया (15 लीटर के पंप में 150 ग्राम और 300 ग्राम)"},
+      "name": {
+        "en": "Magnesium sulphate and urea spray",
+        "gu": "મેગ્નેશિયમ સલ્ફેટ અને યુરિયાનો છંટકાવ",
+        "hi": "मैग्नीशियम सल्फेट और यूरिया का छिड़काव"
+      },
+      "how": {
+        "en": "10 g magnesium sulphate and 20 g urea in 1 litre of water (150 g and 300 g in a 15 litre pump)",
+        "gu": "1 લિટર પાણીમાં 10 ગ્રામ મેગ્નેશિયમ સલ્ફેટ અને 20 ગ્રામ યુરિયા (15 લિટરના પંપમાં 150 ગ્રામ અને 300 ગ્રામ)",
+        "hi": "1 लीटर पानी में 10 ग्राम मैग्नीशियम सल्फेट और 20 ग्राम यूरिया (15 लीटर के पंप में 150 ग्राम और 300 ग्राम)"
+      },
       "source": "ICAR-CICR"
     }
   },
   "problems": {
-    "early_blight": {"again_days": 7, "steps": {"tomato": ["remove", "keep_dry", "lantana"], "groundnut": ["remove", "neem_disease"], "cotton": ["remove", "keep_dry"], "wheat": ["keep_dry", "stop_urea"]}, "last": {"tomato": "azoxystrobin_tomato", "groundnut": "chlorothalonil_groundnut", "cotton": "propiconazole_cotton", "wheat": "kresoxim_wheat"}},
-    "aphids_whitefly": {"again_days": 7, "steps": {"*": ["neem_insect", "traps", "weeds"]}, "last": {"tomato": "imidacloprid_tomato", "groundnut": "imidacloprid_groundnut", "cotton": "flonicamid_cotton", "wheat": "thiamethoxam_wheat"}},
-    "yellow_rust": {"again_days": 2, "steps": {"*": ["watch_patch", "stop_urea"]}, "last": {"wheat": "propiconazole_wheat"}},
-    "brown_rust": {"again_days": 2, "steps": {"*": ["watch_patch", "stop_urea"]}, "last": {"wheat": "propiconazole_wheat"}},
-    "black_rust": {"again_days": 2, "steps": {"*": ["watch_patch", "stop_urea"]}, "last": {"wheat": "propiconazole_wheat"}},
-    "late_blight": {"again_days": 2, "steps": {"*": ["remove", "ash", "keep_dry"]}, "last": {"tomato": "azoxystrobin_tomato"}},
-    "leaf_curl_virus": {"again_days": 7, "steps": {"*": ["uproot", "traps", "neem_insect"]}, "last": {"tomato": "imidacloprid_tomato", "cotton": "flonicamid_cotton"}},
-    "bacterial_spot": {"again_days": 7, "steps": {"*": ["remove", "keep_dry"]}, "last": {"tomato": "copper_tomato"}},
-    "leaf_mold": {"again_days": 7, "steps": {"*": ["remove", "keep_dry"]}, "last": {}},
-    "powdery_mildew": {"again_days": 7, "steps": {"*": ["remove", "stop_urea"], "wheat": ["stop_urea"]}, "last": {"wheat": "sulphur_wheat", "cotton": "kresoxim_cotton"}},
-    "groundnut_rust": {"again_days": 7, "steps": {"*": ["remove", "neem_disease"]}, "last": {"groundnut": "chlorothalonil_groundnut"}},
-    "leaf_miner": {"again_days": 7, "steps": {"*": ["remove", "neem_insect"]}, "last": {"tomato": "cyantraniliprole_tomato", "groundnut": "deltamethrin_groundnut"}},
-    "spider_mites": {"again_days": 7, "steps": {"*": ["wash_leaves", "remove"]}, "last": {"tomato": "spiromesifen_tomato", "cotton": "spiromesifen_cotton"}},
-    "nutrient_shortage": {"again_days": 7, "steps": {"*": ["drain", "compost"]}, "last": {"*": "by_soil_test"}},
-    "septoria": {"again_days": 7, "steps": {"tomato": ["remove", "keep_dry"], "wheat": ["keep_dry", "stop_urea"]}, "last": {"tomato": "copper_tomato"}},
-    "mosaic_virus": {"again_days": 7, "steps": {"*": ["uproot", "weeds"]}, "last": {}},
-    "jassids": {"again_days": 7, "steps": {"*": ["neem_insect", "traps"]}, "last": {"cotton": "flonicamid_cotton"}},
-    "leaf_reddening": {"again_days": 7, "steps": {"*": ["look_jassid", "drain", "compost"]}, "last": {"cotton": "cotton_red"}},
-    "herbicide_damage": {"again_days": 14, "steps": {"*": ["wash_pump", "wait_new_leaves"]}, "last": {}},
-    "rosette_virus": {"again_days": 7, "steps": {"*": ["uproot", "neem_insect"]}, "last": {"groundnut": "imidacloprid_groundnut"}}
+    "early_blight": {
+      "again_days": 7,
+      "steps": {
+        "tomato": [
+          "remove",
+          "keep_dry",
+          "lantana"
+        ],
+        "groundnut": [
+          "remove",
+          "neem_disease"
+        ],
+        "cotton": [
+          "remove",
+          "keep_dry"
+        ],
+        "wheat": [
+          "keep_dry",
+          "stop_urea"
+        ],
+        "potato": [
+          "remove",
+          "keep_dry"
+        ],
+        "mustard": [
+          "remove",
+          "keep_dry"
+        ],
+        "soybean": [
+          "remove",
+          "keep_dry"
+        ],
+        "moong": [
+          "remove",
+          "keep_dry"
+        ],
+        "castor": [
+          "remove",
+          "keep_dry"
+        ],
+        "sesame": [
+          "remove",
+          "keep_dry"
+        ]
+      },
+      "last": {
+        "tomato": "azoxystrobin_tomato",
+        "groundnut": "chlorothalonil_groundnut",
+        "cotton": "propiconazole_cotton",
+        "wheat": "kresoxim_wheat",
+        "potato": "kresoxim_potato",
+        "mustard": "metalaxyl_mustard"
+      }
+    },
+    "aphids_whitefly": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "neem_insect",
+          "traps",
+          "weeds"
+        ],
+        "mustard": [
+          "clip_tips",
+          "neem_insect",
+          "traps"
+        ]
+      },
+      "last": {
+        "tomato": "imidacloprid_tomato",
+        "groundnut": "imidacloprid_groundnut",
+        "cotton": "flonicamid_cotton",
+        "wheat": "thiamethoxam_wheat",
+        "cumin": "thiamethoxam_cumin",
+        "mustard": "thiamethoxam_mustard",
+        "soybean": "flonicamid_soybean",
+        "potato": "flonicamid_potato"
+      }
+    },
+    "yellow_rust": {
+      "again_days": 2,
+      "steps": {
+        "*": [
+          "watch_patch",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "wheat": "propiconazole_wheat"
+      }
+    },
+    "brown_rust": {
+      "again_days": 2,
+      "steps": {
+        "*": [
+          "watch_patch",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "wheat": "propiconazole_wheat"
+      }
+    },
+    "black_rust": {
+      "again_days": 2,
+      "steps": {
+        "*": [
+          "watch_patch",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "wheat": "propiconazole_wheat"
+      }
+    },
+    "late_blight": {
+      "again_days": 2,
+      "steps": {
+        "*": [
+          "remove",
+          "ash",
+          "keep_dry"
+        ]
+      },
+      "last": {
+        "tomato": "azoxystrobin_tomato",
+        "potato": "azoxystrobin_potato"
+      }
+    },
+    "leaf_curl_virus": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "uproot",
+          "traps",
+          "neem_insect"
+        ]
+      },
+      "last": {
+        "tomato": "imidacloprid_tomato",
+        "cotton": "flonicamid_cotton"
+      }
+    },
+    "bacterial_spot": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "remove",
+          "keep_dry"
+        ]
+      },
+      "last": {
+        "tomato": "copper_tomato"
+      }
+    },
+    "leaf_mold": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "remove",
+          "keep_dry"
+        ]
+      },
+      "last": {}
+    },
+    "powdery_mildew": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "remove",
+          "stop_urea"
+        ],
+        "wheat": [
+          "stop_urea"
+        ],
+        "cumin": [
+          "stop_urea",
+          "stop_water"
+        ]
+      },
+      "last": {
+        "wheat": "sulphur_wheat",
+        "cotton": "kresoxim_cotton",
+        "cumin": "azoxystrobin_cumin"
+      }
+    },
+    "groundnut_rust": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "remove",
+          "neem_disease"
+        ]
+      },
+      "last": {
+        "groundnut": "chlorothalonil_groundnut"
+      }
+    },
+    "leaf_miner": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "remove",
+          "neem_insect"
+        ]
+      },
+      "last": {
+        "tomato": "cyantraniliprole_tomato",
+        "groundnut": "deltamethrin_groundnut"
+      }
+    },
+    "spider_mites": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "wash_leaves",
+          "remove"
+        ]
+      },
+      "last": {
+        "tomato": "spiromesifen_tomato",
+        "cotton": "spiromesifen_cotton"
+      }
+    },
+    "nutrient_shortage": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "drain",
+          "compost"
+        ]
+      },
+      "last": {
+        "*": "by_soil_test"
+      }
+    },
+    "septoria": {
+      "again_days": 7,
+      "steps": {
+        "tomato": [
+          "remove",
+          "keep_dry"
+        ],
+        "wheat": [
+          "keep_dry",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "tomato": "copper_tomato"
+      }
+    },
+    "mosaic_virus": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "uproot",
+          "weeds"
+        ]
+      },
+      "last": {}
+    },
+    "jassids": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "neem_insect",
+          "traps"
+        ]
+      },
+      "last": {
+        "cotton": "flonicamid_cotton",
+        "potato": "flonicamid_potato",
+        "soybean": "flonicamid_soybean"
+      }
+    },
+    "leaf_reddening": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "look_jassid",
+          "drain",
+          "compost"
+        ]
+      },
+      "last": {
+        "cotton": "cotton_red"
+      }
+    },
+    "herbicide_damage": {
+      "again_days": 14,
+      "steps": {
+        "*": [
+          "wash_pump",
+          "wait_new_leaves"
+        ]
+      },
+      "last": {}
+    },
+    "rosette_virus": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "uproot",
+          "neem_insect"
+        ]
+      },
+      "last": {
+        "groundnut": "imidacloprid_groundnut"
+      }
+    },
+    "cumin_blight": {
+      "again_days": 2,
+      "steps": {
+        "*": [
+          "stop_water",
+          "pull_sick",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "cumin": "azoxystrobin_cumin"
+      }
+    },
+    "wilt": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "pull_sick",
+          "drain",
+          "no_same_crop"
+        ]
+      },
+      "last": {}
+    },
+    "thrips": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "neem_insect",
+          "traps",
+          "weeds"
+        ]
+      },
+      "last": {
+        "onion": "lambda_onion"
+      }
+    },
+    "purple_blotch": {
+      "again_days": 5,
+      "steps": {
+        "*": [
+          "remove",
+          "keep_dry",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "onion": "tebuconazole_onion"
+      }
+    },
+    "white_rust": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "remove",
+          "keep_dry"
+        ]
+      },
+      "last": {
+        "mustard": "metalaxyl_mustard"
+      }
+    },
+    "pod_borer": {
+      "again_days": 4,
+      "steps": {
+        "*": [
+          "pick_caterpillars",
+          "bird_sticks",
+          "neem_insect"
+        ]
+      },
+      "last": {
+        "chickpea": "indoxacarb_chickpea",
+        "tur": "indoxacarb_tur",
+        "moong": "chlorantraniliprole_moong",
+        "soybean": "indoxacarb_soybean"
+      }
+    },
+    "leaf_caterpillar": {
+      "again_days": 4,
+      "steps": {
+        "*": [
+          "pick_caterpillars",
+          "bird_sticks",
+          "neem_insect"
+        ]
+      },
+      "last": {
+        "soybean": "indoxacarb_soybean",
+        "moong": "chlorantraniliprole_moong",
+        "rice": "chlorantraniliprole_rice"
+      }
+    },
+    "fall_armyworm": {
+      "again_days": 4,
+      "steps": {
+        "*": [
+          "whorl_sand",
+          "pick_caterpillars",
+          "neem_insect"
+        ]
+      },
+      "last": {
+        "maize": "flubendiamide_maize"
+      }
+    },
+    "maize_blight": {
+      "again_days": 5,
+      "steps": {
+        "*": [
+          "remove",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "maize": "kresoxim_maize"
+      }
+    },
+    "downy_mildew": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "pull_sick",
+          "drain",
+          "no_same_crop"
+        ]
+      },
+      "last": {}
+    },
+    "rice_blast": {
+      "again_days": 3,
+      "steps": {
+        "*": [
+          "stop_urea",
+          "weeds"
+        ]
+      },
+      "last": {
+        "rice": "kresoxim_rice"
+      }
+    },
+    "rice_bacterial_blight": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "stop_urea",
+          "drain_field"
+        ]
+      },
+      "last": {}
+    },
+    "rice_hoppers": {
+      "again_days": 4,
+      "steps": {
+        "*": [
+          "drain_field",
+          "stop_urea",
+          "neem_insect"
+        ]
+      },
+      "last": {}
+    },
+    "yellow_mosaic": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "uproot",
+          "traps",
+          "neem_insect"
+        ]
+      },
+      "last": {}
+    },
+    "soybean_rust": {
+      "again_days": 4,
+      "steps": {
+        "*": [
+          "remove",
+          "stop_urea"
+        ]
+      },
+      "last": {
+        "soybean": "kresoxim_soybean"
+      }
+    },
+    "sterility_mosaic": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "uproot",
+          "weeds"
+        ]
+      },
+      "last": {}
+    },
+    "sesame_phyllody": {
+      "again_days": 7,
+      "steps": {
+        "*": [
+          "uproot",
+          "neem_insect",
+          "weeds"
+        ]
+      },
+      "last": {}
+    }
   }
 }
