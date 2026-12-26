@@ -118,5 +118,5 @@ npm run dev
 - **Budget-Friendly Free APIs First**: Esri World Imagery + Leaflet + OpenStreetMap Nominatim + Open-Meteo FAO ET₀ keep monthly cost at **\$0** until you need premium NDVI (Planet/Sentinel Hub) or paid field boundary ML APIs.
 - **Farmer-Native Units**: Converts metric backend units (ha, kg/ha) into **Bigha / Acre** and **45 kg Urea / 50 kg DAP / 50 kg MOP bags**.
 - **Offline Rural Caching**: Caches active farm & season plan locally so farmers can check tasks even with weak field signal.
-- **Safety & Trust**: Every quantity is cited from verified ICAR/SAU rules; prices/profits are marked as estimates; chemical sprays are secondary with PPE & pre-harvest interval warnings.
+- **Safety & Trust**: Quantities come from ICAR, university and state guides named in each crop file, some from outside Gujarat; prices/profits are marked as estimates; chemical sprays are secondary with PPE & pre-harvest interval warnings.
 - **Read-Only Share Links**: Random tokens with no personal phone numbers or login required for family/workers.

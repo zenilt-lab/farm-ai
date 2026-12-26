@@ -62,7 +62,7 @@ def recommend_crops(
         "farm_id": farm.id,
         "area_ha": round(eff_area, 4),
         "soil_test_used": soil_test_used,
-        "disclaimer": "Profit, yield, and price ranges are advisory estimates (not guaranteed). Seed & fertilizer rules are verified ICAR/SAU data.",
+        "disclaimer": "Profit, yield, and price ranges are advisory estimates (not guaranteed). Seed and fertilizer amounts come from ICAR, university and state guides, some from outside Gujarat. Confirm them with your KVK.",
         "top_3": ranked[:3],
         "all_options": ranked,
     }

@@ -161,7 +161,7 @@ export function AuthPage({ onAuth }: { onAuth: (user: User) => void }) {
 
           <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-farm-muted">
             <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-farm-primary" /> Verified ICAR Rules
+              <ShieldCheck className="h-3.5 w-3.5 text-farm-primary" /> ICAR and university advice
             </span>
             <span className="inline-flex items-center gap-1">
               <Sprout className="h-3.5 w-3.5 text-farm-primary" /> Organic First
